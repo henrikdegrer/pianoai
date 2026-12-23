@@ -271,7 +271,7 @@ $('go').addEventListener('click', async () => {
     test();
   } catch (error) {
     $('problem').textContent = error.name === 'NotAllowedError'
-      ? 'The microphone is not allowed. In Safari, tap the page menu in the address bar, choose Website Settings, set Microphone to Allow, and reload the page.'
+      ? 'The microphone is not on yet. If you have just allowed it, press the button again. If you are in the Claude app, open this page in Safari instead, because the app does not lend pages the microphone. If Safari has blocked it, tap the page menu in the address bar, choose Website Settings and set Microphone to Allow.'
       : 'The microphone could not be opened. Close other apps that use it, reload the page and try again.';
     $('problem').hidden = false;
   }
