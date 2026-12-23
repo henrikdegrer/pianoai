@@ -451,6 +451,38 @@ check('a second tap on "Back to the song" does nothing', 'jb', async ({ page, bu
   await page.waitForSelector('.demo li', { timeout: 2000 });
 });
 
+check('smaller notes show more, and the choice is kept', 'sn', async ({ page, button, equal, ok }) => {
+  const bars = () => page.evaluate(() => document.querySelectorAll('.piano-line:not(.p-cut) .piano-bar').length);
+  const smaller = page.getByRole('button', { name: 'Smaller notes, more bars' });
+  const larger = page.getByRole('button', { name: 'Larger notes' });
+  await button('Level 4, Chord');
+  equal(await larger.isDisabled(), true, 'nothing is larger at the start');
+  const seen = [await bars()];
+  while (!(await smaller.isDisabled())) { await smaller.click(); await sleep(60); seen.push(await bars()); }
+  ok(seen.length > 2 && seen.every((n, i) => !i || n > seen[i - 1]), `bars in sight: ${seen}`);
+  equal(seen.at(-1), 24, 'bars at the smallest size');
+  // Another song opens in the same size, also after the page was closed.
+  await button('Songs');
+  await page.locator('a[href="#wk"]').click();
+  await page.waitForSelector('.piano-line');
+  await button('Level 4, Chord');
+  await sleep(60);
+  const next = await bars();
+  ok(next > 8 && next < 32, `bars of the next song: ${next}`);
+  await page.reload();
+  await page.waitForSelector('.piano-line');
+  equal(await bars(), next, 'bars after a new start');
+  // While the music plays, the page stays with the bar that sounds and the lights stay on.
+  for (let i = 0; i < 20; i++) await button('Faster');
+  await button('Play');
+  await page.waitForSelector('.piano-bar.p-here[aria-label="Bar 3"]', { timeout: 15000 });
+  while (!(await larger.isDisabled())) { await larger.click(); await sleep(60); }
+  equal(await bars(), 8, 'bars at the largest size');
+  ok(await page.locator('.piano-line:not(.p-cut) .piano-bar.p-here').count() === 1, 'the bar that sounds is out of sight');
+  ok(await page.locator('.piano-page .p-now').count() > 0, 'no light after the change');
+  await button('Stop');
+});
+
 check('a chord chart plays and shows its keys', 'wc', async ({ page, button, equal, ok }) => {
   await button('Level 5, Broken chord');
   equal(await page.locator('.piano-keys .p-on').count(), 4, 'keys of the first chord');

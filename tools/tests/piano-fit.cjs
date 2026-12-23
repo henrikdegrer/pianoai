@@ -1,5 +1,6 @@
-// Measures the written notes of every tune on every level, on the built test page: four bars on a line, at least two
-// whole lines in sight, nothing outside the frame, no words that touch, and a page that can be turned to the end.
+// Measures the written notes of every tune on every level and in every size, on the built test page: four bars on a line,
+// or eight when the player wants to see more, at least two whole lines in sight, nothing outside the frame, no words that
+// touch, and a page that can be turned to the end. Every smaller size has to show more bars than the one before it.
 //
 //   node tools/tests/piano-fit.cjs [width x height …]      without sizes: the iPad Pro 13" in landscape, as an app and
 //                                                         in Safari, and a place beside a menu
@@ -30,7 +31,8 @@ function measure() {
   const problems = [];
   if (whole.length < Math.min(2, lines.length)) problems.push(`only ${whole.length} whole line of ${lines.length}`);
   if (whole.some((line) => { const one = line.getBoundingClientRect(); return one.top < box.top - 1 || one.bottom > box.bottom + 1; })) problems.push('a line reaches out of the frame');
-  if (lines.some((line, i) => i < lines.length - 1 && line.querySelectorAll('.piano-bar').length !== 4)) problems.push('not four bars on a line');
+  const inLine = lines.map((line) => line.querySelectorAll('.piano-bar').length);
+  if (inLine.some((n, i) => i < lines.length - 1 && n !== inLine[0]) || ![4, 8].includes(Math.max(4, inLine[0]))) problems.push(`bars on the lines: ${inLine}`);
   for (const line of lines) {
     const words = boxes(line, '.abcjs-lyric');
     if (words.some((word, i) => i && word.left > words[i - 1].left && word.left - words[i - 1].right < 3)) problems.push('words touch');
@@ -43,7 +45,16 @@ function measure() {
   const top = lines.map((line) => line.getBoundingClientRect().top - box.top);
   if (frame.scrollHeight > frame.clientHeight + 4 && !top.some((y) => y >= 0 && y < 14)) problems.push('the last page does not begin with a whole line');
   frame.scrollTop = 0;
-  return { problems, staff: Math.round(document.querySelector('.piano-page .abcjs-staff').getBoundingClientRect().height), all: whole.length === lines.length };
+  const seen = whole.reduce((sum, line) => sum + line.querySelectorAll('.piano-bar').length, 0);
+  return { problems, seen, staff: Math.round(document.querySelector('.piano-page .abcjs-staff').getBoundingClientRect().height), all: whole.length === lines.length };
+}
+
+/** Taps the button for smaller notes, if there is a smaller size. */
+function smaller() {
+  const button = document.querySelector('[aria-label^="Smaller notes"]');
+  if (button.disabled) return false;
+  button.click();
+  return new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done(true))); });
 }
 
 (async () => {
@@ -63,9 +74,15 @@ function measure() {
       await page.waitForSelector('.piano-line');
       for (let level = 1; level <= 5; level++) {
         await page.evaluate((n) => { document.querySelectorAll('.piano-top .piano-group button')[n - 1].click(); return new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }); }, level);
-        const now = await page.evaluate(measure);
-        found.push(now);
-        for (const problem of new Set(now.problems)) wrong.push(`${size}, ${song} on level ${level}: ${problem}`);
+        for (let step = 0, before = 0; ; step++) {
+          const now = await page.evaluate(measure);
+          found.push({ ...now, step, name: `${song} on level ${level}` });
+          if (step && now.seen <= before) now.problems.push(`shows ${now.seen} bars, and the larger size ${before}`);
+          for (const problem of new Set(now.problems)) wrong.push(`${size}, ${song} on level ${level}, ${step} smaller: ${problem}`);
+          before = now.seen;
+          if (!(await page.evaluate(smaller))) break;
+        }
+        while (await page.evaluate(() => { const back = document.querySelector('[aria-label="Larger notes"]'); if (back.disabled) return false; back.click(); return new Promise((done) => { requestAnimationFrame(() => done(true)); }); }));
       }
     }
     await page.close();
@@ -77,8 +94,12 @@ function measure() {
   await browser.close();
   server.close();
   for (const size of SIZES) {
-    const all = found[size];
-    console.log(`${size}: ${all.length} pages, the smallest staff is ${Math.min(...all.map((one) => one.staff))} pixels high, ${all.filter((one) => one.all).length} need no page turn`);
+    const large = found[size].filter((one) => !one.step);
+    const chosen = found[size].filter((one) => one.step);
+    const least = (some) => Math.min(...some.map((one) => one.staff));
+    console.log(`${size}: ${large.length} pages, the smallest staff is ${least(large)} pixels high, ${large.filter((one) => one.all).length} need no page turn. With smaller notes ${chosen.filter((one) => one.all).length + large.filter((one) => one.all).length}, down to ${least(chosen)} pixels`);
+    const never = [...new Set(found[size].map((one) => one.name))].filter((name) => !found[size].some((one) => one.name === name && one.all));
+    if (never.length) console.log(`  always a page turn: ${never.join(', ')}`);
   }
   if (wrong.length) { console.log(wrong.join('\n')); process.exit(1); }
   console.log('No problems.');

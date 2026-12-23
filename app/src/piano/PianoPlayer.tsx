@@ -21,6 +21,9 @@ interface Props extends PlayerOptions {
 /** Another song starts afresh. */
 export const PianoPlayer = (props: Props) => <OneSong key={props.song.id} {...props} />;
 
+/** So many pixels lower is the line under the notes without the keyboard, see .p-thin in piano.css. */
+const THINNER = 52;
+
 const HANDS: [Hand, string][] = [['l', 'Left hand'], ['r', 'Right hand']];
 
 function OneSong({ song: given, back, actions, ...options }: Props) {
@@ -29,6 +32,9 @@ function OneSong({ song: given, back, actions, ...options }: Props) {
   const player = usePianoPlayer(song, options);
   const { chart, levels, arrangement, music, level, tempo, words, mine, hands, chosen, stopped, state, count, here, picking, fixing } = player;
   const [more, setMore] = useState(false);
+  const [size, setSize] = useState({ smaller: player.smaller, smallest: true });
+  /** With smaller notes the drawn keyboard gives its place to the music. */
+  const thin = !chart && size.smaller > 0;
   const slowly = useSlow(state === 'loading');
   if (fixing !== null) return <FixBar arrangement={arrangement} bar={fixing} tempo={Math.min(tempo, song.tempo)} onClose={player.endFix} />;
 
@@ -54,6 +60,12 @@ function OneSong({ song: given, back, actions, ...options }: Props) {
             ))}
           </div>
           <b className="piano-level">{levels[level - 1].hand ?? levels[level - 1].name}</b>
+          {!chart && (
+            <div className="piano-group" role="group" aria-label="Size of the notes">
+              <button type="button" aria-label="Smaller notes, more bars" disabled={size.smallest} onClick={() => player.setSmaller(size.smaller + 1)}><NoteSign high={19} /></button>
+              <button type="button" aria-label="Larger notes" disabled={size.smaller === 0} onClick={() => player.setSmaller(size.smaller - 1)}><NoteSign high={32} /></button>
+            </div>
+          )}
           {player.hasWords && <button type="button" className="piano-round" aria-pressed={words} onClick={() => player.setWords(!words)}>Words</button>}
           {actions}
         </div>
@@ -62,15 +74,19 @@ function OneSong({ song: given, back, actions, ...options }: Props) {
       {chart
         ? <ChordChart arrangement={arrangement} label={`The chords of ${song.title}`} onBar={player.pickBar} chosen={chosen} here={here} />
         // The chord names belong to the chords of the left hand.
-        : <Score ref={player.score} arrangement={arrangement} label={`${song.title}, written notes`} words={words} chordNames={level > 2} onBar={player.pickBar} chosen={chosen} here={here} picking={picking} onMore={setMore} opensAt={player.opensAt} />}
+        : <Score ref={player.score} arrangement={arrangement} label={`${song.title}, written notes`} words={words} chordNames={level > 2} onBar={player.pickBar} chosen={chosen} here={here} picking={picking} smaller={player.smaller} spare={THINNER} roomy={thin} onMore={setMore} onSize={setSize} opensAt={player.opensAt} />}
 
       {/* The keyboard goes out of sight and leaves its room, so that the notes do not move when the music starts. */}
-      <div className={`piano-under${chart ? ' p-chords' : ''}`} style={{ visibility: chart || still ? undefined : 'hidden' }}>
-        <div>
-          <p>{place}</p>
-          <p className="piano-soft">{hint}</p>
-        </div>
-        {chart ? <ChordKeys song={song} level={level} chord={player.chord} /> : <StartKeys music={music} />}
+      <div className={`piano-under${chart ? ' p-chords' : thin ? ' p-thin' : ''}`} style={{ visibility: chart || still ? undefined : 'hidden' }}>
+        {thin ? <p className="piano-soft">{hint || place}</p> : (
+          <>
+            <div>
+              <p>{place}</p>
+              <p className="piano-soft">{hint}</p>
+            </div>
+            {chart ? <ChordKeys song={song} level={level} chord={player.chord} /> : <StartKeys music={music} />}
+          </>
+        )}
         <div>
           {(chosen || (stopped !== null && still)) && <button type="button" className="piano-round" onClick={player.wholeSong}>{chosen ? 'Whole song' : 'From the start'}</button>}
           {more && <button type="button" className="piano-round" onClick={() => player.score.current?.more()}>More below ↓</button>}
@@ -103,6 +119,14 @@ function OneSong({ song: given, back, actions, ...options }: Props) {
     </section>
   );
 }
+
+/** A quarter note. */
+const NoteSign = ({ high }: { high: number }) => (
+  <svg className="piano-sign" viewBox="0 0 12 28" height={high} aria-hidden="true">
+    <ellipse cx="5.2" cy="23.6" rx="5" ry="3.6" transform="rotate(-22 5.2 23.6)" />
+    <path d="M9.4 22.4V1" />
+  </svg>
+);
 
 const bars = ([from, to]: [number, number]) => (from === to ? `bar ${from + 1}` : `bars ${from + 1}–${to + 1}`);
 

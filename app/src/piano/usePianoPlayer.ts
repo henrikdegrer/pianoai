@@ -15,6 +15,8 @@ export interface PlayerSettings {
   level: Level;
   tempo: number;
   words: boolean;
+  /** So many steps smaller than the largest notes. An app keeps this for all songs together. */
+  smaller: number;
   /** The hands that the player plays. The iPad plays the others. */
   mine: Record<Hand, boolean>;
 }
@@ -42,6 +44,7 @@ export function usePianoPlayer(song: PianoSong, { settings, onSettings, onPlayed
   const [level, setLevel] = useState<Level>(levels.find((one) => one.level === settings?.level)?.level ?? 1);
   const [tempo, setTempo] = useState(limitTempo(settings?.tempo || song.learn));
   const [words, setWords] = useState(settings?.words ?? true);
+  const [smaller, setSmaller] = useState(settings?.smaller ?? 0);
   const [mine, setMine] = useState(settings?.mine ?? { r: false, l: false });
   /** The first and last chosen bar as they were tapped. null is the whole song. */
   const [choice, setChoice] = useState<[number, number] | null>(null);
@@ -64,7 +67,7 @@ export function usePianoPlayer(song: PianoSong, { settings, onSettings, onPlayed
   const isSilent = (bar: number) => [...arrangement.bars[bar].right, ...arrangement.bars[bar].left].every((step) => step.keys.length === 0);
   const music = useMemo(() => musicOf(arrangement, { first: from, last: to }), [arrangement, from, to]);
   const hands = useMemo(() => ({ r: plays(arrangement, 'r'), l: plays(arrangement, 'l') }), [arrangement]);
-  const now = useMemo<PlayerSettings>(() => ({ level, tempo, words, mine }), [level, tempo, words, mine]);
+  const now = useMemo<PlayerSettings>(() => ({ level, tempo, words, smaller, mine }), [level, tempo, words, smaller, mine]);
   const latest = useLatest({ now, onSettings, onPlayed });
 
   // Tell the app what was changed, but not what it has just said itself.
@@ -136,7 +139,7 @@ export function usePianoPlayer(song: PianoSong, { settings, onSettings, onPlayed
 
   return {
     song, chart, levels, arrangement, music,
-    level, tempo, words, mine,
+    level, tempo, words, smaller, mine,
     /** The song has words, which can be shown or not. */
     hasWords: arrangement.bars.some((bar) => bar.right.some((step) => step.word)),
     /** The hands that have something to play on this level. */
@@ -175,6 +178,8 @@ export function usePianoPlayer(song: PianoSong, { settings, onSettings, onPlayed
       stop();
       setWords(next);
     },
+    /** Changes the size of the notes, also while it plays. */
+    setSmaller,
     /** Changes the tempo, also while it plays. */
     setTempo: (next: number) => {
       const wanted = limitTempo(next);

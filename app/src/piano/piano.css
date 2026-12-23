@@ -229,6 +229,17 @@
   min-height: 50px;
 }
 
+.piano button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.piano-sign {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
 /* The levels of a tune say what the left hand does, so the chosen one has its colour. */
 .piano-group.p-left > button[aria-pressed='true'],
 .piano-who > .p-l[aria-pressed='true'] {
@@ -256,7 +267,13 @@
   height: 144px;
 }
 
-.piano-under > :nth-child(2) {
+.piano-under.p-thin {
+  grid-template-columns: 1fr auto;
+  height: 60px;
+  padding-block: 0 8px;
+}
+
+.piano-under:not(.p-thin) > :nth-child(2) {
   max-height: 100%;
 }
 

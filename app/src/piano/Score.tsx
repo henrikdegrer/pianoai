@@ -36,6 +36,11 @@ interface Props {
   max?: number;
   min?: number;
   lines?: number;
+  /** So many steps smaller, to see more bars at once. */
+  smaller?: number;
+  /** The frame is so many pixels higher when the notes are smaller, and whether it is that high now. */
+  spare?: number;
+  roomy?: boolean;
   /** Notes that wait turn pale, and stay in their place. */
   pale?: (step: Step) => boolean;
   /** Makes every bar a button. */
@@ -47,6 +52,8 @@ interface Props {
   picking?: boolean;
   /** Says whether there is more music below. */
   onMore?: (more: boolean) => void;
+  /** Says at which step the notes are drawn, which can be fewer than was asked for, and whether it is the smallest. */
+  onSize?: (size: { smaller: number; smallest: boolean }) => void;
   /** The bar that is in sight at first. */
   opensAt?: number;
   ref?: Ref<ScoreHandle>;
@@ -57,7 +64,7 @@ const wholeLine = (line: HTMLElement, frame: HTMLElement) =>
   line.offsetTop >= frame.scrollTop - 2 && line.offsetTop + line.offsetHeight <= frame.scrollTop + frame.clientHeight + 2;
 
 export function Score(props: Props) {
-  const { arrangement, label, first, last, words, chordNames, pickup, begins, max = 1.95, min = 1.3, lines = 2, pale, onBar, chosen, here, picking, onMore, opensAt = 0, ref } = props;
+  const { arrangement, label, first, last, words, chordNames, pickup, begins, max = 1.95, min = 1.3, lines = 2, smaller = 0, spare = 0, roomy = false, pale, onBar, chosen, here, picking, onMore, onSize, opensAt = 0, ref } = props;
   const frame = useRef<HTMLDivElement>(null);
   const table = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
@@ -65,34 +72,40 @@ export function Score(props: Props) {
   const [ready, setReady] = useState(false);
   const [drawing, setDrawing] = useState<Drawing | null>(null);
   const [below, setBelow] = useState(0);
-  const gap = plays(arrangement, 'l') ? 20 : 22;
-  const latest = useLatest(onMore);
+  /** Two staves on every line, so the lines may stand a little closer. */
+  const two = plays(arrangement, 'l');
+  const latest = useLatest({ onMore, onSize });
   /** The first bar in sight. Notes that are drawn again, for another level or window, open there. */
   const place = useRef(opensAt);
 
-  // Measured before the first paint, so nothing jumps.
-  useLayoutEffect(() => {
+  /** The room for the notes. Measured before the first paint, so nothing jumps. */
+  const measure = useCallback(() => {
     const element = frame.current!;
-    const measure = () => {
-      const style = getComputedStyle(element);
-      const width = Math.floor(element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
-      const height = Math.floor(element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom));
-      setSize((old) => (old.width === width && old.height === height ? old : { width, height }));
-    };
+    const style = getComputedStyle(element);
+    const width = Math.floor(element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+    const height = Math.floor(element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom));
+    setSize((old) => (old.width === width && old.height === height ? old : { width, height }));
+    return { width, height };
+  }, []);
+  useLayoutEffect(() => {
     measure();
     // Drawn again before the changed frame is painted, so that no notes are seen in the wrong place.
     const observer = new ResizeObserver(() => flushSync(measure));
-    observer.observe(element);
+    observer.observe(frame.current!);
     void wordsReady.then(() => setReady(true));
     return () => observer.disconnect();
-  }, []);
+  }, [measure]);
 
   useLayoutEffect(() => {
-    if (!ready || size.width < 40 || size.height < 40) return;
-    const next = engrave(table.current!, arrangement, { first, last, words, chordNames, pickup, begins }, { ...size, gap, max, min, lines });
+    if (!ready) return;
+    // The frame may have changed together with what is drawn. Then it is drawn once, in the new frame.
+    const { width, height } = measure();
+    if (width !== size.width || height !== size.height || width < 40 || height < 40) return;
+    const next = engrave(table.current!, arrangement, { first, last, words, chordNames, pickup, begins }, { width, height, gaps: two ? [20, 12] : [22, 12], max, min, lines, smaller, spare, roomy });
     if (next.trouble.length) console.warn(`${label}: ${next.trouble.join('; ')}`);
     setDrawing(next);
-  }, [arrangement, label, first, last, words, chordNames, pickup, begins, size, ready, gap, max, min, lines]);
+    latest.current.onSize?.({ smaller: next.smaller, smallest: next.smallest });
+  }, [arrangement, label, first, last, words, chordNames, pickup, begins, size, ready, two, max, min, lines, smaller, spare, roomy, latest, measure]);
 
   /** Hides a line that is only partly in the frame, and says whether there is more below. */
   const trim = useCallback(() => {
@@ -101,7 +114,7 @@ export function Score(props: Props) {
     const all = [...page.current.children] as HTMLElement[];
     const top = all.findIndex((line) => wholeLine(line, view));
     for (const line of all) line.classList.toggle('p-cut', top >= 0 && !wholeLine(line, view));
-    latest.current?.(all.some((line) => line.offsetTop + line.offsetHeight > view.scrollTop + view.clientHeight + 2));
+    latest.current.onMore?.(all.some((line) => line.offsetTop + line.offsetHeight > view.scrollTop + view.clientHeight + 2));
   }, [latest]);
 
   // Room is left below the last line, so that the page can be turned to the end with a whole line at the top.
@@ -212,7 +225,7 @@ export function Score(props: Props) {
   return (
     <div className="piano-score" ref={frame} onScroll={scrolled}>
       <div className="piano-table piano-notes" ref={table} style={{ width: size.width }} aria-hidden="true" />
-      <div className={`piano-page${typeof here === 'number' ? ' p-playing' : ''}`} ref={page} role={onBar ? 'group' : 'img'} aria-label={label} style={{ gap, paddingBottom: below }}>
+      <div className={`piano-page${typeof here === 'number' ? ' p-playing' : ''}`} ref={page} role={onBar ? 'group' : 'img'} aria-label={label} style={{ gap: drawing?.smaller ? 12 : two ? 20 : 22, paddingBottom: below }}>
         {drawing?.lines.map((line, i) => (
           <div className="piano-line" key={i}>
             <Picture of={line.picture} />

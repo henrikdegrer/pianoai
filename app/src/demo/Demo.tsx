@@ -6,6 +6,8 @@ import { PianoPlayer } from '../piano/player';
 type Look = 'light' | 'dark';
 interface Kept {
   look: Look;
+  /** The size of the notes, for all songs. */
+  smaller: number;
   /** What was chosen last, for every song. */
   songs: Record<string, PlayerSettings>;
 }
@@ -13,9 +15,9 @@ interface Kept {
 const KEY = 'pianoai.parts';
 function load(): Kept {
   try {
-    return { look: 'light', songs: {}, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Kept>) };
+    return { look: 'light', smaller: 0, songs: {}, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Kept>) };
   } catch {
-    return { look: 'light', songs: {} };
+    return { look: 'light', smaller: 0, songs: {} };
   }
 }
 
@@ -44,8 +46,8 @@ export function Demo() {
     return (
       <PianoPlayer
         song={song}
-        settings={kept.songs[song.id]}
-        onSettings={(settings) => setKept((old) => ({ ...old, songs: { ...old.songs, [song.id]: settings } }))}
+        settings={{ ...kept.songs[song.id], smaller: kept.smaller }}
+        onSettings={(settings) => setKept((old) => ({ ...old, smaller: settings.smaller, songs: { ...old.songs, [song.id]: settings } }))}
         onPlayed={(settings) => { document.documentElement.dataset.played = JSON.stringify(settings); }}
         back={<button type="button" className="piano-round" onClick={() => { location.hash = ''; }}>Songs</button>}
       />
