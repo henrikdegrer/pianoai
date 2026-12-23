@@ -40,10 +40,10 @@
 | What they do or found | What PianoAI does |
 |---|---|
 | Among 17 piano students, the *share* of tries that were right predicted who played well the next day. The time spent and the number of tries did not. [6] | Small bits, and an easier version after two misses. |
-| The best of them did not play everything slowly. They eased off just before the trouble spot, without stopping. [6] | "Slower" is only one of the ways to make a bar easier. The others are fewer notes and one hand. |
-| Stopping at the first right try is too early. [7] | Three right in a row. The number three is a rule of thumb. |
+| The best of them did not play everything slowly. They eased off just before the trouble spot, without stopping. [6] | "Slower" comes last. First the bar gets easier with one hand, then with half the notes, and as soon as that works it is back to the whole bar in tempo. |
+| Stopping at the first right try is too early. [7] | Three right in a row, and only the whole bar counts. The number three is a rule of thumb. |
 | Judging your own try before you got the answer made learning last longer, in a laboratory timing task. [8] | "How was it?" always comes before what the iPad heard. |
-| After a poor result, a kind message led to more work, not less. [9] | "This spot is hard for most beginners. So we make it easier." |
+| After a poor result, a kind message led to more work, not less. [9] | "This happens to everyone. So we make it easier." |
 
 ### Two hands
 
@@ -68,7 +68,7 @@
 | What they do or found | What PianoAI does |
 |---|---|
 | In two year-long courses for older beginners, rhythm hardly improved, although one of them clapped, sang and moved to the beat. [18, 19] | A short echo in every session, and no promise that it comes quickly. |
-| One teacher lets her pupils rock their heels to the beat instead of clapping. [20] | "Rock your heels to the beat." |
+| One teacher lets her pupils rock their heels to the beat instead of clapping. [20] | "Keep your toes on the floor and lift your heels on every beat." |
 | A new rhythm is echoed by ear until it is steady, and only then shown. [21] | The line you read uses a rhythm you have just played. |
 
 ### Reading

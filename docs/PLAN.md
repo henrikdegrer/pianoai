@@ -1,6 +1,6 @@
 # PianoAI, a piano app for one adult beginner: plan
 
-*Draft 5. New since draft 4: a more realistic finish line, both hands from the second week, five levels that only change the left hand, all 61 songs from GuitAIr, a weekly video check, and one device only. The clickable mockup shows all of it. The reasons and sources are in [TEACHING.md](TEACHING.md).*
+*Draft 6. New since draft 5: landscape only, most tunes in C with three chords, finger numbers for all 25 tunes, a new order of steps, and a mockup rebuilt after six reviews (a teacher's view, music, a beginner, the iPad, design and code). The reasons and sources are in [TEACHING.md](TEACHING.md).*
 
 **Player:** an adult near the start, who reads some notes.
 **Piano:** acoustic upright, in tune.
@@ -12,7 +12,7 @@
 
 **Ten songs with both hands by Christmas 2027, at least six of them carols.** Most have one low note in the left hand. Two to four have whole chords.
 
-That is less than draft 4 promised, for two reasons:
+It is a careful goal, for two reasons:
 
 - 15 minutes, 4–5 times a week, gives 47 to 59 hours from January to November, if you never miss one. In one course, learners did about half of what they were asked.
 - In the study closest to this, 74 older beginners with a weekly teacher were first recorded with both hands after three months, up to about 40 hours of practice. The piece was a simple Ode to Joy over two long notes.
@@ -25,11 +25,13 @@ It is a rough guide, not a ceiling. If you want to go faster, the simplest way i
 
 | Stage | You learn | Songs |
 |---|---|---|
-| 1. First tunes, Jan–Feb | Sitting, a free arm, separate notes, echoing a rhythm, a first try with both hands | Jingle Bells and Ode to Joy, the tunes |
-| 2. Two hands, Mar–Apr | Connected notes, a soft left hand, C and G7 with two notes | Jingle Bells, Ode to Joy and Twinkle with both hands |
-| 3. First carols, May–Jul | Three beats in a bar, F with two notes, moving the hand, the thumb passing under, going on after a slip | Happy Birthday, Away in a Manger, Nu tändas tusen juleljus, Silent Night |
-| 4. Fuller sound, Aug–Oct | Whole chords, softly, and the pedal with each chord | Ode to Joy with chords, O Christmas Tree, Joy to the World, one of your own |
-| 5. Christmas set, Nov–Dec | Playing through, three songs by heart, recording the set | Your ten |
+| 1. First tunes, January to mid-March, 7 steps | Sitting with a free arm, separate notes, echoing a rhythm, reading by step, a first try with both hands | Jingle Bells and Ode to Joy, the tunes |
+| 2. Two hands, mid-March to May, 7 steps | Connected notes, a soft left hand, moving the hand, C and G7 with two notes | Jingle Bells, Ode to Joy and Twinkle with both hands |
+| 3. First carols, June and July, 8 steps | Three beats in a bar, F with two notes, the thumb passing under, reading jumps | Away in a Manger, Happy Birthday, Nu tändas tusen juleljus, Silent Night |
+| 4. Fuller sound, August to October, 9 steps | The whole chords C, G7 and F, softly, the pedal with each chord, going on after a mistake | Ode to Joy with chords, O Christmas Tree, Joy to the World, one of your own |
+| 5. Christmas set, from November, 5 steps | A carol with chords, playing through, three songs by heart, recording the set | Your ten |
+
+Outside the path, if you like: broken chords, playing for someone, a lesson with a teacher.
 
 You decide when a step is passed, the day after, once you have listened back.
 
@@ -37,12 +39,13 @@ You decide when a step is passed, the day after, once you have listened back.
 
 **Five levels, and only the left hand changes:** 1 the tune alone, 2 one low note, 3 two notes, 4 the whole chord, 5 the chord broken up. So a song you know grows with you, and you never learn its tune twice.
 
-- **Shared with GuitAIr:** all 61 songs from the guitar app are in the piano mockup, moved to easier keys. 25 are tunes with words, free to publish. 36 are still under copyright, so they are chords only. Songs made for the piano should go back the other way.
-- **Finger numbers:** six songs have them. The other 19 tunes need them before you learn from them, because a wrong finger is hard to unlearn.
+- **Shared with GuitAIr:** all 61 songs from the guitar app are in the piano mockup. 25 are tunes with words, free to publish. 36 are still under copyright, so they are chords only. Songs made for the piano should go back the other way.
+- **Easier keys:** 20 of the 25 tunes are now in C, and 14 of them need no other chords than C, G7 and F. That includes every song on the path that is in so far.
+- **Finger numbers:** six songs are fingered by hand. The other 19 follow a set of rules that I tuned on those six. No teacher has looked at any of them yet, and one should, because a wrong finger is hard to unlearn.
 - **Swedish songs:** Nu tändas tusen juleljus, Nu är det jul igen, Hej tomtegubbar, Staffan var en stalledräng, Räven raskar över isen, Sankta Lucia and Vem kan segla förutan vind. They are on the list but not in yet: I will not write a tune from memory. With a photo of the sheet music I can check each one, and whether its words are free to publish.
 - **Your own sheet music:** photographed or as a PDF. It stays on the iPad.
 
-**On the stand:** four bars to a line, large notes, a count-in, and pages that turn by themselves in time. The few buttons sit at the bottom edge. The iPad can play either hand while you play the other.
+**On the stand:** four bars to a line, large notes, a count-in, and pages that turn by themselves in time, always by whole lines. Under the notes a small keyboard shows where your hands start, for the song or for the bar you choose. The iPad can play either hand while you play the other. A song opens at 72 beats a minute, the tempo of the lesson, and the tempo it is sung at is one tap away.
 
 ## 4. A 15-minute session
 
@@ -54,15 +57,15 @@ You decide when a step is passed, the day after, once you have listened back.
 | 4 | Your song | Play it through, then fix one spot |
 | 2 | Play | Something for fun, then the new bit once more |
 
-Any part also works alone, so five minutes count too.
+"Only 5 minutes today" does the most important bit and then really stops.
 
-**Fixing one bar:** hear it, play it, judge it. Two misses make it easier (one hand, fewer notes, slower). Three right in a row are enough for today. Then it is joined to the bar before.
+**Fixing one bar:** hear it, play it, judge it. Two misses make it one step easier: right hand only, then half the bar, then slower. Two good ones make it one step harder again. Only the whole bar, as written, counts, and three right in a row are enough for today. Then it is joined to the bar before. After nine tries the app says that it can wait until tomorrow.
 
 ## 5. Technique
 
 Six short guides with drawings: sitting, the arm and the wrist, the shape of the hand, a soft left hand, the pedal, finger numbers. Each ends with a two-minute exercise. Common mistakes have one fix each, in the Learn screen.
 
-**A real teacher now and then.** I recommend one lesson in the first month and one or two more during the year. No app can feel whether your arm is tense.
+**A real teacher now and then.** I recommend one lesson in the first month and one or two more during the year. No app can feel whether your arm is tense. The teacher could also look through the finger numbers.
 
 ## 6. Listening
 
@@ -96,18 +99,20 @@ The key is typed into Set-up and stays on the iPad.
 
 **Import a song with the camera.** One or several pages, or a PDF. Claude reads both staves, the words and the finger numbers, the app plays it back, and you check the bars it is unsure of. Expect more corrections than with guitar tabs. The guitar app's import code will be reused.
 
-## 8. One device
+## 8. One device, one way up
 
-Only the iPad Pro 13" with M4, on the home screen, in landscape. That means one layout done well, true black on its OLED screen in the evening look, and no work on phones or other tablets. I cannot run Safari where I build, so every version has to be tried on your iPad.
+Only the iPad Pro 13" with M4, on the home screen, in landscape. That means one layout done well, true black on its OLED screen in the evening look, and no work on phones or other tablets. Upright works too, but gets no more attention.
+
+I cannot run Safari where I build. If your Mac is connected, I can check every version there first, in Xcode's simulated iPad Pro 13" with the real Safari. The sound, the microphone and the feel on the stand still have to be tried on your own iPad.
 
 ## 9. The look
 
-Black and white, like the keys. **Colour always means a hand:** blue is right, orange is left, everywhere in the app. The name is PianoAI with the letters AI in blue. Four logo ideas are in the mockup under Set-up.
+Black and white, like the keys. **Colour always means a hand:** blue is right, orange is left, everywhere in the app. In the name PianoAI the A is orange and the I is blue, one for each hand. Four logo ideas are in the mockup under Set-up. It starts with the half note that looks like a P, and you choose.
 
 ## 10. Build order
 
 1. This plan, the mockup, the listening test and the video test (now, for you to try)
-2. First real version: 6 songs with finger numbers, the player, the daily session, the path, the guides and song import
-3. The Swedish songs, finger numbers for the other tunes, the weekly video and the listening, if they pass their tests
+2. First real version: the six songs fingered by hand, the player, the daily session, the path, the guides and song import
+3. The Swedish songs, the other tunes once their fingers are checked, the weekly video and the listening, if they pass their tests
 
 **Tech:** a web app (React, TypeScript) that works offline, on GitHub Pages. It reuses the import, storage and offline code from GuitAIr, with storage names of its own, because both apps share one web address.

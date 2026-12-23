@@ -1,6 +1,6 @@
 # PianoAI
 
-A web app that helps one adult beginner learn the acoustic piano. It is made for one device: the iPad Pro 13" with M4, on the music stand.
+A web app that helps one adult beginner learn the acoustic piano. It is made for one device: the iPad Pro 13" with M4, in landscape on the music stand.
 
 **Read**
 
