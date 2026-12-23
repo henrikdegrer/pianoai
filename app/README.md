@@ -1,73 +1,95 @@
 # The piano parts
 
-Everything for the piano that the shared app needs, without a frame around it. `src/piano/` is the part to copy. `src/demo/` is a small page to try it.
+The piano for the shared app: `shared-app.patch` has all of it. `src/piano/` and `src/demo/` are the older copy of the parts with a small page to try them. Since the lessons are done, the newer copy is the one in the patch.
+
+## Take it into the shared app
+
+The change list was made on `guardian` at `23a15ad` (MusicAI 0.4.1). From the root of that repository:
+
+```
+git am …/pianoai/app/shared-app.patch      # or: git apply --3way …
+cd app && npm install                      # abcjs is new: it draws the notes
+```
+
+| Commit | What it does |
+| --- | --- |
+| The piano on the stand, and piano sheets | `src/piano/` replaces the music of the old mockup. 67 songs with notes for both hands, five levels, fingers, and recordings of a piano. "Fix bar 5" on pause. The size buttons work with staves and chords. The page for adding a song asks "Guitar" or "Piano" and reads both hands of a sheet |
+| Piano lessons, and the switch between the instruments | A road of 21 steps, 155 sessions of 15 minutes, on the engine of the guitar lessons. The switch, and a road, progress, kept session, songs and settings for each instrument |
+
+### What must not change
+
+The teaching depends on it: colour always means a hand, and amber only "start" and "now". At least two whole rows of notes, and never part of one. The notes do not move when the music starts. Only the hand that the iPad plays lights up. The app never says that it heard anything.
+
+### What a guitar player notices
+
+The teaching is the same: 810 made-up players walked 129,600 sessions in 0.4.1 and in this version, block by block, without one difference. On the screen, compared picture by picture:
+
+- The switch "Guitar | Piano" in the bar on top, and the same choice for a photographed sheet.
+- The numbers of the count-in no longer lie on a single row of music. On a low page (892 and 844) such a row stands a little higher.
+- At 844 the yes and no buttons are 74 px high instead of 84. Before, the lowest of four questions touched "Done".
+- "Today so far" in place of "Last time" for a number that was counted a few minutes ago.
+- The settings say "for the guitar and the piano". The number is still 0.4.1, in `app/package.json`: please raise it when you publish.
+- For both instruments the music waits until the clock of the speaker moves, and gets a new one when it stands still, as it can after a phone call. That takes about 20 ms after a tap on Play.
+
+### What was tested, and what was not
+
+All tests of the app pass, and five are new: `piano`, `piano-shell`, `piano-tools` and `piano-days` in `tools/tests/app/`, and `tools/tests/piano-road.mjs` for the words and numbers of the road. `tools/tests/lessons.mjs` lets made-up players walk both roads from the first evening to the last. Ten reviewers went through the lessons in two rounds, and what they found is repaired.
+
+**Not tested:** a real iPad, Safari, and the sound with a real piano beside it. Only Chromium was used, in the size of the 13-inch iPad in landscape (1376 × 1032, 892 and 844). Sheets were read from clean pages and photos made by a program, not from handwriting or bad photos. Whether 15 minutes are enough for a session is a guess: only playing will tell.
+
+### Ideas for the guitar
+
+These are at the piano only, because the guitar has its own tests for the other way:
+
+- The first try of the day is the exercise of the last session, not the next one that was never played.
+- The large button keeps its meaning while a page stands. On the guitar it changes to "Next" in the moment the time runs out, maybe under the finger.
+- A few bars that have grown to more bars go on there the next evening. On the guitar they begin with two bars every time.
+- In the minute of changes the way on is the large button as soon as the time is up.
+
+## The lessons
+
+How the piano is taught, and which teachers and studies that comes from: `../docs/TEACHING.md`.
+
+| Where | What |
+| --- | --- |
+| `lessons/piano/road.ts`, `part1.ts` … `part4.ts` | The steps, in the form of `lessons/types.ts` |
+| `lessons/piano/songs.ts` | The piano songs in the form the planner knows (`asSong`; the real song goes along as `song.piano`), and a song the way one step plays it (`pianoEntry`) |
+| `lessons/piano/Pictures.tsx`, `art/piano-*.svg` | Keys with fingers, written notes, both hands, the pedal, the chords of a song, and 24 drawings (made by `tools/lessons/art.mjs`) |
+| `lessons/piano/Copy.tsx`, `Read.tsx`, `Find.tsx`, `Echo.tsx` | The four exercises the guitar does not have: copy by ear, a new line to read, find a written note, echo a rhythm |
+| `lib/instrument.ts` | Which instrument is on the stand. What the piano stores has the names of the guitar with `.piano` behind them |
+
+What is new in the form of a step: `rhythms` (one is echoed at the start of every session), `reads` (a new line in every session), `turn` (after how many sessions the exercise changes), `hand` (the player's hand, the app plays the other one), and in `changes` the `hand` and the number of `notes`. The guitar uses none of them.
+
+A session at the piano has no room for a second song, so all songs of a step take turns, in the order they are written. **Card, exercise and song of one evening are about the same bars.** Who changes the order of one of them has to look at the other two: `node tools/tests/piano-road.mjs` checks the words and numbers, but not that.
+
+## Reading a sheet
+
+`PIANO_INSTRUCTIONS`, `PianoSheet` and `pianoSheetToSong` are in `src/piano/sheet.ts`. A song from a sheet has its own left hand (`song.left`) and opens on level 5, "As printed"; levels 1 to 4 are easier versions of it. `toPianoSong` checks a song from storage. How well the reading works, and how to test it again: `../tools/sheets/README.md`.
+
+## The parts on the stand
+
+| From `src/piano/stand.ts` and beside it | |
+| --- | --- |
+| `standPiece(song)` | A song as a piece: bars, chords, levels with a name and a line of text, sounds |
+| `opening(song)`, `factsOf(song)` | The level and the tempo it opens with, and what there is to know about it in one line |
+| `song.stage`, `song.swedish`, `song.learn` | Where it belongs on the road (1 to 5), its Swedish name, and the tempo to begin with |
+| `rowOf`, `drawStaff` | The text of a row for abcjs, and the drawn row |
+| `chordKeys(piece, bar, i)`, `deepFinger(key)` | The keys of a chord for either hand, and the finger for the deep note |
+| `canFix`, `FixStand` | "Fix a bar" in the look of the stand (`stand.css`) |
+| `Keyboard` | The drawn keyboard with lit keys and fingers |
+
+## Songs
+
+`node tools/songs/build.mjs` makes `src/piano/data/songs.json` from the guitar app's `tools/melodies/songs.txt` and from `tools/songs/piano.mjs`. Run it after a change to either; here it needs the path to `songs.txt`. A new tune gets a key and fingers by itself. The file belongs into `src/piano/data/` of the shared app.
+
+## The test page in this folder
 
 ```
 npm install
-npm run dev        # the test page
+npm run dev        # the test page with the plain player
 npm test           # songs, clock, rules, the stand
 npm run build      # the test page in dist/, for the browser checks in ../tools/tests
 npm run page       # the same in dist-page/, ready for a private Claude page
 ```
 
-Needs iPadOS 18.4 or later. Before that the screen can go dark in an app on the Home Screen, and the lights run ahead of wireless headphones.
-
-## Take them into the shared app
-
-The shared app has a music stand of its own (layout A), which already shows and plays piano pieces. These steps put the right music under it. They were tried on `guardian` at `dd83e1d`.
-
-1. Copy `src/piano/` to `app/src/piano/`, and `../tools/songs/` to `tools/songs/`. The paths between them fit.
-2. Replace `app/src/piano/host.ts` with these two lines, so that both instruments share one way to the speaker:
-
-   ```ts
-   export { wake as audio } from '../music/band';
-   export { useScreenOn } from '../lib/awake';
-   ```
-
-3. `git apply …/pianoai/app/layout-a.patch`, from the root of the repository. The table below says what it changes. With `--3way` it also goes into files that have changed since.
-4. `cd app && npm install abcjs@6.7.3`. It draws the notes, and is now part of the app. The page needs no `<script>` for it, and no `sound/` folder.
-5. Delete `app/src/music/piano/`, the music of the old mockup.
-6. Name the sound where the app names its sources: *Piano sound: [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), shortened*. The patch puts the full text (`NOTICE.txt`) into `third-party-licenses.txt`.
-
-| The patch changes | |
-| --- | --- |
-| `music/piece.ts` | `pianoPieces` come from `piano/stand.ts`: 67 songs with the ids of the guitar's `library.json` (only `rf`, the riff in E, has no piano version), in keys that are easy at the piano, with fingers for every note |
-| `music/Staves.tsx`, `stand/rows.tsx`, `stand/BigPage.tsx` | A row is drawn by `piano/staff.ts`. The words have a narrow typeface and the finger numbers stand closer, so the notes can be larger: the smallest page has a staff of 48 pixels in Safari instead of 31 |
-| `music/band.ts` | The piano is played by `piano/voice.ts`: all recordings equally loud, repeated keys let go in time. For both instruments the music waits until the clock of the speaker moves, which it may not do after a phone call. The hand that the player plays does not light up. What the guitar plays is the same as before, sound by sound |
-| `stand/SongStand.tsx` | A piano song opens on level 1 and in its learning tempo |
-| `stand/Stage.tsx` | On pause "Fix bar 5" stands beside "Full screen", for a tune at the piano. It opens `FixStand` |
-| `stand/fit.ts`, `stand/BigPage.tsx`, `stand/Stage.tsx`, `stand/size.ts`, `music/icons.tsx` | A wish of the user, for both instruments: two buttons, a small and a large note, beside "Full screen". Every tap on the small one shows more bars, with more rows or eight bars in a row, until the whole piece is in sight (all 68 guitar songs and all 67 piano songs). The large size stays the start. The choice is kept for each instrument |
-| `package.json`, `vite.config.ts` | abcjs, the licences, and room for a larger file |
-
-Still open in the app: `Band.play()` answers `false` when the piano could not be loaded, and nobody tells the player.
-
-What must not change, because the teaching depends on it: colour always means a hand; at least two whole rows of notes and never part of one; the notes do not move when the music starts; only the hand that the iPad plays lights up.
-
-| From `./piano/stand` and beside it | |
-| --- | --- |
-| `standPiece(song)` | A song as a piece: bars, chords, levels with a name and a line of text, sounds |
-| `song.stage`, `song.swedish`, `song.learn` | Where it belongs on the path (1 to 5), its Swedish name, and the tempo to begin with |
-| `rowOf`, `drawStaff` | The text of a row for abcjs, and the drawn row |
-| `chordKeys(piece, bar, i)` | The keys of a chord for either hand |
-| `canFix`, `FixStand` | "Fix a bar" in the look of the stand (`stand.css`) |
-| `Keyboard`, `pressKey` | The drawn keyboard with lit keys and fingers, and the sound of one key |
-
-## The player on the test page
-
-The same music in a plain layout that needs no stand. An app without one can use it as it is, from `./piano/player`:
-
-```tsx
-<PianoPlayer
-  song={song}                                         // read once, when it opens: a changed song needs another id
-  settings={{ ...kept[song.id], smaller }}            // level, tempo, words, hands: for every song by itself
-  onSettings={(settings) => keep(song.id, settings)}  // settings.smaller, the size of the notes, is for all songs
-  onPlayed={(settings) => …}                          // the whole song, with at least one hand by the player
-  back={<button className="piano-round" …>Songs</button>}
-/>
-```
-
-It fills the height of what is around it, for the full width of the iPad in landscape (1376 pixels), and works from about 1150. `usePianoPlayer` is the same without a layout. The colours come from the app, under the names of the guitar app (`--bg --text --muted --line-strong --blue --orange`) or of the drafts (`--bg --ink --muted --line2 --right --left`). All class names begin with `piano-` or `p-`.
-
-## Songs
-
-`node tools/songs/build.mjs` makes `src/piano/data/songs.json` from the guitar app's `tools/melodies/songs.txt` and from `tools/songs/piano.mjs`. Run it after a change to either; here it needs the path to `songs.txt`. A new tune gets a key and fingers by itself.
+It needs iPadOS 18.4 or later. Before that the screen can go dark in an app on the Home Screen, and the lights run ahead of wireless headphones. The plain player (`./piano/player`) is only for this page and not in the shared app.

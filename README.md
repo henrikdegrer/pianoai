@@ -9,7 +9,8 @@ A web app that helps one adult beginner learn the acoustic piano. It is made for
 
 **Build**
 
-- `app/`: the piano parts of the real app, in React and TypeScript: songs, sound, written notes, the player and "Fix a bar". The iPad app with the guitar takes them in. [How to take them in](app/README.md)
+- `app/shared-app.patch`: the whole piano for the app that has the guitar already: the songs on the stand, sheets by camera, and the lessons. [How to take it in](app/README.md)
+- `app/src/`: the piano parts before they were joined, in React and TypeScript, with a small page to try them
 
 **Try**
 
