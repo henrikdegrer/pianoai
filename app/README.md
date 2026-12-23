@@ -54,7 +54,9 @@ The teaching is the same: 810 made-up players walked 129,600 sessions in 0.4.1 a
 
 All tests of the app pass, and five are new: `piano`, `piano-shell`, `piano-tools` and `piano-days` in `tools/tests/app/`, and `tools/tests/piano-road.mjs` for the words and numbers of the road. `tools/tests/lessons.mjs` lets made-up players walk both roads from the first evening to the last. Ten reviewers went through the lessons in two rounds, and what they found is repaired.
 
-**Not tested:** a real iPad, Safari, and the sound with a real piano beside it. Only Chromium was used, in the size of the 13-inch iPad in landscape (1376 × 1032, 892 and 844). Sheets were read from clean pages and photos made by a program, not from handwriting or bad photos. Whether 15 minutes are enough for a session is a guess: only playing will tell.
+**On the real iPad:** the player has opened the piano lessons there and played the first evening at a real piano. It worked and fitted into 15 minutes.
+
+**Not tested:** everything after the first evening on a real iPad. I used only Chromium, in the size of the 13-inch iPad in landscape (1376 × 1032, 892 and 844). Sheets were read from clean pages and photos made by a program, not from handwriting or bad photos. Whether 15 minutes are enough for the later sessions is a guess: only playing will tell.
 
 ### Ideas for the guitar
 
