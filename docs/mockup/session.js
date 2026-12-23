@@ -1,6 +1,6 @@
 // The first session: five parts, played step by step. Each step is an ordinary async function that
 // draws the screen, waits for a tap, and returns 'next', 'back' or nothing when the player has left.
-import { $, $$, actions, begin, drawNotes, ear, follow, lightKeys, piano, playable, save, soundReady, state, wait } from './ui.js';
+import { $, $$, actions, begin, drawNotes, ear, follow, lightKeys, piano, playable, playOrTap, save, soundReady, state, wait } from './ui.js';
 import * as D from './draw.js';
 import * as M from './music.js';
 import { PARTS } from './content.js';
@@ -26,6 +26,7 @@ function page({ ask = '', sub = '', body = '', foot = '' }) {
 const button = (arg, label, kind = '') => `<button class="${kind}" data-do="step ${arg}">${label}</button>`;
 const setAsk = (ask, sub = '') => { $('#ask').innerHTML = ask; $('#sub').innerHTML = sub; };
 const foot = (html) => { $('.stage .foot').innerHTML = html; };
+const listening = () => foot('<p class="soft" style="font-size:23px">Listen…</p>');
 
 function header(part) {
   const marks = PARTS.map((p, i) => `<i class="${i === part ? 'on' : state.done.includes(i) ? 'done' : ''}">${i + 1}</i>`).join('');
@@ -82,10 +83,10 @@ async function sit() {
 }
 
 async function oneNote() {
-  const pics = [['lifted', 'Lift', 'The arm lifts, the hand hangs.'], ['good', 'Drop', 'Finger 3 lands and stays firm.'], ['good', 'Rest', 'Stop pressing. Wrist level.'], ['floating', 'Float', 'The wrist floats up and takes the finger along.']];
+  const pics = [['lift', 'Lift', 'The arm lifts, the hand hangs.'], ['drop', 'Drop', 'Finger 3 lands and stays firm.'], ['rest', 'Rest', 'Stop pressing. Wrist level.'], ['float', 'Float', 'The wrist floats up and takes the finger along.']];
   page({
     ask: 'One good sound', sub: 'Finger 3, the long one, on D: the white key between two black ones. Five times, slowly.',
-    body: `<div class="pics">${pics.map(([kind, name, text], i) => `<figure>${D.sideHand(kind, { down: i > 0, label: `${name}: ${text}` })}<figcaption><b>${name}</b>${text}</figcaption></figure>`).join('')}</div>
+    body: `<div class="pics">${pics.map(([kind, name, text]) => `<figure>${D.sideHand(kind, { label: `${name}: ${text}` })}<figcaption><b>${name}</b>${text}</figcaption></figure>`).join('')}</div>
       <div class="strip">${D.keyboard({ from: 53, to: 74, height: 120, tap: true, names: [60], lit: { 62: { hand: 'r', finger: 3 } }, label: 'D, between two black keys, with finger 3' })}</div>`,
     foot: `${button('back', 'Back', 'quiet')}${button('hear', 'Hear it')}${button('next', 'Next', 'go big')}`,
   });
@@ -93,7 +94,7 @@ async function oneNote() {
   for (;;) {
     const c = await choice();
     if (c !== 'hear') return c;
-    if (await soundReady()) piano.play([{ at: 0, beats: 2.6, midi: 62, hand: 'r' }], { tempo: 60, length: 3 });
+    soundReady().then((ok) => { if (ok && !left() && $('.pics')) piano.play([{ at: 0, beats: 2.6, midi: 62, hand: 'r' }], { tempo: 60, length: 3 }); });
   }
 }
 
@@ -235,7 +236,7 @@ async function copy() {
       for (;;) {
         result = await choice();
         if (left()) { stopEar = true; return null; }
-        if (result === 'again') { waiting = null; await listen(1, help > 0); startKey(); heard = []; dots.forEach((d) => { d.className = ''; }); break; }
+        if (result === 'again') { waiting = null; listening(); await listen(1, help > 0); startKey(); heard = []; dots.forEach((d) => { d.className = ''; }); break; }
         if (result === 'keys') { lightAll(strip, notes); continue; }
         break;
       }
@@ -258,11 +259,12 @@ async function copy() {
         foot(same ? button('ok', 'Go on', 'go big') : `${button('retry', 'Try again', 'go big')}${button('ok', 'Go on anyway')}`);
         const c = await choice();
         if (left()) return null;
-        if (c === 'retry') { tries++; help = Math.min(2, help + 1); await listen(1, true); if (left()) return null; continue; }
+        if (c === 'retry') { tries++; help = Math.min(2, help + 1); listening(); await listen(1, true); if (left()) return null; continue; }
       } else if (own === 'miss') {
         tries++;
         help = Math.min(2, help + 1);
         setAsk(help === 1 ? 'That is normal' : 'We make it smaller', help === 1 ? 'Listen once more. This time the keys light up.' : 'Two notes first, then the rest.');
+        listening();
         await listen(1, true);
         if (left()) return null;
         continue;
@@ -326,8 +328,10 @@ async function read() {
     const steps = notes.map((n, i) => (i === 0 ? NAMES[n.midi % 12] : n.midi === notes[i - 1].midi ? 'same' : n.midi > notes[i - 1].midi ? 'up' : 'down'));
     setAsk('Say it: up, down or same', `Start on ${NAMES[firstMidi % 12]} with finger ${line.start.finger}. Then play it in time.`);
     foot(`${button('steps', 'Show me')}${button('go', 'Count me in', 'go big')}${button('skip', 'Next part')}`);
+    let tapped = null;
     for (;;) {
-      const c = await choice();
+      const c = tapped ?? await choice();
+      tapped = null;
       if (left()) return null;
       if (c === 'skip') return 'next';
       if (c === 'other') { lineSeed++; break; }
@@ -357,7 +361,7 @@ async function read() {
       }
       if (c === 'hear') {
         const light = follow(paper, notes);
-        await piano.play(notes, { tempo: line.tempo, length: 16, onNotes: (n) => light.now(n) });
+        tapped = await playOrTap(choice(), notes, { tempo: line.tempo, length: 16, onNotes: (n) => light.now(n) });
         light.clear();
         if (left()) return null;
       }
@@ -445,7 +449,7 @@ async function play() {
     const c = await choice();
     if (left()) return null;
     if (c !== 'hear') return 'next';
-    if (await soundReady()) piano.play(tune, { tempo: 76 });
+    soundReady().then((ok) => { if (ok && !left() && $('.board')) piano.play(tune, { tempo: 76 }); });
   }
 }
 

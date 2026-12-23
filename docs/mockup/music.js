@@ -292,8 +292,9 @@ function abcLeft(song, level, bar, fingers, shown) {
   for (const p of parts) {
     if (p.at > at) out += `z${abcLength(p.at - at, song.unit)} `;
     const shape = p.notes.join();
-    // The fingers are printed the first time a shape appears on the page.
-    if (fingers !== 'none' && !shown.has(shape) && p.fingers.every(Boolean)) { shown.add(shape); out += [...p.fingers].reverse().map((f) => `!${f}!`).join(''); }
+    // The fingers are printed the first time a shape appears on the page, stacked like the notes:
+    // the thumb plays the top note, so 1 stands on top.
+    if (fingers !== 'none' && !shown.has(shape) && p.fingers.every(Boolean)) { shown.add(shape); out += p.fingers.map((f) => `!${f}!`).join(''); }
     const pitches = p.notes.map((m) => abcPitch(m, song.key, inBar)).join('');
     // In 6/8 the short notes are joined in threes.
     const join = song.unit === 8 && p.beats === 1 && p.at % 3 !== 2;

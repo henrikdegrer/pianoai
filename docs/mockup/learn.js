@@ -12,7 +12,7 @@ const button = (arg, label, kind = '') => `<button class="${kind}" data-do="pick
 
 // ---- Pictures ----
 
-const picture = (kind, option, label) => (kind === 'player' ? D.player({ ...option, label }) : kind === 'hand' ? D.sideHand(option, { label, down: option !== 'lifted' }) : D.fingerMap());
+const picture = (kind, option, label) => (kind === 'player' ? D.player({ ...option, label }) : kind === 'hand' ? D.sideHand(option, { label }) : D.fingerMap());
 
 /** Pedal and notes on one line of time: the pedal goes down just after each note. */
 const pedalPicture = () => {
@@ -26,7 +26,7 @@ const pedalPicture = () => {
 /** The four steps of ghosting: how much each hand sounds. */
 const ghostPicture = () => `<div class="pics">${[['Move only', 0, 0], ['With the tune', 0, 1], ['Barely speak', 0.35, 1], ['Play', 0.55, 1]].map(([name, l, r], i) => `<figure><svg class="scene" viewBox="0 0 300 200" aria-hidden="true">${[['l', l, 60], ['r', r, 170]].map(([h, v, x]) => `<rect x="${x}" y="30" width="70" height="150" rx="12" fill="none" stroke="var(--${h})" stroke-width="4" stroke-dasharray="${v ? '0' : '8 8'}"/><rect x="${x}" y="${180 - 150 * v}" width="70" height="${150 * v}" rx="12" fill="var(--${h})"/>`).join('')}</svg><figcaption><b>${i + 1}. ${name}</b>${['The left hand moves without a sound.', 'The right hand plays the tune over it.', 'A little weight, so that the keys just sound.', 'The right hand clearly louder than the left.'][i]}</figcaption></figure>`).join('')}</div>`;
 
-const cover = { sit: () => D.player({}), arm: () => D.sideHand('floating'), hand: () => D.sideHand('good'), soft: () => D.sideHand('good', { hand: 'l' }), pedal: pedalPicture, fingers: D.fingerMap };
+const cover = { sit: () => D.player({}), arm: () => D.sideHand('float'), hand: () => D.sideHand('good'), soft: () => D.sideHand('good', { hand: 'l' }), pedal: pedalPicture, fingers: D.fingerMap };
 
 // ---- Learn ----
 
@@ -42,11 +42,12 @@ export function learnScreen(main) {
 
 export function guideScreen(main, id) {
   const g = GUIDES.find((x) => x.id === id) ?? GUIDES[0];
-  const figures = (list, wrongFrom) => `<div class="pics">${list.map(([kind, option, name, text], i) => `<figure>${picture(kind, option, name)}<figcaption>${wrongFrom === undefined ? '' : `<span class="tag${i >= wrongFrom ? ' no' : ''}">${i >= wrongFrom ? 'Not like this' : 'Like this'}</span>`}<b>${name}</b>${text}</figcaption></figure>`).join('')}</div>`;
+  const figures = (list, wrongFrom) => `<div class="pics${list.length < 4 ? ' few' : ''}" style="--n:${list.length}">${list.map(([kind, option, name, text], i) => `<figure>${picture(kind, option, name)}<figcaption>${wrongFrom === undefined ? '' : `<span class="tag${i >= wrongFrom ? ' no' : ''}">${i >= wrongFrom ? 'Not like this' : 'Like this'}</span>`}<b>${name}</b>${text}</figcaption></figure>`).join('')}</div>`;
   const pics = g.pedal ? pedalPicture() : g.ghost ? ghostPicture() : figures(g.pics, ['sit', 'hand'].includes(g.id) ? 1 : undefined);
   main.innerHTML = `<div class="page"><div><button class="pill" data-do="go learn" style="margin-bottom:18px">All guides</button><h1>${g.title}</h1><p class="soft" style="font-size:23px;margin-top:8px;max-width:40em">${g.lede}</p></div>
-    ${pics}${g.wrong ? `<h2>Watch out for</h2>${figures(g.wrong, 0)}` : ''}
-    <section><h2 style="margin-bottom:14px">Two minutes, now</h2><ol class="answer">${g.steps.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join('')}</ol></section></div>`;
+    ${pics}
+    <div class="${g.wrong ? 'two' : ''}" style="align-items:start"><section><h2 style="margin-bottom:14px">Two minutes, now</h2><ol class="answer">${g.steps.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join('')}</ol></section>
+      ${g.wrong ? `<section><h2 style="margin-bottom:14px">Watch out for</h2>${figures(g.wrong, 0)}</section>` : ''}</div></div>`;
 }
 
 // ---- The weekly video (made-up results) ----
@@ -99,7 +100,7 @@ export async function addScreen(main) {
   const sheet = () => { drawNotes($('#photo'), (perLine) => M.toAbc(song, 4, { fingers: 'none', chords: false, perLine }), { max: 1.15, min: 0.75 }); };
 
   main.innerHTML = `<div class="page"><div class="row between"><div><h1>Add a song</h1><p class="soft" style="font-size:23px;margin-top:8px">Photograph the sheet music, one page at a time.</p></div>${example}</div>
-    <div class="two" style="grid-template-columns:1.5fr 1fr"><div class="shot" style="padding:34px 40px;background:#5b5852">${paperPhoto}</div>
+    <div class="two wide"><div class="shot" style="padding:34px 40px;background:#5b5852">${paperPhoto}</div>
     <div><h2 style="margin-bottom:14px">For a good photo</h2><ol class="answer">${['The whole page, flat and straight.', 'Even light, without your shadow on it.', 'Printed notes work best. Handwritten ones may not.'].map((t, i) => `<li><b>${i + 1}</b><span>${t}</span></li>`).join('')}</ol><p id="pages" class="soft" style="margin:22px 0">No page yet</p><div class="row">${button('photo', 'Take photo', 'go big')}${button('photo', 'Choose a PDF or picture')}</div></div></div></div>`;
   sheet();
   await choice();

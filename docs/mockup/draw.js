@@ -113,12 +113,21 @@ const HANDS = {
   floating: { wrist: [386, 132], elbow: [560, 162], knuckle: [308, 140], pip: [258, 142], dip: [226, 182], tip: [212, 238] },
 };
 
-/** kind: one of HANDS. hand: 'r' or 'l'. down: the key is pressed. guide: draw the level line. */
-export function sideHand(kind, { hand = 'r', down = true, guide = false, label = '' } = {}) {
-  const p = HANDS[kind];
+/** The four movements of one good sound: the shape of the hand, and the arrow that shows where the arm goes. */
+const MOVES = {
+  lift: ['lifted', 'M404 92 V34 M384 55 L404 34 L424 55', false],
+  drop: ['good', 'M404 40 V104 M384 83 L404 104 L424 83', true],
+  rest: ['good', null, true],
+  float: ['floating', 'M440 106 Q438 60 392 48 M412 32 L392 48 L408 70', true],
+};
+
+/** kind: one of HANDS or MOVES. hand: 'r' or 'l'. down: the key is pressed. guide: draw the level line. */
+export function sideHand(kind, { hand = 'r', down = MOVES[kind]?.[2] ?? true, guide = kind === 'rest', label = '' } = {}) {
+  const [shape, arrow] = MOVES[kind] ?? [kind];
+  const p = HANDS[shape];
   const press = down ? 7 : 0;
   const move = (pt, dx, dy) => [pt[0] + dx, pt[1] + dy];
-  const touching = !['lifted'].includes(kind);
+  const touching = shape !== 'lifted';
   const yTip = (pt) => (touching ? [pt[0], pt[1] - 8 + press] : pt);
   const finger = (dx, dy, w) => [[move(p.knuckle, dx + 12, dy + 5), move(p.knuckle, dx, dy), move(p.pip, dx, dy), move(p.dip, dx, dy * 0.6), move(yTip(p.tip), dx, 0)], [w + 15, w + 12, w + 2, w - 1, w - 5]];
   const thumb = [[move(p.wrist, -20, 14), [(p.wrist[0] + p.tip[0]) / 2 + 10, (p.wrist[1] + 224) / 2 + 4], [p.tip[0] + 46, touching ? 222 : p.tip[1] - 4]], [34, 26, 19]];
@@ -131,12 +140,10 @@ export function sideHand(kind, { hand = 'r', down = true, guide = false, label =
     <path class="bkey" d="M-10 238 V206 H132 q12 0 16 12 L154 238 Z"/><path class="bkey hi" d="M-10 211 H130 q8 0 11 8 H-10 Z"/>
     ${far}
     ${near}
-    ${guide ? `<path class="guide" d="M470 ${p.wrist[1] - 34} H${p.knuckle[0] - 6}"/>` : ''}
+    ${guide ? `<path class="guide" d="M474 ${p.wrist[1] - 44} H${p.knuckle[0] - 46}"/>` : ''}
+    ${arrow ? `<path class="arrow" d="${arrow}"/>` : ''}
   </svg>`;
 }
-
-/** Four small pictures in a row: hanging, dropping, resting on the key, floating up. */
-export const DROP_STEPS = ['lifted', 'good', 'good', 'floating'];
 
 // ---- The player at the piano, seen from the right ----
 

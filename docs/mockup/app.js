@@ -91,7 +91,7 @@ actions.start = (part) => {
   state.part = part === '' ? Math.max(0, PARTS.findIndex((_, i) => !state.done.includes(i))) : Number(part);
   if (state.done.length === PARTS.length) state.done = [];
   save();
-  piano.wake();
+  soundReady(); // loads while the first screen is read
   go('session');
 };
 actions.hear = async (_, button) => {
@@ -152,7 +152,7 @@ export const chordGrid = (song) => `<div class="grid" style="display:grid;grid-t
 actions.song = (id) => { state.song = id; save(); $$('#list [data-do]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.do === `song ${id}`)); songView(); $('#view').scrollTop = 0; };
 actions.shelf = (id) => { state.shelf = id; save(); $$('.chips button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.do === `shelf ${id}`)); $('#list').innerHTML = songRows(); $('#list').scrollTop = 0; };
 actions.level = (n) => { state.level = Number(n); save(); songView(); };
-actions.open = () => { piano.wake(); go('play'); };
+actions.open = () => { soundReady(); go('play'); };
 
 // ---- Path ----
 
@@ -203,6 +203,7 @@ actions.about = () => {
   box.innerHTML = `<h2 id="about-title">What works in this mockup</h2>
     <ul><li>The whole first session, all five parts. Away from the piano you can tap the keys on the screen.</li><li>${M.songs.length} songs from GuitAIr on five levels, with sound. ${M.songs.filter((s) => s.chart).length} of them are chord charts, because the songs are still under copyright.</li><li>Jumping in time on the Path screen, the drawings, the logos and the evening look.</li><li>Listening, if you turn it on in Set-up and open the page in Safari.</li></ul>
     <h2>What is only a picture</h2><ul><li>The weekly video and reading sheet music with the camera show made-up results.</li><li>Your progress is not saved, apart from the first session.</li></ul>
+    <p class="small soft" style="margin-bottom:20px">Piano sound: Salamander Grand Piano by Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, shortened and made smaller. Written notes: abcjs. Typeface: Instrument Sans.</p>
     <button class="go" data-do="close">Close</button>`;
   box.showModal();
 };

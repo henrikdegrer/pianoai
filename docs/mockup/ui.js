@@ -48,6 +48,17 @@ export async function soundReady() {
   try { await piano.load(); return true; } catch { toast('The sound could not be loaded. Check the internet connection and try again.'); return false; }
 }
 
+/**
+ * Plays while the buttons stay alive. tap: a promise for the next tap. A tap stops the music and is
+ * the answer; null means that the music reached its end.
+ */
+export async function playOrTap(tap, notes, options) {
+  const end = piano.play(notes, options).then(() => null);
+  const first = await Promise.race([tap, end]);
+  if (first !== null) { piano.stop(); await end; }
+  return first;
+}
+
 // ---- Written notes ----
 
 /**
@@ -67,14 +78,20 @@ export function drawNotes(el, abc, { height = Infinity, max = 2.3, min = 0.95 } 
       add_classes: true, staffwidth: width - 3, scale, paddingleft: 0, paddingright: 0, paddingtop: 0, paddingbottom: 0,
       format: { vocalfont: '"Instrument Sans" 13', gchordfont: '"Instrument Sans" 13 bold', annotationfont: '"Instrument Sans" 10 bold', stretchlast: 1, vocalspace: 12, staffsep: 46, sysstaffsep: 40 },
     });
+    // abcjs enlarges the finished drawing with a transform. The same size set through the viewBox
+    // also takes away the empty edges above and below the music, and keeps every measure true.
     const svg = $('svg', box);
     const ink = svg.getBBox();
-    const tall = Math.ceil(ink.height + 8);
-    const wide = ink.x + ink.width > width + 2 || crowded(box);
-    // Take away the empty edges above and below the music.
-    svg.setAttribute('viewBox', `0 ${(ink.y - 4).toFixed(1)} ${width} ${tall}`);
+    const tall = Math.ceil((ink.height + 8) * scale);
+    svg.style.transform = 'none';
+    svg.setAttribute('viewBox', `0 ${(ink.y - 4).toFixed(1)} ${(width / scale).toFixed(1)} ${(ink.height + 8).toFixed(1)}`);
     svg.setAttribute('width', width);
     svg.setAttribute('height', tall);
+    box.style.height = `${tall}px`;
+    // Words that nearly touch are first set in the narrow width of the same typeface.
+    el.classList.remove('tight');
+    if (crowded(box)) el.classList.add('tight');
+    const wide = (ink.x + ink.width) * scale > width + 2 || crowded(box);
     return { tall, wide };
   };
 
@@ -117,13 +134,20 @@ function barBoxes(el) {
   return boxes;
 }
 
-/** Turns the page: when the music reaches a line that is not in view, that line comes to the top. */
+/**
+ * Turns the page for you: when the line that starts now has no full line below it on the screen,
+ * it moves to the top, so that you always see what comes next.
+ */
 function keepInView(el) {
   const frame = el.closest('.music');
   if (!frame || frame.scrollHeight <= frame.clientHeight + 4) return;
-  const r = el.getBoundingClientRect();
-  const f = frame.getBoundingClientRect();
-  if (r.bottom > f.bottom - 90 || r.top < f.top + 30) frame.scrollTo({ top: frame.scrollTop + r.top - f.top - 90, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const line = el.closest('.abcjs-staff-wrapper');
+  const lines = $$('.abcjs-staff-wrapper', frame);
+  const now = line.getBoundingClientRect();
+  const next = lines[lines.indexOf(line) + 1]?.getBoundingClientRect();
+  const view = frame.getBoundingClientRect();
+  if (now.top >= view.top - 2 && (next ?? now).bottom <= view.bottom + 2) return;
+  frame.scrollTo({ top: frame.scrollTop + now.top - view.top - 8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
 /** Lights the notes that sound now. order: how many notes of each hand have started before. */
