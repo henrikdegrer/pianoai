@@ -165,7 +165,7 @@ function songView() {
   view.innerHTML = `<div class="row between" style="align-items:flex-start;flex-wrap:nowrap"><div><h1>${esc(song.title)}</h1><p class="soft">${esc([M.SWEDISH[song.id], song.by, song.part].filter(Boolean).join(', '))}. ${song.chart ? (song.was === song.key ? 'Chords only.' : `Chords only, moved to ${song.key} so that you mostly need white keys.`) : `${esc(song.reach)}.`}</p></div><button class="go big" style="flex:none" data-do="open">Open</button></div>
     <h3 style="margin-top:6px">${song.chart ? 'What your hands do' : 'What your left hand does'}</h3>
     <div class="levels${song.chart ? '' : ' lefthand'}" role="group" aria-label="${song.chart ? 'What your hands do' : 'What your left hand does'}">${levels.map((l) => `<button data-do="level ${l.n}" aria-pressed="${state.level === l.n}"><b>${l.n}</b>${l.name}</button>`).join('')}</div>
-    <p class="soft" style="margin-top:-6px">${levels[state.level - 1].left}.${song.chart ? '' : ' The right hand plays the tune on every level.'}${song.chart || state.level < 3 ? '' : ' The letters above the notes name the chord of the left hand.'}${song.chart || song.fingered ? '' : ' The finger numbers come from a set of rules. No teacher has checked them yet.'}</p>
+    <p class="soft" style="margin-top:-6px">${levels[state.level - 1].left}.${song.chart ? '' : ' The right hand plays the tune on every level.'}${song.chart || state.level < 3 ? '' : ' The letters above the notes name the chord of the left hand.'}${song.chart ? '' : ' No teacher has checked the finger numbers yet.'}</p>
     <div id="preview"></div>`;
   const box = $('#preview');
   if (song.chart) box.innerHTML = chordGrid(song);
