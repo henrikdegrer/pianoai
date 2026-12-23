@@ -3,7 +3,7 @@
 import { findNotes, openClip, pick, soundOf, strip } from './clip.js';
 
 const $ = (id) => document.getElementById(id);
-const MOST = 10; // pictures per round
+const NOTES = 10; // notes per round, with one picture each
 
 const QUESTIONS = {
   wrist: {
@@ -75,8 +75,7 @@ $('file').addEventListener('change', async (event) => {
   try {
     const [sound] = await Promise.all([soundOf(file), openClip($('clip'), file)]);
     const notes = sound ? findNotes(sound) : [];
-    const most = Math.min(MOST, (await claude)?.most ?? MOST);
-    const chosen = pick(notes, most, $('clip').duration);
+    const chosen = pick(notes, NOTES, $('clip').duration);
     for (const [i, note] of chosen.entries()) {
       $('step').textContent = notes.length >= 3 ? `Taking pictures of note ${i + 1} of ${chosen.length}…` : `Taking picture ${i + 1} of ${chosen.length}…`;
       shots.push({ note, ...(await strip($('clip'), note, notes.find((n) => n.at > note.at + 0.05))) });
@@ -131,9 +130,9 @@ async function ready() {
 
 // ---- 3. Claude ----
 
-function prompt() {
+function prompt(group) {
   const q = QUESTIONS[question];
-  return `An adult beginner films their own piano playing from the side to check one thing. You get ${shots.length} pictures. Each picture shows one note as three moments side by side, from left to right: about 0.1, 0.3 and 0.6 seconds after the key was struck.
+  return `An adult beginner films their own piano playing from the side to check one thing. You get ${group.length} pictures. Each picture shows one note as three moments side by side, from left to right: about 0.1, 0.3 and 0.6 seconds after the key was struck.
 
 The question for each picture: ${q.ask}
 
@@ -142,7 +141,7 @@ ${q.rules}
 
 Judge every picture on its own merits. Do not expect a certain share of them to be wrong: it can be all of them or none. Do not guess, use "cannot tell" instead. Say nothing about fingers, tension or anything else.
 
-The notes, in the order of the pictures: ${shots.map((s, i) => `${i + 1}) ${label(s)}`).join('; ')}.
+The notes, in the order of the pictures: ${group.map((s, i) => `${i + 1}) ${label(s)}`).join('; ')}.
 
 Reply with only a JSON array with one object per picture, in the same order, like this:
 [{"picture": 1, "answer": "${q.answers[0][0]}", "because": "at most twelve plain words about what you see"}]
@@ -157,20 +156,25 @@ const TROUBLE = {
 };
 
 $('send').addEventListener('click', async () => {
-  const { sample } = await claude;
+  const { sample, most } = await claude;
   stop = new AbortController();
   $('send').hidden = true;
   $('cancel').hidden = false;
   $('askTitle').textContent = 'Claude is looking…';
   $('askText').textContent = 'This can take a minute or two.';
   try {
-    const list = await sample.json(prompt(), { images: shots.map((s) => s.blob), modelTier: 'complex', cache: false, signal: stop.signal });
+    // Only a few pictures may go at a time, so the round is asked in portions. After an error, only
+    // the portions without an answer are asked again.
     const allowed = new Set(QUESTIONS[question].answers.map(([id]) => id));
-    shots.forEach((shot, i) => {
-      const a = Array.isArray(list) ? list.find((x) => Number(x?.picture) === i + 1) ?? list[i] : null;
-      shot.claude = allowed.has(a?.answer) ? a.answer : 'cannot tell';
-      shot.because = String(a?.because ?? '').slice(0, 140);
-    });
+    const groups = Array.from({ length: Math.ceil(shots.length / most) }, (_, i) => shots.slice(i * most, (i + 1) * most));
+    await Promise.all(groups.filter((group) => !group[0].claude).map(async (group) => {
+      const list = await sample.json(prompt(group), { images: group.map((s) => s.blob), modelTier: 'complex', cache: false, signal: stop.signal });
+      group.forEach((shot, i) => {
+        const a = Array.isArray(list) ? list.find((x) => Number(x?.picture) === i + 1) ?? list[i] : null;
+        shot.claude = allowed.has(a?.answer) ? a.answer : 'cannot tell';
+        shot.because = String(a?.because ?? '').slice(0, 140);
+      });
+    }));
     result();
   } catch (error) {
     await ready();

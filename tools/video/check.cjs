@@ -74,11 +74,13 @@ server.listen(0, async () => {
       return [0, 1, 2].map((i) => { const [r, g] = ctx.getImageData(Math.round(i * third + 12), 12, 1, 1).data; return r > 150 && g < 90 ? 'sinks' : g > 110 && r < 90 ? 'level' : `r${r} g${g}`; });
     };
     const sample = async () => ({ text: '', truncated: false });
-    sample.limits = async () => ({ maxPromptBytes: 262144, images: { maxCount: 10, maxInputBytes: 2e7, mediaTypes: ['image/jpeg'] } });
+    sample.limits = async () => ({ maxPromptBytes: 262144, images: { maxCount: 4, maxInputBytes: 2e7, mediaTypes: ['image/jpeg'] } });
     sample.json = async (prompt, options) => {
-      window.asked = { prompt, sizes: options.images.map((b) => b.size), moments: await Promise.all(options.images.map(look)) };
-      return window.asked.moments.map((m, i) => ({ picture: i + 1, answer: i === 2 ? (m[2] === 'level' ? 'sinks' : 'level') : i === 3 ? 'cannot tell' : m[2], because: '<b>wrist</b> in line' }));
+      const turn = window.asked.push({ sizes: options.images.map((b) => b.size), moments: await Promise.all(options.images.map(look)) });
+      if (options.images.length > 4) throw { code: 'image_rejected' };
+      return window.asked[turn - 1].moments.map((m, i) => ({ picture: i + 1, answer: prompt.includes('0:01, on C') && i === 2 ? (m[2] === 'level' ? 'sinks' : 'level') : prompt.includes('0:01, on C') && i === 3 ? 'cannot tell' : m[2], because: '<b>wrist</b> in line' }));
     };
+    window.asked = [];
     window.claude = { use: async (name) => (name === 'sample' ? sample : null) };
   });
   await page.goto(`http://localhost:${server.address().port}/video/`);
@@ -100,8 +102,13 @@ server.listen(0, async () => {
   await page.click('#send');
   await page.waitForSelector('#done:not([hidden])');
   await shot('4-result');
-  const { moments, sizes } = await page.evaluate(() => window.asked);
-  moments.forEach((m, i) => { const want = CLIP[i][1] ? 'sinks' : 'level'; if (m.some((x) => x !== want)) fail(`picture ${i + 1} shows ${m.join(', ')}, expected ${want}`); });
+  const asked = await page.evaluate(() => window.asked);
+  asked.sort((a, b) => b.moments.length - a.moments.length);
+  if (asked.map((a) => a.moments.length).join() !== '4,4,2') fail(`portions of ${asked.map((a) => a.moments.length)}`);
+  const sizes = asked.flatMap((a) => a.sizes);
+  const all = await page.evaluate(() => window.asked.flatMap((a) => a.moments));
+  all.forEach((m, i) => { if (new Set(m).size > 1) fail(`picture ${i + 1} mixes two notes: ${m.join(', ')}`); });
+  if (all.filter((m) => m[2] === 'sinks').length !== CLIP.filter(([, sinks]) => sinks).length) fail('the pictures do not match the clip');
   const score = await page.textContent('#score');
   if (score !== 'Claude agreed with you on 8 of 9') fail(score);
   if (await page.locator('#table b').count()) fail('Claude’s words were read as markup');
