@@ -1,6 +1,6 @@
 # The piano parts
 
-The piano for the shared app: `shared-app.patch` has all of it. `src/piano/` and `src/demo/` are the older copy of the parts with a small page to try them. Since the lessons are done, the newer copy is the one in the patch.
+The piano for the shared app: `shared-app.patch` has all of it, and `two-songs.patch` adds two Swedish Christmas songs for both instruments. `src/piano/` and `src/demo/` are the older copy of the parts with a small page to try them. Since the lessons are done, the newer copy is the one in the patch.
 
 ## Take it into the shared app
 
@@ -8,6 +8,7 @@ The change list was made on `guardian` at `23a15ad` (MusicAI 0.4.1). From the ro
 
 ```
 git am …/pianoai/app/shared-app.patch      # or: git apply --3way …
+git am …/pianoai/app/two-songs.patch       # after it, now or later
 cd app && npm install                      # abcjs is new: it draws the notes
 ```
 
@@ -15,6 +16,9 @@ cd app && npm install                      # abcjs is new: it draws the notes
 | --- | --- |
 | The piano on the stand, and piano sheets | `src/piano/` replaces the music of the old mockup. 67 songs with notes for both hands, five levels, fingers, and recordings of a piano. "Fix bar 5" on pause. The size buttons work with staves and chords. The page for adding a song asks "Guitar" or "Piano" and reads both hands of a sheet |
 | Piano lessons, and the switch between the instruments | A road of 21 steps, 155 sessions of 15 minutes, on the engine of the guitar lessons. The switch, and a road, progress, kept session, songs and settings for each instrument |
+| Two Swedish Christmas songs, for guitar and piano (`two-songs.patch`) | Nu tändas tusen juleljus and Hej tomtegubbar, in the song files of both instruments |
+
+`library.json` and the song blocks in `docs/mockup/` are made by `python3 tools/melodies/build.py`. If the patch does not fit there, take `tools/melodies/songs.txt` and run it.
 
 ### What must not change
 

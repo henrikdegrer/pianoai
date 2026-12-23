@@ -21,6 +21,8 @@ const A = '5 4 5 2 4 3 1 1 2 4 5';
 const RR = '4 3 2 1 2 3 5 4';
 const RR2 = '2 2 5 2 2 2 5 5 5 4 3 4 2 2 1';
 const NJ = '5 5 5 5 2 1 2';
+const HT = 'Hej tom- te- gub- bar, | slå i gla- sen och | låt oss lus- ti- ga | va- ra!';
+const HT1 = '5 3 4 3 2 | 1 2 3 4 4 | 3 4 5 4 3 | 4 4';
 
 export const PIANO = {
   jb: {
@@ -78,6 +80,19 @@ export const PIANO = {
     swedish: 'Sankta Lucia',
     words: 'Sank- ta Lu- | ci- _ a, | ljus- kla- ra | häg- _ ring, | sprid i vår | vin- ter- natt | glans av din | fäg- ring. | Dröm- mar med | ving- e- sus, | und- ret oss | si- _ a, | tänd _ di- _ na _ | vi- ta ljus, | Sank- ta Lu- | ci- a.',
     fingers: '2 2 5 5 4 4 1 1 3 3 2 2 1 4 3 3 2 1 3 2 1 5 4 5 4 3 2 1 4 5 4 2 1 2 5 5 4 4 2 2 1 1 5 5 4 5 4 4 3',
+  },
+  // Both lines have the same fingers: 5 5 4 4, 3 2 1 1.
+  nt: {
+    swedish: 'Nu tändas tusen juleljus',
+    words: 'Nu | tän- das tu- sen | ju- le- ljus på | jor- dens mör- ka | rund, och | tu- sen, tu- sen | strå- la ock på | him- lens djup- blå | grund.',
+    fingers: '1 | 5 5 4 4 | 3 2 1 1 | 2 2 5 3 | 1 1 | 5 5 4 4 | 3 2 1 1 | 2 2 4 4 | 3',
+  },
+  // In bar 2 the hand moves up while the long note sounds, so that the thumb does not have to pass under.
+  ht: {
+    swedish: 'Hej tomtegubbar',
+    words: `${HT} | ${HT} En | li- ten tid vi | le- va här med | myck- en mö- da och | stort be- svär. | ${HT}`,
+    early: [9, 10, 11],
+    fingers: `${HT1} | ${HT1} 2 | 3 5 4 2 | 3 5 4 2 | 3 5 4 5 4 | 3 2 1 | ${HT1}`,
   },
   // Bars 1, 5, 13 and 17 have no left hand, as Beethoven wrote it.
   fe: {

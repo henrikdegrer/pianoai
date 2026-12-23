@@ -59,7 +59,7 @@
 
 | What they do or found | What PianoAI does |
 |---|---|
-| Two teachers' order for the left hand: the note the chord is named after, then two notes, then the whole chord, first held and later broken up. [15] | These are the levels of all 31 tunes. The right hand never changes. |
+| Two teachers' order for the left hand: the note the chord is named after, then two notes, then the whole chord, first held and later broken up. [15] | These are the levels of every tune. The right hand never changes. |
 | A widely used adult course teaches C in unit 4, G7 in unit 13, F in unit 14 and the chords of G major in unit 16, at the end of the book. [16] | The same order, C, G7, F, and no hurry. |
 | The usual three-note G7 can upset the rhythm if it comes too early, because the little finger has to move. So it starts with the two notes that already lie under the hand, F and G. [17] | G7 with F and G in stage 2, the whole chord in stage 4. |
 
