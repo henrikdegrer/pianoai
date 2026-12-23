@@ -41,12 +41,12 @@ You decide when a step is passed. For a song that is the day after, once you hav
 
 **Five levels, and in the tunes only the left hand changes:** 1 the tune alone, 2 one low note, 3 two notes, 4 the whole chord, 5 the chord broken up. So a song you know grows with you, and you never learn its tune twice. The chord songs have levels of their own: bass, chord, both, on the beat, broken chord.
 
-- **69 songs:** all 61 from the guitar app and eight new ones. 33 are tunes, free to publish. 36 are still under copyright, so they are chords only.
-- **The first six new ones** are Vem kan segla förutan vind, Räven raskar över isen, Nu är det jul igen, Sankta Lucia, When the Saints Go Marching In and the first part of Für Elise. They are also ready for the guitar, in `tools/mockup/new-songs.txt`, with the source of each.
+- **69 songs:** all 61 from the guitar app and eight new ones. 33 are tunes, free to publish. 36 have only chords: 34 are still under copyright, and for the 12-bar blues and House of the Rising Sun the guitar app has a guitar part instead of the tune.
+- **The first six new ones** are Vem kan segla förutan vind, Räven raskar över isen, Nu är det jul igen, Sankta Lucia, When the Saints Go Marching In and the first part of Für Elise. They are in the guitar app too. `tools/mockup/new-songs.txt` names the source of each.
 - **Easier keys:** 26 of the 33 tunes are in C, and 20 of them need no other chords than C, G7 and F. That includes every song on the path.
 - **Finger numbers:** thirteen songs are fingered by hand. The other 20 follow a set of rules that I tuned on the first six. No teacher has looked at any of them yet, and one should, because a wrong finger is hard to unlearn.
-- **Two more from your sheets,** added on 23 December for both instruments: Nu tändas tusen juleljus and Hej tomtegubbar. Both are free to publish. A print from 1929 has the same Nu tändas, note for note.
-- **Staffan var en stalledräng** waits for one check. Your sheet names its source: no. 24 in Knut Brodin's *Julens visor* (1936), traditional. The words are old, the refrain “Håll dig väl, fålan min” was in print in 1748. The tune is most likely old too, but nobody has looked it up in the book yet, and this repository is public.
+- **Two more from your sheets,** added on 23 December for both instruments: Nu tändas tusen juleljus and Hej tomtegubbar. Both are free to publish. The first print of Nu tändas, in the calendar *Korsblomman* for 1899, has the same notes and words. Only “rund” and “grund” are held one beat longer there.
+- **Staffan var en stalledräng** waits for one check. Your sheet names its source: no. 24 in Knut Brodin's *Julens visor* (1936), traditional. The words are old: the encyclopedia [Nordisk familjebok](https://runeberg.org/nfcf/0501.html) quotes a print of 1748 with the refrain “Hålt dig väl fålan min”. The tune is most likely old too, but nobody has looked it up in the book yet, and this repository is public.
 - **Vem kan segla** exists in two versions. The app has the waltz that is usual in Sweden, as far as I could find out.
 - **Your own sheet music:** photographed or as a PDF. It stays on the iPad.
 
@@ -117,7 +117,7 @@ Black and white, like the keys. **Colour always means a hand:** blue is right, o
 ## 10. Build order
 
 1. This plan, the mockup, the listening test and the video test (now, for you to try)
-2. First real version, inside the music app: the ten songs fingered by hand, the player, the daily session, the path, the guides and song import
+2. First real version, inside the music app: the songs fingered by hand, the player, the daily session, the path, the guides and song import
 3. The other tunes once their fingers are checked, the weekly video and the listening, if they pass their tests
 
 **Where it lives:** in the music app, beside the guitar, as you decided on 23 December. The session that builds that app takes it over from here, with this plan, the song files and the mockup. It is a web app (React, TypeScript) that works offline, and its import, storage and offline code can serve both instruments. What the piano part saves needs names of its own, so that the two never overwrite each other.

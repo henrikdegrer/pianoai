@@ -18,7 +18,20 @@ cd app && npm install                      # abcjs is new: it draws the notes
 | Piano lessons, and the switch between the instruments | A road of 21 steps, 155 sessions of 15 minutes, on the engine of the guitar lessons. The switch, and a road, progress, kept session, songs and settings for each instrument |
 | Two Swedish Christmas songs, for guitar and piano (`two-songs.patch`) | Nu tändas tusen juleljus and Hej tomtegubbar, in the song files of both instruments |
 
-`library.json` and the song blocks in `docs/mockup/` are made by `python3 tools/melodies/build.py`. If the patch does not fit there, take `tools/melodies/songs.txt` and run it.
+After the patches three small things went over by hand, because `part4.ts` was being changed at the same time:
+
+- In the step `christmas-set` Nu tändas takes the place of I Saw Three Ships, on the evening whose card is "When others sing along".
+- In its first card, "Choose your four", Nu tändas is named instead of O Christmas Tree.
+- `factsOf` in `stand.ts` shows the Swedish name of a song only when it is another one. Before, "About" said it twice.
+
+If the second patch stops at `library.json`, because a guitar song has changed in the meantime:
+
+```
+git am --abort
+git am --exclude=app/src/data/library.json --exclude='docs/mockup/*.html' …/pianoai/app/two-songs.patch
+python3 tools/melodies/build.py            # makes library.json and the song blocks in docs/mockup
+git commit -a --amend --no-edit
+```
 
 ### What must not change
 
