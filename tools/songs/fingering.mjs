@@ -100,22 +100,6 @@ export function fingers(notes, flats = false) {
   return [...now.values()].reduce((a, b) => (b.cost < a.cost ? b : a)).path;
 }
 
-/** The notes of a song (docs/mockup/music.js) in the form that fingers() needs. */
-export function tuneOf(song) {
-  const beat = song.unit === 8 ? 3 : 1;
-  const out = [];
-  let last = null;
-  let rested = false;
-  [song.lead, ...song.tune].forEach((bar, b) => bar.forEach((n, i) => {
-    if (n.rest || n.left) { rested = true; return; }
-    const ends = last && /[,.!?;:]$/.test(last.word ?? '') && last.beats >= beat;
-    out.push({ midi: n.midi, quick: n.beats < beat, breath: Boolean(rested || ends || (last && last.beats >= 2 * beat)), bar: b, index: i, finger: n.finger });
-    last = n;
-    rested = false;
-  }));
-  return out;
-}
-
 /** Which of the numbers to print: the first one, and wherever the hand no longer lies as before. */
 export function printed(notes, list, flats = false) {
   let from = null; // the staff place under finger 0

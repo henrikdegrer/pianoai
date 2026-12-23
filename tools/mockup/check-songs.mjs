@@ -3,7 +3,7 @@
 //
 //   node tools/mockup/check-songs.mjs [path to guardian/tools/melodies/songs.txt]
 //
-// With the guitar app's song file it also compares every tune with the melodies there and in tools/songs/new-songs.txt.
+// With the guitar app's song file it also compares every tune with the melodies there and in tools/mockup/new-songs.txt.
 import fs from 'node:fs';
 import * as M from '../../docs/mockup/music.js';
 
@@ -53,7 +53,7 @@ if (file) {
   const OPEN = { 6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64 };
   const lib = {};
   let notes;
-  const own = new URL('../songs/new-songs.txt', import.meta.url);
+  const own = new URL('./new-songs.txt', import.meta.url);
   for (const line of [file, own].flatMap((f) => fs.readFileSync(f, 'utf8').split('\n'))) {
     if (line.startsWith('song ')) lib[line.slice(5).split('|')[1].trim()] = notes = [];
     else if (/^(bar|pick) /.test(line)) for (const t of line.split(' ').slice(1).filter(Boolean)) {

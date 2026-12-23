@@ -1,6 +1,7 @@
-// Turns the guitar app's song file, and new-songs.txt beside this script, into songs for the piano.
+// Made the mockup's songs from the guitar app's song file as it was then, and new-songs.txt beside this script.
+// The songs of the app itself come from tools/songs/build.mjs.
 //
-//   node tools/songs/from-guitar.mjs <path to guardian/tools/melodies/songs.txt> [--words]
+//   node tools/mockup/from-guitar.mjs <path to guardian/tools/melodies/songs.txt> [--words]
 //
 // Tunes move to C if they can, because the path teaches the chords C, G7 and F, and otherwise to the key
 // with the fewest black keys. The right hand always stays above the left hand. Finger numbers for the
@@ -14,7 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fingers, printed } from './fingering.mjs';
+import { fingers, printed } from '../songs/fingering.mjs';
 
 const [file, flag] = process.argv.slice(2);
 if (!file) { console.error('Give the path to songs.txt'); process.exit(1); }
@@ -242,5 +243,5 @@ for (const s of songs) {
   }
   out.push(entry);
 }
-fs.writeFileSync(OUT, `// Made by tools/songs/from-guitar.mjs from the guitar app's song file. Do not edit by hand.\n// Tunes are traditional or public domain. Songs still under copyright are chord charts only: no tune, no words.\nexport const LIBRARY = ${JSON.stringify(out, null, 1)};\n`);
+fs.writeFileSync(OUT, `// Made by tools/mockup/from-guitar.mjs from the guitar app's song file. Do not edit by hand.\n// Tunes are traditional or public domain. Songs still under copyright are chord charts only: no tune, no words.\nexport const LIBRARY = ${JSON.stringify(out, null, 1)};\n`);
 console.log(`\n${out.filter((e) => !e.chart).length} tunes and ${out.filter((e) => e.chart).length} chord charts written to ${path.relative(process.cwd(), OUT)}`);

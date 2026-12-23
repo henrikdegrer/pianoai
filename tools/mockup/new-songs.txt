@@ -1,7 +1,8 @@
-# New songs for both apps, in the format of the guitar app's tools/melodies/songs.txt.
+# New songs for both apps, in the format of the guitar app's tools/melodies/songs.txt. They stand in that file now,
+# so a correction is made there. This copy keeps the exact source of every song.
 #
 # The keys suit the guitar, and the pitches are the sung melody moved down an octave, as in that file.
-# tools/songs/from-guitar.mjs moves them to easy keys for the piano.
+# tools/mockup/from-guitar.mjs moves them to easy keys for the piano.
 # Two things are different here: a syllable that goes on ends with "-" (seg-), and "-" alone
 # still means that the last syllable is held. A note without a syllable has nothing between the colons.
 #

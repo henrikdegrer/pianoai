@@ -1,0 +1,77 @@
+// A small page to try the piano parts without the app around them: a list of the songs, and the player.
+import { useEffect, useState } from 'react';
+import { PianoPlayer, isChart, pianoSong, pianoSongs, type PianoSong, type PlayerSettings } from '../piano';
+
+type Look = 'light' | 'dark';
+interface Kept {
+  look: Look;
+  /** What was chosen last, for every song. */
+  songs: Record<string, PlayerSettings>;
+}
+
+const KEY = 'pianoai.parts';
+function load(): Kept {
+  try {
+    return { look: 'light', songs: {}, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Kept>) };
+  } catch {
+    return { look: 'light', songs: {} };
+  }
+}
+
+const open = () => pianoSong(decodeURIComponent(location.hash.slice(1))) ?? null;
+
+export function Demo() {
+  const [kept, setKept] = useState(load);
+  const [song, setSong] = useState<PianoSong | null>(open);
+
+  useEffect(() => {
+    const change = () => setSong(open());
+    window.addEventListener('hashchange', change);
+    return () => window.removeEventListener('hashchange', change);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.look = kept.look;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(kept));
+    } catch {
+      // a private window: nothing is kept
+    }
+  }, [kept]);
+
+  if (song) {
+    return (
+      <PianoPlayer
+        song={song}
+        settings={kept.songs[song.id]}
+        onSettings={(settings) => setKept((old) => ({ ...old, songs: { ...old.songs, [song.id]: settings } }))}
+        back={<button type="button" className="round" onClick={() => { location.hash = ''; }}>Songs</button>}
+      />
+    );
+  }
+
+  const list = (title: string, songs: PianoSong[]) => (
+    <section>
+      <h2>{title}</h2>
+      <ul>
+        {songs.map((one) => <li key={one.id}><a href={`#${one.id}`}>{one.title}<small>{one.by}</small></a></li>)}
+      </ul>
+    </section>
+  );
+  return (
+    <main className="demo">
+      <header>
+        <h1>Piano parts</h1>
+        <button type="button" onClick={() => setKept({ ...kept, look: kept.look === 'light' ? 'dark' : 'light' })}>{kept.look === 'light' ? 'Dark' : 'Light'}</button>
+      </header>
+      {[1, 2, 3, 4, 5].map((stage) => {
+        const songs = pianoSongs.filter((one) => one.stage === stage && !isChart(one));
+        return songs.length > 0 && <div key={stage}>{list(`Stage ${stage}`, songs)}</div>;
+      })}
+      {list('Chords only', pianoSongs.filter(isChart))}
+      <footer>
+        Piano sound: <a href="https://archive.org/details/SalamanderGrandPianoV3">Salamander Grand Piano</a> by Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, shortened. Notes drawn with <a href="https://abcjs.net">abcjs</a> (MIT).
+      </footer>
+    </main>
+  );
+}

@@ -1,4 +1,4 @@
-// Made by tools/songs/from-guitar.mjs from the guitar app's song file. Do not edit by hand.
+// Made by tools/mockup/from-guitar.mjs from the guitar app's song file. Do not edit by hand.
 // Tunes are traditional or public domain. Songs still under copyright are chord charts only: no tune, no words.
 export const LIBRARY = [
  {
