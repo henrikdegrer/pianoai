@@ -5,6 +5,8 @@ import * as M from './music.js';
 import { GUIDES, HARDEST, MISTAKES } from './content.js';
 
 const LISTEN = /(github\.io|localhost)$/.test(location.hostname) ? '../listen/' : 'https://claude.ai/artifact/3oR8NFQZSHFKH9zBbz25sG';
+// Claude can only look at pictures on the private Claude page of the test.
+const VIDEO = 'https://claude.ai/artifact/Mw5d2DrJuSpviPsGkNEgZa';
 let answer = null;
 actions.pick = (arg) => answer?.(arg);
 const choice = () => new Promise((done) => { answer = done; });
@@ -31,7 +33,7 @@ const cover = { sit: () => D.player({}), arm: () => D.sideHand('float'), hand: (
 // ---- Learn ----
 
 export function learnScreen(main) {
-  main.innerHTML = `<div class="page"><div class="row between"><h1>Learn</h1><a class="button" href="${LISTEN}" target="_blank" rel="noopener">Listening test</a></div>
+  main.innerHTML = `<div class="page"><div class="row between"><h1>Learn</h1><div class="row"><a class="button" href="${LISTEN}" target="_blank" rel="noopener">Listening test</a><a class="button" href="${VIDEO}" target="_blank" rel="noopener">Video test</a></div></div>
     <button class="card" data-do="go video" style="flex-direction:row;border-color:var(--ink);border-width:2.5px"><div class="art" style="width:36%;height:auto;min-height:210px">${D.sideHand('good')}</div><div style="align-self:center;padding:24px 32px;font-size:21px"><b style="font-size:32px">This week’s video</b>Film your hands for 20 seconds. You look first, then Claude answers one question about what it sees.</div></button>
     <h2>Technique, one small thing at a time</h2>
     <div class="cards" style="grid-template-columns:repeat(3,1fr)">${GUIDES.map((g) => `<button class="card" data-do="go guide-${g.id}"><div class="art">${cover[g.id]()}</div><div><b>${g.title}</b>${g.text}</div></button>`).join('')}</div>
@@ -62,7 +64,8 @@ export async function videoScreen(main) {
   page(`<div class="row between"><div><h1>This week’s video</h1><p class="soft" style="font-size:23px;margin-top:8px">One question this week: <b style="color:var(--ink)">is your wrist level when you play?</b></p></div>${example}</div>
     <div class="two"><div class="shot">${D.player({ label: 'Filmed from the side, level with the hands' })}<svg viewBox="0 0 640 580" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true"><rect x="214" y="218" width="330" height="172" rx="16" fill="none" stroke="var(--ink)" stroke-width="5" stroke-dasharray="14 10"/></svg></div>
     <div><h2 style="margin-bottom:14px">Where the camera goes</h2><ol class="answer">${['Take the iPad off the stand and put it at the right end of the keyboard, on a chair or a shelf.', 'As high as your hands, and straight from the side. Elbow, wrist and keys must be in the frame.', 'Light from the front, not from behind you.', 'Play something you already know. Or film with a phone and choose the video here.'].map((t, i) => `<li><b>${i + 1}</b><span>${t}</span></li>`).join('')}</ol>
-      <div class="row" style="margin-top:26px">${button('film', 'Film 20 seconds', 'go big')}${button('film', 'Choose a video')}</div></div></div>`);
+      <div class="row" style="margin-top:26px">${button('film', 'Film 20 seconds', 'go big')}${button('film', 'Choose a video')}</div>
+      <p class="soft" style="margin-top:18px">Does Claude see it right? You can try that for real, with your own clip, in the <a href="${VIDEO}" target="_blank" rel="noopener">video test</a>.</p></div></div>`);
   await choice();
   if (left()) return;
 

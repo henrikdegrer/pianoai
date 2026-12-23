@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>PianoAI video test</title>
+<meta name="claude:search" content="A test of whether Claude can judge piano technique from pictures. The player films a few slow notes from the side, lets the wrist sink or raises the shoulders on purpose on some of them, judges each note first, and then sees whether Claude gives the same answer. Shows a table of agreements. Also: video analysis, posture check, wrist, shoulders, piano teacher.">
+<link rel="stylesheet" href="../listen/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="start" class="page">
+  <p class="brand">Piano<b>AI</b></p>
+  <h1>Can Claude see your technique?</h1>
+  <p class="lead">You film a few notes and do some of them wrong on purpose. You say which ones, and then Claude answers the same question without knowing what you said.</p>
+  <div class="row" id="questions" role="group" aria-label="What to test"></div>
+  <ol class="how" id="film"></ol>
+  <label class="button main" for="file">Film it or choose a video</label>
+  <input id="file" type="file" accept="video/*" class="away">
+  <p id="problem" class="problem" role="alert" hidden></p>
+  <p class="small">The video stays on the iPad. Only the pictures you will see here are sent to Claude, on your own Claude account.</p>
+</main>
+
+<main id="reading" class="page" hidden>
+  <h1 id="step" role="status"></h1>
+  <video id="clip" muted playsinline></video>
+</main>
+
+<main id="judge" class="page" hidden>
+  <header><p class="round">You first</p><p id="count" class="count"></p></header>
+  <h1 id="ask"></h1>
+  <img id="picture" class="picture" alt="">
+  <p class="small">Left: the landing. Middle and right: just after it.</p>
+  <div class="row big" id="answers"></div>
+  <p class="small" id="found"></p>
+  <button id="before" class="quiet">Back</button>
+</main>
+
+<main id="asking" class="page" hidden>
+  <h1 id="askTitle"></h1>
+  <p id="askText" class="lead" role="status"></p>
+  <div id="thumbs" class="thumbs"></div>
+  <div class="row"><button id="send" class="main">Ask Claude</button><button id="cancel" hidden>Stop</button></div>
+</main>
+
+<main id="done" class="page" hidden>
+  <h1 id="score"></h1>
+  <p id="scoreText" class="lead"></p>
+  <div id="table"></div>
+  <div class="row"><button id="copy" class="main">Copy the result</button><button id="again">Another round</button></div>
+  <p id="copied" class="small" role="status"></p>
+  <textarea id="report" readonly rows="8" aria-label="Result as text"></textarea>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

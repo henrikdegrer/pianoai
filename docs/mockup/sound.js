@@ -5,6 +5,11 @@
 const RECORDED = [36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84];
 const AHEAD = 0.12; // seconds between pressing play and the first sound
 
+/** Tells the iPad what kind of sound this is. As "playback" it is also heard when Silent Mode is on. */
+export function soundKind(type) {
+  try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* only Safari has this */ }
+}
+
 export class Piano {
   constructor(folder) {
     this.folder = folder;
@@ -21,6 +26,7 @@ export class Piano {
     if (!this.ctx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
+      soundKind('playback');
       this.ctx = new Ctx();
       this.out = this.ctx.createGain();
       this.out.gain.value = this.volume;

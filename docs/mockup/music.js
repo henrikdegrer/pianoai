@@ -2,16 +2,17 @@
 // Six songs are written out here with fingers. The others come from the guitar app, through library.js.
 //
 // The right hand is the same on every level. The level says how much the left hand does:
-//   1 nothing · 2 one note · 3 the two outer notes of the chord · 4 the whole chord · 5 the chord broken up
-// The chords lie so close together that the left hand never leaves its place: from C to G7 only the
-// little finger moves, from C to F the little finger stays.
+//   1 nothing · 2 one note · 3 two notes of the chord · 4 the whole chord · 5 the chord broken up
+// The chords lie so close together that the left hand never leaves its place. With two notes the little
+// finger does not have to move at all: C is C and G, G7 is F and G, F is F and A. The whole chord adds
+// the note that was missing, and only then the little finger moves down to B for G7.
 
 import { LIBRARY } from './library.js';
 
 export const LEVELS = [
   { n: 1, name: 'Tune', left: 'The left hand rests' },
   { n: 2, name: 'One note', left: 'One low note per chord' },
-  { n: 3, name: 'Two notes', left: 'Little finger and thumb' },
+  { n: 3, name: 'Two notes', left: 'Two notes of the chord' },
   { n: 4, name: 'Chord', left: 'Three notes, held softly' },
   { n: 5, name: 'Broken chord', left: 'The same notes, one by one' },
 ];
@@ -53,6 +54,20 @@ export function closeShape(name, before, low, high) {
 }
 /** Little finger, then middle or index finger, then thumb. The index finger takes the wide lower gap. */
 export const leftFingers = (notes) => [5, notes[1] - notes[0] >= 5 ? 2 : 3, 1];
+
+/**
+ * Which two notes of a close shape to play on level 3, always with the note that names the chord and
+ * without a stretch: the outer two (C and G), the upper two when the name note lies in the middle
+ * (F and A in the F chord) or on top of a seventh (F and G in G7), and the lower two when a seventh
+ * stands on its name note (C and E in C7).
+ */
+function twoOf(notes, name) {
+  const { root, tones } = chordTones(name);
+  const place = notes.findIndex((m) => m % 12 === root);
+  const seventh = [10, 11].includes((tones[2] - root + 12) % 12);
+  if (place === 1 || (place === 2 && seventh)) return [1, 2];
+  return place === 0 && seventh ? [0, 1] : [0, 2];
+}
 
 // A note is pitch,beats,finger,word. The finger is printed only where it helps. A word that goes on ends with "-".
 // "r" is a rest, and a note that starts with "<" is played by the left hand.
@@ -150,7 +165,7 @@ for (const song of songs) {
     const { root } = chordTones(name);
     const bass = [46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57].find((m) => m % 12 === root);
     const deep = 36 + ((root - 0 + 12) % 12);
-    return { name, left, right, bass, deep, bassFinger: song.fingered ? { C: 5, F: 2, G7: 1 }[name] ?? null : null };
+    return { name, left, right, two: twoOf(left, name), bass, deep, bassFinger: song.fingered ? { C: 5, F: 2, G7: 1 }[name] ?? null : null };
   }));
   if (!song.reach) {
     const [low, high] = song.range ?? [60, 67];
@@ -178,11 +193,11 @@ export function leftHand(song, level, bar) {
   const span = song.beats / shapes.length;
   // The last bar is shorter in a song with a pickup.
   const full = barBeats(song, bar);
-  const parts = shapes.flatMap(({ left, bass, bassFinger }, i) => {
+  const parts = shapes.flatMap(({ left, two, bass, bassFinger }, i) => {
     const at = i * span;
     const f = leftFingers(left);
     if (level === 2) return [{ at, beats: span, notes: [bass], fingers: [bassFinger] }];
-    if (level === 3) return [{ at, beats: span, notes: [left[0], left[2]], fingers: [f[0], f[2]] }];
+    if (level === 3) return [{ at, beats: span, notes: two.map((k) => left[k]), fingers: two.map((k) => f[k]) }];
     if (level === 4) return [{ at, beats: span, notes: left, fingers: f }];
     const order = { 6: [0, 1, 2, 1, 2, 1], 4: [0, 2, 1, 2], 3: [0, 1, 2], 2: [0, 2], 1: [0] }[span] ?? [0];
     return order.map((k, j) => ({ at: at + j, beats: 1, notes: [left[k]], fingers: [f[k]] }));

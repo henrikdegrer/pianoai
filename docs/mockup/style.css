@@ -18,6 +18,7 @@
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
+html { touch-action: manipulation; }
 body {
   margin: 0; background: var(--paper); color: var(--ink); overflow-x: clip;
   font: 20px/1.4 "Instrument Sans", system-ui, sans-serif; -webkit-text-size-adjust: 100%;
@@ -66,7 +67,7 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .page > .two { margin-block: auto; }
 
 /* ---- Keyboard and drawings ---- */
-.keys { display: block; width: 100%; height: auto; }
+.keys { display: block; width: 100%; height: auto; } .keys:has([data-key]) { touch-action: none; }
 .wk rect { fill: var(--key); stroke: var(--keyline); stroke-width: 2; }
 .wk.on.r rect { fill: var(--r); stroke: var(--rd); } .wk.on.l rect { fill: var(--l); stroke: var(--ld); }
 .wk.on.r.soft rect { fill: var(--rs); stroke: var(--r); } .wk.on.l.soft rect { fill: var(--ls); stroke: var(--l); }

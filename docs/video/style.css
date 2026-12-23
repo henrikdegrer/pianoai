@@ -1,0 +1,13 @@
+/* What the video test needs on top of the listening test's style. */
+.button { display: inline-flex; align-items: center; justify-content: center; font-weight: 600; min-height: 64px; padding: 12px 28px; border-radius: 12px; border: 1px solid var(--ink); }
+.away { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.away:focus-visible + *, label:has(+ .away:focus-visible) { outline: 3px solid var(--right); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.big button { min-height: 76px; font-size: 24px; padding: 12px 34px; flex: 1; }
+.quiet { background: none; border-color: transparent; align-self: flex-start; }
+#clip { width: 100%; max-width: 720px; max-height: 60vh; border-radius: 14px; background: #000; }
+.picture { width: 100%; max-height: 52vh; object-fit: contain; object-position: left; border-radius: 10px; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; } .thumbs img { width: 100%; border-radius: 8px; display: block; }
+#done table { max-width: none; font-size: 19px; } #done td { vertical-align: middle; } #done td:nth-child(2) { font-weight: 400; }
+#done td img { width: 190px; border-radius: 6px; display: block; margin-bottom: 4px; }
+.differs td:nth-child(2), .differs td:nth-child(3) { font-weight: 700 !important; }

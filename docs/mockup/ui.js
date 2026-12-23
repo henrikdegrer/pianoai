@@ -1,5 +1,5 @@
 // Shared parts: what the mockup remembers, taps, written notes, the keyboard picture, and listening.
-import { Piano } from './sound.js';
+import { Piano, soundKind } from './sound.js';
 import { isBlack } from './draw.js';
 
 export const $ = (selector, root = document) => root.querySelector(selector);
@@ -213,6 +213,7 @@ export const ear = {
       const [{ Mic }, detect] = await Promise.all([import('../listen/mic.js'), import('../listen/detect.js')]);
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('none');
       const mic = new Mic();
+      soundKind('play-and-record');
       await mic.open();
       toast('Listening to the room for a moment…');
       await mic.measureRoom();
@@ -220,13 +221,14 @@ export const ear = {
       this.detect = detect;
       return true;
     } catch (error) {
+      soundKind('playback');
       toast(error?.name === 'NotAllowedError'
         ? 'The microphone is not on yet. If you just allowed it, tap again. In the Claude app, open this page in Safari instead.'
         : 'The microphone could not be opened here. Everything else works without it.');
       return false;
     }
   },
-  stop() { this.mic?.close(); this.mic = null; },
+  stop() { if (this.mic) soundKind('playback'); this.mic?.close(); this.mic = null; },
   /** The next single note that is played, as { midi, at } or null when cancelled. */
   async note(cancelled) {
     const sound = await this.mic.next({ cancelled });
