@@ -1,9 +1,10 @@
 // The piano in the forms of the shared app's music stand: a song as a piece with its sounds, and its notes as text for
 // the library that draws them. The stand has a page and a clock of its own, so it needs nothing of the player here.
 import type { TuneObject } from 'abcjs';
-import { arrange, isChart, levelsOf, shapesOf, type Shape } from './music/arrange';
+import { arrange, firstLevel, isChart, levelsOf, shapesOf, type Shape } from './music/arrange';
+import { strikesOf } from './music/timing';
 import { finish, write } from './music/written';
-import type { Arrangement, Hand, Level, PianoSong, Step } from './types';
+import type { Arrangement, Hand, Level, PianoSong } from './types';
 
 /** What starts at one moment in one hand. */
 export interface StandSound {
@@ -18,6 +19,10 @@ export interface StandSound {
   pitches: number[];
   /** One for each pitch, also where no number is printed. */
   fingers: (number | null)[];
+  /** The note is held on from the one before: it is on the page, and nothing is struck. */
+  silent?: boolean;
+  /** Only heard: a part of a chord that sounds longer than the rest. It has no note of its own on the page. */
+  hidden?: boolean;
 }
 
 const arranged = new WeakMap<PianoSong, Map<number, Arrangement>>();
@@ -32,20 +37,28 @@ export function onLevel(song: PianoSong, level: number): Arrangement {
 
 function soundsOf(song: PianoSong, level: number): StandSound[] {
   const { pickup, bars } = onLevel(song, level);
-  const from = (steps: Step[], start: number) => steps.filter((step) => step.keys.length > 0).map(({ hand, bar, at, beats, keys, fingers }): StandSound =>
-    ({ id: `${hand}${Math.round((start + at) * 48)}`, at: start + at, beats, bar, hand, pitches: keys, fingers }));
-  return [
-    ...(pickup ? from(pickup.right, -pickup.beats) : []),
-    ...bars.flatMap(({ right, left }, bar) => [...from(right, bar * song.beats), ...from(left, bar * song.beats)].sort((a, b) => a.at - b.at)),
-  ];
+  const all = [...(pickup ? [{ bar: pickup, start: -pickup.beats }] : []), ...bars.map((bar, i) => ({ bar, start: i * song.beats }))];
+  const placed = all.flatMap(({ bar, start }) => [...bar.right, ...bar.left].filter((step) => step.keys.length > 0).map((step) => ({ start: start + step.at, step })));
+  return strikesOf(placed).flatMap(({ start: at, step, struck }): StandSound[] => {
+    const { hand, bar, beats, keys, fingers } = step;
+    const id = `${hand}${Math.round(at * 48)}`;
+    const fingerOf = (key: number) => fingers[keys.indexOf(key)] ?? null;
+    // A note that is only held on is shown and not struck. Of a chord some keys may sound longer than the others.
+    if (!struck.length) return [{ id, at, beats, bar, hand, pitches: keys, fingers, silent: true }];
+    const lengths = [...new Set(struck.map((one) => one.beats))];
+    return lengths.map((long, i) => {
+      const pitches = struck.filter((one) => one.beats === long).map((one) => one.key);
+      return { id: i ? `${id}+${i}` : id, at, beats: long, bar, hand, pitches, fingers: pitches.map(fingerOf), ...(i ? { hidden: true } : {}) };
+    });
+  });
 }
 
 /** The sounds of which a key comes again right after them in the same hand. They have to be let go in time, see voice.ts. */
-export function repeatedIn(sounds: { id: string; at: number; beats: number; hand?: Hand; pitches: number[] }[]): Set<string> {
+export function repeatedIn(sounds: { id: string; at: number; beats: number; hand?: Hand; pitches: number[]; silent?: boolean }[]): Set<string> {
   const again = new Set<string>();
   const last: Partial<Record<Hand, (typeof sounds)[number]>> = {};
   for (const sound of [...sounds].sort((a, b) => a.at - b.at)) {
-    if (!sound.hand) continue;
+    if (!sound.hand || sound.silent) continue;
     const before = last[sound.hand];
     if (before && sound.at - (before.at + before.beats) < 1e-6 && sound.pitches.some((key) => before.pitches.includes(key))) again.add(before.id);
     last[sound.hand] = sound;
@@ -77,6 +90,9 @@ export function standPiece(song: PianoSong) {
     sounds: (_view: 'notes' | 'chords', level: number) => soundsOf(song, level),
   };
 }
+
+/** The level on which a song opens, and its tempo then. */
+export const opening = (song: PianoSong) => ({ level: firstLevel(song) as number, tempo: song.learn });
 
 /** Whether there is something to fix in a bar: a tune, and a bar in which somebody plays. */
 export const canFix = (song: PianoSong, level: number, bar: number): boolean => {

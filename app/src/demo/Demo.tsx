@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { isChart, pianoSong, pianoSongs, type PianoSong, type PlayerSettings } from '../piano';
 import { PianoPlayer } from '../piano/player';
+import { toPianoSong } from '../piano/sheet';
 
 type Look = 'light' | 'dark';
 interface Kept {
@@ -21,7 +22,19 @@ function load(): Kept {
   }
 }
 
-const open = () => pianoSong(decodeURIComponent(location.hash.slice(1))) ?? null;
+/** Songs that were read from a sheet. This page cannot read one itself; the checks put one here to see how it is shown. */
+function own(): PianoSong[] {
+  try {
+    return (JSON.parse(localStorage.getItem(`${KEY}.own`) ?? '[]') as unknown[]).flatMap((one) => toPianoSong(one) ?? []);
+  } catch {
+    return [];
+  }
+}
+
+function open(): PianoSong | null {
+  const id = decodeURIComponent(location.hash.slice(1));
+  return pianoSong(id) ?? own().find((one) => one.id === id) ?? null;
+}
 
 export function Demo() {
   const [kept, setKept] = useState(load);
@@ -68,6 +81,7 @@ export function Demo() {
         <h1>PianoAI player</h1>
         <button type="button" onClick={() => setKept({ ...kept, look: kept.look === 'light' ? 'dark' : 'light' })}>{kept.look === 'light' ? 'Dark' : 'Light'}</button>
       </header>
+      {own().length > 0 && list('My songs', own())}
       {[1, 2, 3, 4, 5].map((stage) => {
         const songs = pianoSongs.filter((one) => one.stage === stage && !isChart(one));
         return songs.length > 0 && <div key={stage}>{list(`Stage ${stage}`, songs)}</div>;

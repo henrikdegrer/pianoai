@@ -23,6 +23,8 @@ interface Sounding {
   at: number;
   bar: number;
   hand?: 'l' | 'r';
+  /** Not on the page, see stand.ts. */
+  hidden?: boolean;
 }
 
 /** The size of a finger number, before the row is enlarged. */
@@ -83,7 +85,7 @@ export function drawStaff(host: HTMLElement, { song, title, bars: count, lead }:
   const frame = svg.getBoundingClientRect();
   const signs = new Map<string, Element>();
   const places: Drawn['places'] = [];
-  const here = sounds.filter((sound) => (sound.bar >= from && sound.bar <= to) || (from === 0 && sound.bar === -1));
+  const here = sounds.filter((sound) => !sound.hidden && ((sound.bar >= from && sound.bar <= to) || (from === 0 && sound.bar === -1)));
   for (const [hand, voice] of [['r', 0], ['l', 1]] as const) {
     const drawn = host.querySelectorAll(`.abcjs-note.abcjs-v${voice}`);
     here.filter((sound) => sound.hand === hand).forEach((sound, i) => {

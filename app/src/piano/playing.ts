@@ -59,7 +59,7 @@ interface Cue {
   beat?: number;
   /** The bar that this beat begins. */
   bar?: number;
-  notes?: Step[];
+  notes?: Placed[];
   rest?: Hand;
 }
 
@@ -196,10 +196,9 @@ export class Playing {
       // After a pause of the page some cues are late. Their time has passed, so they make no sound.
       if (at >= now - 0.05) {
         if (cue.beat !== undefined && (place < music.begin || !this.audible(cue.at))) voices.push(instrument.click(at, cue.beat === 1));
-        for (const step of cue.notes ?? []) {
+        for (const { step, struck } of cue.notes ?? []) {
           if (!this.sounds[step.hand]) continue;
-          const held = heldFor((step.beats * 60) / this.anchor.tempo, this.again.has(step));
-          for (const key of step.keys) voices.push(instrument.note(step.hand, key, at, held, loudOf(step.hand, step.keys.length)));
+          for (const { key, beats } of struck) voices.push(instrument.note(step.hand, key, at, heldFor((beats * 60) / this.anchor.tempo, this.again.has(step)), loudOf(step.hand, struck.length)));
         }
       }
       this.handed.push({ cue, index: this.index, place, voices });
@@ -221,13 +220,13 @@ export class Playing {
 
   private tell(cue: Cue, index: number) {
     if (this.counting !== 'over' && index < this.cues.length && this.count(cue)) return;
-    const bar = Math.max(0, cue.bar ?? cue.notes?.[0].bar ?? this.bar ?? this.music.firstBar);
+    const bar = Math.max(0, cue.bar ?? cue.notes?.[0].step.bar ?? this.bar ?? this.music.firstBar);
     if (bar !== this.bar) {
       this.bar = bar;
       this.options.onBar?.(bar);
     }
     if (cue.rest) this.options.onRest?.(cue.rest);
-    if (cue.notes) this.options.onNotes?.(cue.notes, this.nextNote(index));
+    if (cue.notes) this.options.onNotes?.(cue.notes.map(({ step }) => step), this.nextNote(index));
   }
 
   /**
@@ -256,7 +255,7 @@ export class Playing {
   }
 
   private nextNote(index: number): Step | null {
-    for (let i = index + 1, next = this.cueAt(i); next; next = this.cueAt(++i)) if (next.cue.notes) return next.cue.notes[0];
+    for (let i = index + 1, next = this.cueAt(i); next; next = this.cueAt(++i)) if (next.cue.notes) return next.cue.notes[0].step;
     return null;
   }
 
@@ -284,8 +283,8 @@ function cuesOf(music: Music, from: number): Cue[] {
     const beat = ((((at - barLine) % beatsPerBar) + beatsPerBar) % beatsPerBar) + 1;
     if (at >= from - near) cues.push({ at, beat, bar: at >= barLine && beat === 1 ? firstBar + (at - barLine) / beatsPerBar : undefined });
   }
-  const starts = new Map<number, Step[]>();
-  for (const { start, step } of music.notes) starts.set(start, [...(starts.get(start) ?? []), step]);
+  const starts = new Map<number, Placed[]>();
+  for (const one of music.notes) starts.set(one.start, [...(starts.get(one.start) ?? []), one]);
   for (const [at, notes] of starts) cues.push({ at, notes });
   for (const hand of ['r', 'l'] as const) {
     const own = music.notes.filter(({ step }) => step.hand === hand);
@@ -306,7 +305,7 @@ function repeatedIn({ notes }: Music): Set<Step> {
     const steps = notes.filter(({ step }) => step.hand === hand);
     steps.forEach(({ start, step }, i) => {
       const next = steps[i + 1];
-      if (next && next.start - (start + step.beats) < near && next.step.keys.some((key) => step.keys.includes(key))) again.add(step);
+      if (next && next.start - (start + step.beats) < near && next.struck.some(({ key }) => step.keys.includes(key))) again.add(step);
     });
   }
   return again;

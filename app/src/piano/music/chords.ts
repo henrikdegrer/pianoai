@@ -13,7 +13,49 @@ const NOTES: Record<string, number[]> = {
   add9: [0, 4, 7],
   sus4: [0, 5, 7],
   '7sus4': [0, 5, 10],
+  sus2: [0, 2, 7],
+  m6: [0, 3, 9],
+  dim: [0, 3, 6],
+  dim7: [0, 3, 9],
+  m7b5: [0, 6, 10],
+  aug: [0, 4, 8],
 };
+
+/** Other ways to write a kind of chord, and large chords that are played as a smaller one. */
+const LIKE: [RegExp, string][] = [
+  [/^(maj|ma|M|5)?$/, ''],
+  [/^(min|mi|-|m)$/, 'm'],
+  [/^(maj|ma|M|j|Δ|△)(7|9|11|13)/, 'maj7'],
+  [/^(Δ|△)$/, 'maj7'],
+  [/^(ø7?|(min|mi|-|m)7\(?(b5|-5|♭5)\)?)$/, 'm7b5'],
+  [/^(min|mi|-|m)(7|9|11|13)/, 'm7'],
+  [/^(min|mi|-|m)(6|69|6\/9)$/, 'm6'],
+  [/^(dim7|°7|o7)$/, 'dim7'],
+  [/^(dim|°|o)$/, 'dim'],
+  [/^(aug|\+)/, 'aug'],
+  [/^(7sus4?|9sus4?|7\(?sus4?\)?|11)$/, '7sus4'],
+  [/^(sus|sus4)$/, 'sus4'],
+  [/^(sus2|sus9)$/, 'sus2'],
+  [/^(add9|add2|2|\(add ?9\))$/, 'add9'],
+  [/^(69|6\/9|6add9)$/, '6/9'],
+  [/^(7|9|13)/, '7'],
+];
+
+/**
+ * A chord name from a sheet as one of the chords that are known here, or null. The note under the slash is left out, and
+ * a chord that has more notes than a beginner can hold becomes the smaller one inside it: C9 is played as C7.
+ */
+export function chordLike(text: string): string | null {
+  const found = text.trim().replaceAll('♯', '#').replaceAll('♭', 'b').match(/^([A-G][#b]?)(.*)$/);
+  if (!found) return null;
+  const [, root, all] = found;
+  for (const kind of [all, all.replace(/\/[A-G][#b]?$/, '')]) {
+    if (kind in NOTES) return root + kind;
+    const like = LIKE.find(([form]) => form.test(kind));
+    if (like) return root + like[1];
+  }
+  return null;
+}
 
 export interface Chord {
   name: string;

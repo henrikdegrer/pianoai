@@ -15,7 +15,7 @@
 //   stage    how far along the lessons it belongs, from 1 to 5
 //   swedish  its name in Swedish
 //
-// A song that is not here, or without fingers here, gets its fingers from the rules in fingering.mjs.
+// A song that is not here, or without fingers here, gets its fingers from the rules in app/src/piano/music/fingering.ts.
 
 const A = '5 4 5 2 4 3 1 1 2 4 5';
 const RR = '4 3 2 1 2 3 5 4';

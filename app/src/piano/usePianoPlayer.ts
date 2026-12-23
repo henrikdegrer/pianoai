@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DOUBLE_TAP, useLatest, usePedal } from './hooks';
 import { useScreenOn } from './host';
-import { arrange, isChart, levelsOf, plays } from './music/arrange';
+import { arrange, firstLevel, isChart, levelsOf, plays } from './music/arrange';
 import { inOrder, limitTempo, musicOf } from './music/timing';
 import type { Counted } from './playing';
 import type { ScoreHandle } from './Score';
@@ -41,7 +41,7 @@ export function usePianoPlayer(song: PianoSong, { settings, onSettings, onPlayed
   const chart = isChart(song);
   const levels = levelsOf(song);
   // What was kept may be old or damaged, so only values that make sense are taken.
-  const [level, setLevel] = useState<Level>(levels.find((one) => one.level === settings?.level)?.level ?? 1);
+  const [level, setLevel] = useState<Level>(levels.find((one) => one.level === settings?.level)?.level ?? firstLevel(song));
   const [tempo, setTempo] = useState(limitTempo(settings?.tempo || song.learn));
   const [words, setWords] = useState(settings?.words ?? true);
   const [smaller, setSmaller] = useState(settings?.smaller ?? 0);

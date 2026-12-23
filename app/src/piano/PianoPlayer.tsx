@@ -39,6 +39,7 @@ function OneSong({ song: given, back, actions, ...options }: Props) {
   if (fixing !== null) return <FixBar arrangement={arrangement} bar={fixing} tempo={Math.min(tempo, song.tempo)} onClose={player.endFix} />;
 
   const still = state === 'still';
+  const shown = levels.find((one) => one.level === level);
   const [place, hint] = placeText(player);
   return (
     <section className="piano piano-player" aria-label={song.title}>
@@ -59,7 +60,7 @@ function OneSong({ song: given, back, actions, ...options }: Props) {
               </button>
             ))}
           </div>
-          <b className="piano-level">{levels[level - 1].hand ?? levels[level - 1].name}</b>
+          <b className="piano-level">{shown?.hand ?? shown?.name}</b>
           {!chart && (
             <div className="piano-group" role="group" aria-label="Size of the notes">
               <button type="button" aria-label="Smaller notes, more bars" disabled={size.smallest} onClick={() => player.setSmaller(size.smaller + 1)}><NoteSign high={19} /></button>

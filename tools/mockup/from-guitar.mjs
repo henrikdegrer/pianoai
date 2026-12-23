@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fingers, printed } from '../songs/fingering.mjs';
+import { fingers, printed } from './fingering.mjs';
 
 const [file, flag] = process.argv.slice(2);
 if (!file) { console.error('Give the path to songs.txt'); process.exit(1); }

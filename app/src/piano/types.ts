@@ -18,6 +18,8 @@ export interface Note {
   fingers?: number[];
   /** The left hand takes this note of the tune. */
   left?: boolean;
+  /** Those of the keys that are held on from the note before, and not struck again: a tie, or another voice that moves. */
+  held?: number[];
 }
 
 export interface PianoSong {
@@ -31,6 +33,10 @@ export interface PianoSong {
   /** Its name in Swedish. */
   swedish?: string;
   shelf: 'mine' | 'xmas' | 'famous';
+  /** When a song from the player's own sheet was added, what to check in it, and the bars that were hard to read. */
+  addedAt?: number;
+  remarks?: string;
+  unsure?: { bar: number; why: string }[];
   /** How far along the lessons it belongs, from 1 to 5. */
   stage: number;
   /** Beats per bar. With unit 8 the beat is an eighth note: 6/8 has 6 of them. */
@@ -50,6 +56,10 @@ export interface PianoSong {
   pickup: Note[];
   /** One list of notes per bar. Empty when the song is a chord chart only. */
   tune: Note[][];
+  /** The left hand as it is printed, for a song from the player's own sheet. Then level 5 is the song as printed. */
+  left?: Note[][];
+  /** Its notes before bar 1. */
+  pickupLeft?: Note[];
   /** Bars, from 1, where the left hand rests on every level. */
   quiet?: number[];
   /** Where the parts of a chord chart begin, as bars from 1. */
@@ -71,6 +81,8 @@ export interface Step {
   /** The numbers are printed over this note. */
   printed: boolean;
   word?: string;
+  /** Those of the keys that are held on from the step before and not struck again. */
+  held?: number[];
 }
 
 /** One bar with what each hand has in it. */

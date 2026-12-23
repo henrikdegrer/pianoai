@@ -8,15 +8,21 @@
 // hand always stays above the left hand. Songs still under copyright have only chords in that file, so they are
 // chord charts here too: no tune and no words.
 // The result is app/src/piano/data/songs.json. --words also prints the words, to read the hyphens over.
+// The fingers are worked out by the app's own code, which Vite reads. So app/ needs its npm install first.
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fingers, printed } from './fingering.mjs';
+import { pathToFileURL } from 'node:url';
 import { CHORDS_ONLY, LEFT_OUT, PIANO } from './piano.mjs';
+
+const APP = path.join(import.meta.dirname, '../../app');
+const { runnerImport } = await import(pathToFileURL(createRequire(path.join(APP, 'package.json')).resolve('vite')).href);
+const { fingersFor, printed } = (await runnerImport(path.join(APP, 'src/piano/music/fingering.ts'), { configFile: false, root: APP, logLevel: 'error' })).module;
 
 const words = process.argv.includes('--words');
 const file = process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? path.join(import.meta.dirname, '../melodies/songs.txt');
 if (!fs.existsSync(file)) { console.error(`There is no ${file}. Give the path to the guitar app's tools/melodies/songs.txt.`); process.exit(1); }
-const OUT = path.join(import.meta.dirname, '../../app/src/piano/data/songs.json');
+const OUT = path.join(APP, 'src/piano/data/songs.json');
 
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const OPEN = { 6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64 };
@@ -135,7 +141,7 @@ function takeFingers(s, move, unit, major, given) {
   for (const n of tuneOf(s)) {
     if (n.rest) { rested = true; continue; }
     const ends = last && /[,.!?;:]$/.test(last.word) && last.beats >= beat;
-    notes.push({ note: n, midi: n.key + move, quick: n.beats < beat, breath: Boolean(rested || ends || (last && last.beats >= 2 * beat)) });
+    notes.push({ note: n, key: n.key + move, quick: n.beats < beat, breath: Boolean(rested || ends || (last && last.beats >= 2 * beat)) });
     last = n;
     rested = false;
   }
@@ -143,7 +149,7 @@ function takeFingers(s, move, unit, major, given) {
   if (mine && mine.length !== notes.length) throw new Error(`${s.id}: ${mine.length} fingers for ${notes.length} notes`);
   const shown = mine?.includes('.')
     ? mine.map((f) => (f === '.' ? null : Number(f)))
-    : printed(notes, mine?.map(Number) ?? fingers(notes, flats), flats);
+    : printed(notes, mine?.map(Number) ?? fingersFor(notes, flats), flats);
   shown.forEach((f, i) => { notes[i].note.finger = f; });
 }
 

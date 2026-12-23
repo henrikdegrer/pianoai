@@ -2,7 +2,7 @@
 // piece of its own, so that it is known which bars and which notes stand on it.
 import type { TuneObject } from 'abcjs';
 import { plays } from './arrange';
-import { hasFlats } from './keys';
+import { signOf, spell } from './keys';
 import type { Arrangement, Bar, Step } from '../types';
 
 export interface WriteOptions {
@@ -28,34 +28,16 @@ export interface WrittenLine {
   left: Step[];
 }
 
-/** How many sharps (above 0) or flats (below 0) each key signature gives a letter. */
-const SIGNS: Record<string, Record<string, number>> = {
-  C: {}, Am: {}, Ddor: {},
-  G: { F: 1 }, Em: { F: 1 }, Ador: { F: 1 },
-  D: { F: 1, C: 1 }, Bm: { F: 1, C: 1 }, Edor: { F: 1, C: 1 },
-  F: { B: -1 }, Dm: { B: -1 }, Gdor: { B: -1 },
-  Bb: { B: -1, E: -1 }, Gm: { B: -1, E: -1 }, Cdor: { B: -1, E: -1 },
-};
-/** Black keys that lead upwards are written as raised notes, also in keys with flats: the C sharp in A7. */
-const RAISED: Record<string, number[]> = { F: [1, 6, 8], Dm: [1, 6, 8], Bb: [1, 6], Gm: [1, 6] };
-const LETTERS = ['C', '', 'D', '', 'E', 'F', '', 'G', '', 'A', '', 'B'];
 const MARK: Record<number, string> = { '-1': '_', 0: '=', 1: '^' };
 
-/** One key as ABC. seen: the sharps, flats and naturals that already stand in this bar. */
-function pitch(key: number, musicKey: string, seen: Map<string, number>): string {
-  const step = key % 12;
-  let sign = 0;
-  if (!LETTERS[step]) {
-    // B flat is flat everywhere. The other black keys are flat only in keys with flats.
-    const flat = hasFlats(musicKey) ? !RAISED[musicKey]?.includes(step) : step === 10;
-    sign = flat ? -1 : 1;
-  }
-  const white = key - sign;
-  const letter = LETTERS[white % 12];
-  const octave = Math.floor(white / 12) - 1;
+/** One key as ABC. seen: the sharps, flats and naturals that already stand in this bar. A note that is held on needs none. */
+function pitch(key: number, musicKey: string, seen: Map<string, number>, held = false): string {
+  const { letter, sign } = spell(key, musicKey);
+  // C flat belongs to the octave above it, and B sharp to the one below.
+  const octave = Math.floor((key - sign) / 12) - 1;
   const place = letter + octave;
   let mark = '';
-  if ((seen.get(place) ?? SIGNS[musicKey]?.[letter] ?? 0) !== sign) {
+  if (!held && (seen.get(place) ?? signOf(musicKey, letter)) !== sign) {
     mark = MARK[sign];
     seen.set(place, sign);
   }
@@ -79,26 +61,53 @@ function wordOf({ word }: Step): string {
   return goesOn ? `${text}-` : `${text} `;
 }
 
-/** What one hand has in a bar. Short notes are joined when they share a beat, or half a bar in 6/8. */
-function hand(steps: Step[], { song }: Arrangement, numbers: (step: Step) => boolean, chords: Bar['chords']): string {
+/** Parts of a triplet: three of them take the time of two. */
+const isThird = (beats: number) => Math.abs(beats * 8 - Math.round(beats * 8)) > 1e-6;
+
+/** How many steps from the first one on belong to a triplet: until they fill whole beats, or half ones. */
+function tripletFrom(steps: Step[], first: number): number {
+  let sum = 0;
+  for (let i = first; i < steps.length; i++) {
+    sum += steps[i].beats;
+    if (!isThird(sum)) return i - first + 1;
+  }
+  return steps.length - first;
+}
+
+/**
+ * What one hand has in a bar. Short notes are joined when they share a beat, or half a bar in 6/8. after: the first note
+ * of the next bar, to which a note can be tied.
+ */
+function hand(steps: Step[], { song }: Arrangement, numbers: (step: Step) => boolean, chords: Bar['chords'], after?: Step): string {
   const beat = song.unit === 8 ? 3 : 1;
   const short = song.unit === 8 ? 2 : 1;
   const seen = new Map<string, number>();
   let text = '';
+  /** So many steps of a triplet are still to come. */
+  let inTriplet = 0;
   steps.forEach((step, i) => {
     const before = steps[i - 1];
-    const joined = before && before.keys.length && step.keys.length && before.beats < short && step.beats < short && Math.floor(before.at / beat) === Math.floor(step.at / beat);
+    const joined = before && before.keys.length && step.keys.length && before.beats < short && step.beats < short && Math.floor(before.at / beat + 1e-6) === Math.floor(step.at / beat + 1e-6);
     if (i && !joined) text += ' ';
+    if (!inTriplet && isThird(step.beats)) {
+      inTriplet = tripletFrom(steps, i);
+      text += `(3:2:${inTriplet}`;
+    }
+    const long = length(inTriplet ? step.beats * 1.5 : step.beats, song.unit);
+    if (inTriplet) inTriplet--;
     const chord = chords.find(({ at }) => at === step.at);
     if (chord) text += `"${chord.name}"`;
     if (!step.keys.length) {
-      text += `z${length(step.beats, song.unit)}`;
+      text += `z${long}`;
       return;
     }
     // The numbers stand on each other like the notes: the finger of the highest key on top.
     if (numbers(step)) for (const finger of step.fingers) if (finger) text += `!${finger}!`;
-    const keys = step.keys.map((key) => pitch(key, song.key, seen)).join('');
-    text += (step.keys.length > 1 ? `[${keys}]` : keys) + length(step.beats, song.unit);
+    const next = steps[i + 1] ?? after;
+    const tie = (key: number) => (next?.held?.includes(key) && next.keys.includes(key) ? '-' : '');
+    const several = step.keys.length > 1;
+    const keys = step.keys.map((key) => pitch(key, song.key, seen, step.held?.includes(key)) + (several ? tie(key) : '')).join('');
+    text += several ? `[${keys}]${long}` : `${keys}${long}${tie(step.keys[0])}`;
   });
   return text;
 }
@@ -111,10 +120,12 @@ export function write(arrangement: Arrangement, options: WriteOptions = {}): Wri
   const lead = pickup && first === 0 ? arrangement.pickup : null;
   // Where the player begins: a number that was printed earlier in the song is printed here again.
   const entry = lead ? null : bars[first].right.find((step) => step.keys.length > 0 && step.at >= begins);
+  const asPrinted = song.left !== undefined && arrangement.level === 5;
   /** The left hand's numbers are printed when a shape stands on the page for the first time, or gets other fingers. */
   const shown = new Map<string, string>();
   const rightNumbers = (step: Step) => fingers && (step.printed || step === entry);
   const leftNumbers = (step: Step) => {
+    if (asPrinted) return fingers && step.printed;
     const shape = step.keys.join();
     const numbers = step.fingers.join();
     if (!fingers || shown.get(shape) === numbers || step.fingers.includes(null)) return false;
@@ -132,8 +143,11 @@ export function write(arrangement: Arrangement, options: WriteOptions = {}): Wri
       numbers.unshift(-1);
     }
     const ends = here.map((_, i) => (numbers[i] === last ? ' |]' : ' | '));
-    const right = here.map((bar, i) => hand(bar.right, arrangement, rightNumbers, chordNames ? bar.chords : []) + ends[i]).join('');
-    const left = two ? here.map((bar, i) => hand(bar.left, arrangement, leftNumbers, []) + ends[i]).join('') : '';
+    // A tie goes on into the next bar, but not over the end of a line, which is a picture of its own.
+    const right = here.map((bar, i) => hand(bar.right, arrangement, rightNumbers, chordNames ? bar.chords : [], here[i + 1]?.right[0]) + ends[i]).join('');
+    // A chord that begins while the right hand holds a note has its name over the left hand.
+    const others = (bar: Bar) => (chordNames ? bar.chords.filter(({ at }) => !bar.right.some((step) => step.at === at)) : []);
+    const left = two ? here.map((bar, i) => hand(bar.left, arrangement, leftNumbers, others(bar), here[i + 1]?.left[0]) + ends[i]).join('') : '';
     const notes = here.flatMap((bar) => bar.right.filter((step) => step.keys.length > 0));
     const sung = words && notes.some((step) => step.word);
     lines.push({
