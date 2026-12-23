@@ -98,6 +98,7 @@ const RUNS = {
     await s.see('Your right hand first');
     await s.look('hand');
     // A double tap must not skip the next step.
+    await s.page.waitForTimeout(200); // the first tap must not come too soon after the step was drawn
     await s.page.evaluate(() => new Promise((done) => {
       const at = document.querySelector('.foot .go').getBoundingClientRect();
       const tap = () => document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2).click();
