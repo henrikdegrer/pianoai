@@ -8,8 +8,8 @@ const tempos = {};
 let who = { r: 'ipad', l: 'ipad' };
 let words = true;
 
-/** A song opens at a tempo for learning. The tempo it is sung at is one tap away. */
-const learning = (song) => (song.chart || song.unit === 8 ? song.tempo : Math.min(song.tempo, 80));
+/** A song opens at the tempo of the lesson. The tempo it is sung at is one tap away. */
+const learning = (song) => (song.chart || song.unit === 8 ? song.tempo : Math.min(song.tempo, 72));
 /** How many beats to count first. A pickup eats the end of the count, as a conductor does it. */
 const countBeats = (song, lead) => { const bar = song.beats === 2 ? 4 : song.beats; const n = bar - lead; return n >= 3 ? n : bar + n; };
 
@@ -129,7 +129,7 @@ export function playerScreen(main) {
       const lead = at === 0 ? song.leadBeats : 0;
       const notes = M.events(song, level, at, b);
       const light = chart ? null : follow(drawnFrom(at), notes);
-      const me = who.r === 'me' && (who.l === 'me' || (level === 1 && !chart)); // nothing else would sound
+      const me = notes.every((n) => who[n.hand] === 'me'); // nothing else would sound, so there are clicks
       here = at;
       moved = false;
       const round = chosen();

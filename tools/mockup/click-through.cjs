@@ -101,11 +101,16 @@ const RUNS = {
     await s.page.evaluate(() => new Promise((done) => {
       const at = document.querySelector('.foot .go').getBoundingClientRect();
       const tap = () => document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2).click();
+      // The second tap comes the moment the new button is there, however busy the machine is.
+      new MutationObserver((_, watch) => {
+        if (document.querySelector('#ask')?.textContent !== 'One good sound') return;
+        watch.disconnect();
+        tap();
+        done();
+      }).observe(document.querySelector('#main'), { childList: true, subtree: true });
       tap();
-      const from = performance.now();
-      const again = () => { if (performance.now() - from < 180) requestAnimationFrame(again); else { tap(); done(); } };
-      again();
     }));
+    await s.page.waitForTimeout(100);
     await s.see('One good sound');
     await s.look('one-note');
     await s.tap('Hear it');

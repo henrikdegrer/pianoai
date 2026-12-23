@@ -131,7 +131,7 @@ export class Piano {
     }
     const groups = new Map();
     for (const n of notes) {
-      if (!mute[n.hand]) this.note(n.midi, start + n.at * beat, Math.max(0.12, (gap ? n.beats - gap : n.beats * 0.96) * beat), (n.hand === 'l' ? 0.42 : 0.85) * (loud[n.hand] ?? 1), ring, gap ? 0.12 : 0.22);
+      if (!mute[n.hand]) this.note(n.midi, start + n.at * beat, Math.max(0.12, (gap ? Math.max(n.beats - gap, n.beats * 0.6) : n.beats * 0.96) * beat), (n.hand === 'l' ? 0.42 : 0.85) * (loud[n.hand] ?? 1), ring, gap ? 0.12 : 0.22);
       if (!groups.has(n.at)) groups.set(n.at, []);
       groups.get(n.at).push(n);
     }
