@@ -9,7 +9,7 @@ A web app that helps one adult beginner learn the acoustic piano. It is made for
 
 **Try**
 
-- `docs/mockup/`: the clickable mockup. The whole first session works, and 61 songs. [Who made the sound, the notes and the typeface](docs/mockup/licences/README.md)
+- `docs/mockup/`: the clickable mockup. The whole first session works, and 67 songs. [Who made the sound, the notes and the typeface](docs/mockup/licences/README.md)
 - `docs/listen/`: can the iPad hear the piano?
 - `docs/video/`: can Claude see the technique in a short video? This one needs a private Claude page.
 
@@ -23,4 +23,4 @@ A web app that helps one adult beginner learn the acoustic piano. It is made for
 | `node tools/listening/browser.cjs` | The listening test page, with recordings in place of a microphone |
 | `node tools/video/check.cjs` | The video test page, on a clip made for it |
 
-`tools/songs/from-guitar.mjs` brings songs over from the guitar app GuitAIr. `tools/publish/` packs the three pages for private Claude pages.
+`tools/songs/new-songs.txt` holds the new songs in the guitar app's format, with their sources, ready for both apps. `tools/songs/from-guitar.mjs` turns them and the songs of the guitar app GuitAIr into piano songs. `tools/publish/` packs the three pages for private Claude pages.

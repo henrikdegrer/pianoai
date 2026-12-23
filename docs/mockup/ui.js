@@ -40,8 +40,10 @@ document.addEventListener('click', (event) => {
 // A page-turning pedal acts as a keyboard, so it can press the main button while both hands play.
 document.addEventListener('keydown', (event) => {
   if (!['PageDown', 'ArrowRight'].includes(event.key) || event.target.closest('input')) return;
-  const go = $('.foot .go, .deck .go');
-  if (go) { event.preventDefault(); go.click(); }
+  const go = $('dialog[open] .go') ?? $('.foot .go, .deck .go');
+  if (!go) return;
+  event.preventDefault();
+  if (!event.repeat) go.click(); // a pedal that is held down counts once
 });
 
 /** The buttons under a lesson: quiet ones on the left, the main one always in the middle, a way on at the right. */
@@ -59,7 +61,7 @@ export const countUp = (now, beats) => `<span class="count" role="img" aria-labe
 export function stayAwake() {
   if (document.visibilityState === 'visible' && /^#(session|play)$/.test(location.hash)) navigator.wakeLock?.request('screen').catch(() => {});
 }
-document.addEventListener('visibilitychange', stayAwake);
+document.addEventListener('visibilitychange', () => { stayAwake(); if (document.visibilityState === 'hidden') piano.quiet?.pause(); });
 
 let turn = 0;
 /** Marks the start of something that should stop when the player goes elsewhere. */

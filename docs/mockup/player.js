@@ -9,7 +9,7 @@ let who = { r: 'ipad', l: 'ipad' };
 let words = true;
 
 /** A song opens at the tempo of the lesson. The tempo it is sung at is one tap away. */
-const learning = (song) => (song.chart || song.unit === 8 ? song.tempo : Math.min(song.tempo, 72));
+const learning = (song) => song.learn ?? (song.chart || song.unit === 8 ? song.tempo : Math.min(song.tempo, 72));
 /** How many beats to count first. A pickup eats the end of the count, as a conductor does it. */
 const countBeats = (song, lead) => { const bar = song.beats === 2 ? 4 : song.beats; const n = bar - lead; return n >= 3 ? n : bar + n; };
 
@@ -36,7 +36,7 @@ export function playerScreen(main) {
       <div class="title"><h1>${esc(song.title)}</h1><p class="soft">${chart ? `Chords, in ${song.key}` : esc(song.by)}</p></div>
       <p id="count" class="topcount" hidden></p>
       <div class="end"><span class="soft">${chart ? 'Hands' : 'Left hand'}</span><div class="group levels5${chart ? '' : ' lefthand'}" role="group" aria-label="${chart ? 'What your hands do' : 'What your left hand does'}">${levels.map((l) => `<button data-do="plevel ${l.n}" aria-label="Level ${l.n}, ${l.name}">${l.n}</button>`).join('')}</div><b id="levelname"></b>
-      ${chart ? '' : `<button class="pill" data-do="words" aria-pressed="${words}">Words</button>`}</div></header>
+      ${chart || song.wordless ? '' : `<button class="pill" data-do="words" aria-pressed="${words}">Words</button>`}</div></header>
     <div class="player"><div class="sheet-frame"><section class="music" id="music"></section></div><section id="under"></section>
       <section class="deck">
         <button class="go big" id="playbutton" data-do="play">Play</button>
@@ -44,6 +44,7 @@ export function playerScreen(main) {
         <button data-do="sung" id="sung">Singing tempo</button>
         <div class="who" role="group" aria-label="Who plays which hand">${[['l', 'Left hand'], ['r', 'Right hand']].map(([h, name]) => `<button class="${h}" data-do="who ${h}">${name}<span></span></button>`).join('')}</div>
         <button data-do="fix" id="fixbutton">Fix a bar</button>
+        <button data-do="whole" id="whole" hidden>Whole song</button>
       </section></div>`;
 
   const chosen = () => from !== null;
@@ -57,7 +58,7 @@ export function playerScreen(main) {
     $('#levelname').textContent = levels[level - 1].name;
     if (chart) {
       const rows = Math.ceil(song.harmony.length / 4);
-      music.innerHTML = `<div class="chart">${song.harmony.map((bar, i) => `<button class="chordbar" data-do="bar ${i}" style="min-height:${Math.max(58, Math.min(250, Math.round((innerHeight - 470) / rows) - 12))}px;font-size:min(${rows > 4 ? 26 : rows > 2 ? 40 : 68}px, 5.5vw)">${bar.map((c) => `<span>${esc(c)}</span>`).join('')}</button>`).join('')}</div>`;
+      music.innerHTML = `<div class="chart">${song.harmony.map((bar, i) => `<button class="chordbar" data-do="bar ${i}" style="min-height:${Math.max(48, Math.min(250, Math.round((innerHeight - 478) / rows) - 12))}px;font-size:min(${rows > 4 ? 26 : rows > 2 ? 40 : 68}px, 5.5vw)">${bar.map((c) => `<span>${esc(c)}</span>`).join('')}</button>`).join('')}</div>`;
       under.innerHTML = `<div style="max-width:1180px;margin:0 auto">${D.keyboard({ from: 36, to: 74, height: 170, tap: true, names: [60], label: 'The keys of the chord that sounds' })}</div>`;
       showChord(M.events(song, Math.min(3, level), 0, 0));
     } else {
@@ -65,7 +66,7 @@ export function playerScreen(main) {
       music.innerHTML = '<div id="paper"></div>';
       const paper = $('#paper');
       const letters = level > 2; // the chord names belong to the chords of the left hand
-      drawn = drawNotes(paper, (perLine) => M.toAbc(song, level, { words, perLine, chords: letters }), { height: music.clientHeight - 12, lines: 2, max: 1.95, min: innerWidth > 1000 ? 1.5 : 1.15, label: `${song.title}, written notes` });
+      drawn = drawNotes(paper, (perLine) => M.toAbc(song, level, { words, perLine, chords: letters }), { height: music.clientHeight - 12, lines: 2, max: 1.95, min: innerWidth > 1000 ? 1.3 : 1.15, label: `${song.title}, written notes` });
       const shift = song.lead.length ? -1 : 0; // the first box is the pickup
       paper.insertAdjacentHTML('beforeend', drawn.bars().map((at, i) => (i + shift < 0 ? '' : `<button class="barhit" data-do="bar ${i + shift}" aria-label="Bar ${i + shift + 1}" style="${at}"></button>`)).join(''));
       music.scrollTop = 0;
@@ -100,6 +101,8 @@ export function playerScreen(main) {
     $('#tempo').innerHTML = `${tempo}<br>${song.unit === 8 ? 'eighths' : 'beats'} a minute`;
     $('#sung').hidden = tempo === song.tempo;
     $$('.who button').forEach((el) => { const h = el.classList[0]; el.setAttribute('aria-pressed', who[h] === 'me'); $('span', el).textContent = who[h] === 'me' ? 'I play' : 'iPad plays'; });
+    $('.who .l').hidden = !chart && level === 1; // the left hand rests
+    $('#whole').hidden = !chosen();
     $('#playbutton').textContent = playing ? 'Stop' : chosen() ? `Play ${a === b ? `bar ${a + 1}` : `bars ${a + 1}–${b + 1}`}` : 'Play';
     const fix = $('#fixbutton');
     fix.hidden = chart;
@@ -108,11 +111,15 @@ export function playerScreen(main) {
   }
 
   async function start() {
-    if (!(await soundReady()) || left()) return;
+    // The button answers at once, also while the sound still loads. A second tap then takes it back.
     const mine = ++run;
+    const gone = () => left() || mine !== run || !$('#playbutton');
     playing = true;
     picking = false;
     marks();
+    const ok = await soundReady();
+    if (gone()) return;
+    if (!ok || !playing) { playing = false; marks(); return; }
     if (!chart) {
       // The keyboard goes out of sight and leaves its room, so that the notes do not move when the music starts.
       $('#under').style.visibility = 'hidden';
@@ -124,7 +131,7 @@ export function playerScreen(main) {
     let count = true;
     let after = false; // another round of the chosen bars, in time with the last one
     let finished = false;
-    while (playing && mine === run && !left()) {
+    while (playing && !gone()) {
       const [a, b] = range();
       const lead = at === 0 ? song.leadBeats : 0;
       const notes = M.events(song, level, at, b);
@@ -138,6 +145,7 @@ export function playerScreen(main) {
         onBeat: (beat, n) => { if (beat < 0) say(countUp(n, song.beats)); else if (beat < 1) say(''); },
         onNotes: (list) => {
           here = Math.max(0, list[0].bar);
+          count = false; // a change during the count starts the count again
           if (!chart) {
             // The notes you play yourself are not shown to you, only the bar they are in.
             light.now(list, (n) => who[n.hand] !== 'me');
@@ -151,10 +159,9 @@ export function playerScreen(main) {
           if (inBar % step < 1e-9) showChord(M.events(song, Math.min(3, level), here, here).filter((n) => Math.abs(n.at - inBar) < 1e-9).map((n) => ({ ...n, first: true })));
         },
       });
-      count = false;
       after = done && round;
       if (!after) light?.clear();
-      if (left() || mine !== run) return;
+      if (gone()) return;
       if (!done) { if (moved) { at = here; continue; } break; }
       if (after) { at = a; continue; } // the chosen bars go round and round
       finished = true;
@@ -166,7 +173,7 @@ export function playerScreen(main) {
     $$('.barhit').forEach((b) => b.classList.remove('here'));
     if (!chart) { $('#under').style.visibility = ''; $('#music').dispatchEvent(new Event('scroll')); }
     marks();
-    if (finished && !chart && (who.r === 'me' || who.l === 'me')) ask();
+    if (finished && !chart && M.events(song, level).some((n) => who[n.hand] === 'me')) ask();
   }
 
   /** The drawn notes from bar a on, so that the lights start at the right place. */
@@ -184,7 +191,7 @@ export function playerScreen(main) {
     box.showModal();
   }
 
-  actions.play = () => { if (playing) halt(); else start(); };
+  actions.play = () => { if (playing) { halt(); marks(); } else start(); };
   const live = () => { marks(); if (playing) { moved = true; piano.stop(); } }; // goes on from the bar that sounds
   const setTempo = (t) => { tempo = Math.max(40, Math.min(200, t)); tempos[song.id] = tempo; live(); };
   actions.tempo = (d) => setTempo(tempo + Number(d));
@@ -201,6 +208,7 @@ export function playerScreen(main) {
     marks();
     if (chart) showChord(M.events(song, Math.min(3, level), n, n)); else hands();
   };
+  actions.whole = () => { from = to = null; halt(); marks(); if (chart) showChord(M.events(song, Math.min(3, level), 0, 0)); else hands(); };
   actions.fix = () => { if (chosen()) { fix(range()[0]); return; } halt(); picking = !picking; marks(); };
   actions.fixask = () => { $('#about').close(); picking = true; marks(); };
   async function fix(bar) {

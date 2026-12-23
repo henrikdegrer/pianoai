@@ -131,7 +131,9 @@ const RUNS = {
         key.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
       }
     });
-    // On a busy machine these taps come late, and then the answer is another one.
+    // The player judges first. On a busy machine these taps come late, and then the answer is another one.
+    await s.see('How was it?');
+    await s.tap(YES);
     await s.page.waitForFunction(() => /on the beat|right rhythm|clicks yet/.test(document.querySelector('#ask').textContent));
     await s.look('echo-done');
     await s.tap('Next');
@@ -326,6 +328,28 @@ const RUNS = {
     await s.page.waitForFunction(() => window.low.length >= 4, null, { timeout: 25000 });
     const rounds = await s.page.evaluate(() => window.low.slice(0, 4).map((w, i, all) => (i ? w - all[i - 1] : 0)).slice(1));
     if (Math.max(...rounds) - Math.min(...rounds) > 0.01) problems.push(`repairs: the rounds are not in time: ${rounds.map((r) => r.toFixed(3))}`);
+    await s.tap('Stop');
+    await s.tap('Whole song');
+    await s.see('Your hands start here');
+    // A tempo changed during the count starts the count again, and the pedal answers the window at the end.
+    await s.tap('Play');
+    await s.page.waitForSelector('#count:not([hidden])');
+    await s.page.evaluate(() => { window.low = []; document.querySelector('[data-do="tempo 4"]').click(); });
+    await s.page.waitForTimeout(150);
+    if (!(await s.page.isVisible('#count'))) problems.push('repairs: a new tempo during the count skips the count');
+    await s.tap('Stop');
+    await s.page.evaluate(() => { const box = document.querySelector('#about'); box.innerHTML = '<button class="go" data-do="close">Decide tomorrow</button>'; box.showModal(); });
+    await s.page.keyboard.press('PageDown');
+    if (await s.page.isVisible('#about')) problems.push('repairs: the pedal does not answer the window');
+    if ((await s.page.textContent('#playbutton')) !== 'Play') problems.push('repairs: the pedal starts music behind the window');
+    // On level 1 the left hand rests, so there is nothing to choose for it.
+    await s.page.click('[data-do="plevel 1"]');
+    if (await s.page.isVisible('.who .l')) problems.push('repairs: level 1 offers the left hand');
+    // A finished Copy starts from its first bit again.
+    await s.page.evaluate(async () => { const { state, save } = await import(new URL('ui.js', location.href.split('#')[0]).href); Object.assign(state, { done: [0, 1], bit: 3, part: 2 }); save(); });
+    await s.go('today');
+    await s.page.click('[data-do="start 1"]');
+    await s.see('1 of 4');
     return s;
   },
 
@@ -498,14 +522,18 @@ const RUNS = {
     await s.page.waitForSelector('#list');
     await s.tap('Swedish');
     await s.look('swedish');
-    for (const [text, title] of [['stilla natt', 'Silent Night'], ['BJALLER', 'Jingle Bells'], ['beethoven', 'Ode to Joy']]) {
+    for (const [text, title] of [['stilla natt', 'Silent Night'], ['BJALLER', 'Jingle Bells'], ['ode till', 'Ode to Joy'], ['cottrau', 'Sankta Lucia']]) {
       await s.page.fill('#find', text);
       if ((await s.page.locator('#list button').count()) !== 1 || !(await s.page.textContent('#list button')).includes(title)) problems.push(`examples: “${text}” does not find ${title}`);
     }
     await s.look('search');
+    await s.page.fill('#find', 'juleljus');
+    await s.tap('Nu tändas tusen juleljus');
+    await s.see('On the list, but not in the mockup yet');
     await s.page.fill('#find', 'jul igen');
     await s.tap('Nu är det jul igen');
-    await s.see('On the list, but not in the mockup yet');
+    await s.page.waitForSelector('#preview svg');
+    await s.look('jul-igen');
     await s.go('setup');
     await s.page.locator('[data-do="logo hands"]').click();
     await s.look('logo');

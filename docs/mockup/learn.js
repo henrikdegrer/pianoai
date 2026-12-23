@@ -77,7 +77,7 @@ export async function videoScreen(main) {
   page(`<div class="row between"><div><h1>You first</h1><p class="soft" style="font-size:23px;margin-top:8px">Look at the clip. Is your wrist level when you play?</p></div>${example}</div>
     <div class="film">${STILLS.map(([kind, time, note]) => `<figure>${D.sideHand(kind)}<figcaption>${time}, on ${note}</figcaption></figure>`).join('')}</div>
     <div class="row">${button('yes', 'Yes, all the time', 'big')}${button('partly', 'Mostly, not always', 'big')}${button('no', 'No, it sinks', 'big')}${button('unsure', 'I cannot tell', 'big')}</div>
-    <p class="soft" style="max-width:44em">Only these six stills would be sent to Claude, together with the times and notes the iPad heard. The video stays on the iPad. One check costs roughly 10 cents with your own key.</p>`);
+    <p class="soft" style="max-width:44em">Only stills would be sent to Claude, about 16 in all, together with the times and notes the iPad heard. Here you see six of them. The video stays on the iPad. One check costs roughly 10 cents with your own key.</p>`);
   const own = await choice();
   if (left()) return;
   page('<div style="margin:auto;text-align:center"><p class="ask">Claude is looking at six stills…</p><p class="sub">In the real app this takes a little while.</p></div>');

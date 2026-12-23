@@ -10,6 +10,31 @@ export function soundKind(type) {
   try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* only Safari has this */ }
 }
 
+// A page inside another page, such as a private Claude page.
+const inside = window !== window.top;
+
+/** One second of silence, over and over. */
+function silence() {
+  const wav = new Uint8Array(8044).fill(128);
+  const head = new DataView(wav.buffer);
+  const text = (at, s) => [...s].forEach((c, i) => { wav[at + i] = c.charCodeAt(0); });
+  text(0, 'RIFF');
+  head.setUint32(4, 8036, true);
+  text(8, 'WAVEfmt ');
+  head.setUint32(16, 16, true);
+  head.setUint16(20, 1, true); // plain sound
+  head.setUint16(22, 1, true); // one channel
+  head.setUint32(24, 8000, true);
+  head.setUint32(28, 8000, true);
+  head.setUint16(32, 1, true);
+  head.setUint16(34, 8, true);
+  text(36, 'data');
+  head.setUint32(40, 8000, true);
+  const audio = new Audio(URL.createObjectURL(new Blob([wav], { type: 'audio/wav' })));
+  audio.loop = true;
+  return audio;
+}
+
 export class Piano {
   constructor(folder) {
     this.folder = folder;
@@ -18,6 +43,7 @@ export class Piano {
     this.loading = null;
     this.live = new Set();
     this.run = 0;
+    this.quiet = null; // the silent sound of wake()
     this.asked = 0; // counts every play and stop, so that a stop also counts while the sound loads
     this.end = 0; // when the music that plays now is over
     this.volume = 1;
@@ -35,6 +61,9 @@ export class Piano {
       const soft = this.ctx.createDynamicsCompressor();
       this.out.connect(soft).connect(this.ctx.destination);
     }
+    // Inside another page the iPad ignores soundKind(), and Silent Mode would mute the piano. While an
+    // ordinary sound plays, even a silent one, it treats everything as music.
+    if (inside && (this.quiet ??= silence()).paused) this.quiet.play().catch(() => {});
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
     return this.ctx;
   }

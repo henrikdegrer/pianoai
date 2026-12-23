@@ -117,19 +117,19 @@ const SONGS = [
     id: 'silent', title: 'Silent Night', by: 'Franz Gruber, 1818', shelf: 'christmas', stage: 3, beats: 3, tempo: 84,
     reach: 'Eleven keys, C to F: the widest of the carols', chords: 'C | C | C | C | G7 | G7 | C | C | F | F | C | C | F | F | C | C | G7 | G7 | C | C | C | G7 | C | C',
     bars: [
-      'G4,1.5,3,Si- A4,.5,,lent G4,1,,night,', 'E4,3,1,_', 'G4,1.5,3,ho- A4,.5,,ly G4,1,,night,', 'E4,3,1,_', 'D5,2,5,all D5,1,,is', 'B4,3,3,calm,', 'C5,2,4,all C5,1,,is', 'G4,3,1,bright.',
-      'A4,2,3,Round A4,1,,yon', 'C5,1.5,5,vir- B4,.5,,gin A4,1,,mo-', 'G4,1.5,2,ther A4,.5,,and G4,1,,child,', 'E4,3,1,_', 'A4,2,3,ho- A4,1,,ly', 'C5,1.5,5,in- B4,.5,,fant A4,1,,so', 'G4,1.5,2,ten- A4,.5,,der G4,1,,and', 'E4,3,1,mild,',
-      'D5,2,3,sleep D5,1,,in', 'F5,1.5,5,heav- D5,.5,,en- B4,1,1,ly', 'C5,3,2,peace,', 'E5,3,4,_', 'C5,1.5,5,sleep G4,.5,3,in E4,1,1,heav-', 'G4,1.5,5,en- F4,.5,,ly D4,1,2,_', 'C4,3,1,peace.', 'r,3',
+      'G4,1.5,3,Si- A4,.5,,_ G4,1,,lent', 'E4,3,1,night,', 'G4,1.5,3,ho- A4,.5,,_ G4,1,,ly', 'E4,3,1,night,', 'D5,2,5,all D5,1,,is', 'B4,3,3,calm,', 'C5,2,4,all C5,1,,is', 'G4,3,1,bright.',
+      'A4,2,3,Round A4,1,,yon', 'C5,1.5,5,vir- B4,.5,,_ A4,1,,gin', 'G4,1.5,2,moth- A4,.5,,er G4,1,,and', 'E4,3,1,child,', 'A4,2,3,ho- A4,1,,ly', 'C5,1.5,5,in- B4,.5,,fant A4,1,,so', 'G4,1.5,2,ten- A4,.5,,der G4,1,,and', 'E4,3,1,mild,',
+      'D5,2,3,sleep D5,1,,in', 'F5,1.5,5,heav- D5,.5,,en- B4,1,1,ly', 'C5,3,2,peace,', 'E5,3,4,_', 'C5,1.5,5,sleep G4,.5,3,_ E4,1,1,in', 'G4,1.5,5,heav- F4,.5,,en- D4,1,2,ly', 'C4,3,1,peace.', 'r,3',
     ],
   },
   {
     id: 'joy', title: 'Joy to the World', by: 'Lowell Mason, 1839', shelf: 'christmas', stage: 4, beats: 2, tempo: 72,
-    reach: 'Eight keys, C to C: a whole scale down', chords: 'C | C | C G7 | C | F | G7 | C | C | C | C | C | C | C | C | G7 | G7 | C | C | C G7 | C',
+    reach: 'Eight keys, C to C: a whole scale down', chords: 'C | C | C G7 | C | F | G7 | C | C | C | C | C | C | C | G7 | G7 | C | C | C G7 | C',
     bars: [
-      'C5,1,5,Joy B4,.75,,to A4,.25,,the', 'G4,1.5,2,world, F4,.5,1,the', 'E4,1,3,Lord D4,1,,is', 'C4,1.5,1,come; G4,.5,2,let', 'A4,1.5,,earth A4,.5,,re-', 'B4,1.5,,ceive B4,.5,,her', 'C5,2,5,King.', 'r,1.5 C5,.5,5,Let',
+      'C5,1,5,Joy B4,.75,,to A4,.25,,the', 'G4,1.5,2,world, F4,.5,1,the', 'E4,1,3,Lord D4,1,,is', 'C4,1.5,1,come; G4,.5,2,let', 'A4,1.5,,earth A4,.5,,re-', 'B4,1.5,,ceive B4,.5,,her', 'C5,1.5,5,King. C5,.5,,Let',
       'C5,.5,,ev- B4,.5,,_ A4,.5,,ery G4,.5,2,_', 'G4,.75,3,heart F4,.25,,_ E4,.5,1,_ C5,.5,5,pre-', 'C5,.5,,pare B4,.5,,_ A4,.5,,Him G4,.5,2,_', 'G4,.75,5,room, F4,.25,,_ E4,.5,,_ E4,.5,,and',
       'E4,.5,,heaven E4,.5,,and E4,.5,,na- E4,.25,,ture F4,.25,,_', 'G4,1.5,5,sing, F4,.25,,and E4,.25,,_', 'D4,.5,2,heaven D4,.5,,and D4,.5,,na- D4,.25,,ture E4,.25,,_', 'F4,1.5,4,sing, E4,.25,,and D4,.25,,_',
-      'E4,.5,1,heav- C5,1,5,en A4,.5,3,and', 'G4,.75,5,heav- F4,.25,,_ E4,.5,,en F4,.5,,and', 'E4,1,3,na- D4,1,,ture', 'C4,2,1,sing.',
+      'C4,.5,,heav- C5,1,5,en, A4,.5,,and', 'G4,.75,,heav- F4,.25,,_ E4,.5,3,en, F4,.5,,and', 'E4,1,,na- D4,1,,ture', 'C4,2,,sing.',
     ],
   },
 ];
@@ -200,13 +200,11 @@ export const songById = (id) => songs.find((s) => s.id === id) ?? songs[0];
 
 /** Songs that belong here but whose notes still have to be checked against a score. */
 export const COMING = [
-  ['Nu tändas tusen juleljus', 'Emmy Köhler, 1898', 'swedish'], ['Nu är det jul igen', 'Traditional', 'swedish'], ['Hej tomtegubbar', 'Traditional', 'swedish'],
-  ['Staffan var en stalledräng', 'Traditional', 'swedish'], ['Räven raskar över isen', 'Traditional', 'swedish'], ['Sankta Lucia', 'Traditional Neapolitan', 'swedish'],
-  ['Vem kan segla förutan vind', 'Traditional', 'swedish'], ['When the Saints Go Marching In', 'Traditional', 'folk'],
+  ['Nu tändas tusen juleljus', 'Emmy Köhler, 1898', 'swedish'], ['Hej tomtegubbar', 'Traditional', 'swedish'], ['Staffan var en stalledräng', 'Traditional', 'swedish'],
 ].map(([title, by, shelf]) => ({ id: `coming-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`, title, by, shelf, coming: true }));
 
 // In 3/4 the second chord of a bar comes on the third beat, and in these bars on the second.
-const ON_TWO = { sf: [7], ot: [4, 5, 12], ww: [7] };
+const ON_TWO = { sf: [7], ot: [4, 5, 12], ww: [7], rr: [2, 4, 8, 16], nj: [8] };
 /** The beat on which each chord of a bar starts, always on a beat and never between two. */
 export function chordStarts(song, bar) {
   const names = song.harmony[bar];
@@ -219,7 +217,7 @@ export function leftHand(song, level, bar) {
   const own = song.tune[bar].filter((n) => n.left);
   if (own.length) return own.map((n) => ({ at: n.at, beats: n.beats, notes: [n.midi], fingers: [n.finger] }));
   // On level 1 the left hand rests, and nothing sounds under a silent bar at the end.
-  if (level < 2 || song.tune[bar].every((n) => n.rest)) return [];
+  if (level < 2 || song.quiet?.includes(bar + 1) || song.tune[bar].every((n) => n.rest)) return [];
   // A broken chord comes to rest: the last bar is a held chord.
   if (level === 5 && song.tune.slice(bar + 1).every((b) => b.every((n) => n.rest))) level = 4;
   const shapes = song.shapes[bar];
@@ -370,6 +368,7 @@ export function toAbc(song, level, { first = 0, last = song.tune.length - 1, per
   const head = `X:1\nM:${song.beats}/${song.unit}\nL:1/8\n${grand ? '%%score {R | L}\n' : ''}K:${song.key}\nV:R clef=treble\n${grand ? 'V:L clef=bass\n' : ''}`;
   const lines = [];
   const shown = new Set();
+  if (song.wordless) words = false;
   const withLead = pickup && first === 0 && song.lead.length > 0;
   for (let from = first; from <= last; from += perLine) {
     const to = Math.min(last, from + perLine - 1);
@@ -383,7 +382,7 @@ export function toAbc(song, level, { first = 0, last = song.tune.length - 1, per
     }
     for (let b = from; b <= to; b++) {
       const names = song.harmony[b];
-      const over = chords && !song.tune[b].every((n) => n.rest) ? new Map(names.map((c, i) => [chordStarts(song, b)[i], c])) : null;
+      const over = chords && !song.quiet?.includes(b + 1) && !song.tune[b].every((n) => n.rest) ? new Map(names.map((c, i) => [chordStarts(song, b)[i], c])) : null;
       right += abcTune(song.tune[b], { key: song.key, unit: song.unit, fingers, chord: over, begins: b === first && !withLead ? begins : null });
       left += abcLeft(song, level, b, fingers, shown);
       right += b === last ? ' |]' : ' | ';

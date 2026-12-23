@@ -44,7 +44,7 @@ button, .button {
   touch-action: manipulation; text-decoration: none; text-align: center; line-height: 1.2;
 }
 button:disabled { opacity: .38; }
-:focus-visible { outline: 3px solid var(--r); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 main:focus-visible { outline: 0; }
 .go { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .big { min-height: 76px; font-size: 26px; padding: 12px 36px; border-radius: 18px; }
@@ -125,7 +125,7 @@ main.fixed { flex: none; height: 100dvh; }
 .head p { margin-top: 8px; font-size: 23px; }
 .parts { display: grid; grid-template-columns: repeat(5, 1fr); position: relative; }
 .part {
-  height: clamp(250px, 36vh, 350px); border-radius: 0 0 16px 16px; background: var(--key); color: #17171a; border: 1.5px solid var(--keyline); margin: 0 -.75px;
+  height: clamp(250px, 35vh, 350px); border-radius: 0 0 16px 16px; background: var(--key); color: #17171a; border: 1.5px solid var(--keyline); margin: 0 -.75px;
   display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; text-align: left; gap: 2px; padding: 16px 18px; font-weight: 450;
 }
 .part strong { font-size: 26px; letter-spacing: -.015em; font-weight: 650; line-height: 1.15; display: flex; align-items: center; gap: 10px; }
@@ -229,7 +229,7 @@ main.fixed { flex: none; height: 100dvh; }
 .player { flex: 1; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
 .sheet-frame { position: relative; min-height: 0; display: grid; }
 .music { padding: 6px 36px; overflow-y: auto; display: flex; flex-direction: column; } .music > * { margin-block: auto; flex: none; }
-.hands { display: grid; grid-template-columns: 8em 1fr 8em; align-items: center; gap: 22px; max-width: 1280px; margin: 0 auto; } .hands > div { width: 100%; justify-self: center; } .more { justify-self: end; white-space: nowrap; }
+.hands { display: grid; grid-template-columns: 8em 1fr 8em; align-items: center; gap: 22px; max-width: 1280px; margin: 0 auto; } .hands > div { width: 100%; justify-self: center; } .more { justify-self: end; white-space: nowrap; } .hands .keys text { font-size: 52px; transform: translateY(5px); }
 #under { padding: 0 30px 10px; }
 .deck { padding: 12px 30px max(18px, env(safe-area-inset-bottom, 0px)); display: flex; gap: 14px; align-items: center; border-top: 1.5px solid var(--line); flex-wrap: wrap; justify-content: center; }
 .deck .go { min-width: 190px; }

@@ -1,6 +1,6 @@
 # PianoAI, a piano app for one adult beginner: plan
 
-*Draft 6. New since draft 5: landscape only, most tunes in C with three chords, finger numbers for all 25 tunes, a new order of steps, and a mockup rebuilt after six reviews (a teacher's view, music, a beginner, the iPad, design and code). The reasons and sources are in [TEACHING.md](TEACHING.md).*
+*Draft 6. New since draft 5: landscape only, six new songs (four of them Swedish), most tunes in C with three chords, finger numbers for all tunes, a new order of steps, and a mockup rebuilt after nine reviews. PianoAI will become part of the music app, beside the guitar. The reasons and sources are in [TEACHING.md](TEACHING.md).*
 
 **Player:** an adult near the start, who reads some notes.
 **Piano:** acoustic upright, in tune.
@@ -27,25 +27,26 @@ It is a rough guide, not a ceiling. If you want to go faster, the simplest way i
 |---|---|---|
 | 1. First tunes, January to mid-March, 7 steps | Sitting with a free arm, separate notes, echoing a rhythm, reading by step, a first try with both hands | Jingle Bells and Ode to Joy, the tunes |
 | 2. Two hands, mid-March to May, 7 steps | Connected notes, a soft left hand, moving the hand, C and G7 with two notes | Jingle Bells, Ode to Joy and Twinkle with both hands |
-| 3. First carols, June and July, 8 steps | Three beats in a bar, F with two notes, the thumb passing under, reading jumps | Away in a Manger, Happy Birthday, Nu tändas tusen juleljus, Silent Night |
+| 3. First carols, June and July, 8 steps | Three beats in a bar, F with two notes, the thumb passing under, reading jumps | Away in a Manger, Happy Birthday, Sankta Lucia, Silent Night |
 | 4. Fuller sound, August to October, 9 steps | The whole chords C, G7 and F, softly, the pedal with each chord, going on after a mistake | Ode to Joy with chords, O Christmas Tree, Joy to the World, one of your own |
 | 5. Christmas set, from November, 5 steps | A carol with chords, playing through, three songs by heart, recording the set | Your ten |
 
 Outside the path, if you like: broken chords, playing for someone, a lesson with a teacher.
 
-You decide when a step is passed, the day after, once you have listened back.
+You decide when a step is passed. For a song that is the day after, once you have listened back. The first step, sitting well, you can decide right away.
 
 ## 3. Songs
 
-**Five levels, and only the left hand changes:** 1 the tune alone, 2 one low note, 3 two notes, 4 the whole chord, 5 the chord broken up. So a song you know grows with you, and you never learn its tune twice.
+**Five levels, and in the tunes only the left hand changes:** 1 the tune alone, 2 one low note, 3 two notes, 4 the whole chord, 5 the chord broken up. So a song you know grows with you, and you never learn its tune twice. The chord songs have levels of their own: bass, chord, both, on the beat, broken chord.
 
-- **Shared with GuitAIr:** all 61 songs from the guitar app are in the piano mockup. 25 are tunes with words, free to publish. 36 are still under copyright, so they are chords only. Songs made for the piano should go back the other way.
-- **Easier keys:** 20 of the 25 tunes are now in C, and 14 of them need no other chords than C, G7 and F. That includes every song on the path that is in so far.
-- **Finger numbers:** six songs are fingered by hand. The other 19 follow a set of rules that I tuned on those six. No teacher has looked at any of them yet, and one should, because a wrong finger is hard to unlearn.
-- **Swedish songs:** Nu tändas tusen juleljus, Nu är det jul igen, Hej tomtegubbar, Staffan var en stalledräng, Räven raskar över isen, Sankta Lucia and Vem kan segla förutan vind. They are on the list but not in yet: I will not write a tune from memory. With a photo of the sheet music I can check each one, and whether its words are free to publish.
+- **67 songs:** all 61 from the guitar app and six new ones. 31 are tunes, free to publish. 36 are still under copyright, so they are chords only.
+- **The six new ones** are Vem kan segla förutan vind, Räven raskar över isen, Nu är det jul igen, Sankta Lucia, When the Saints Go Marching In and the first part of Für Elise. They are also ready for the guitar, in `tools/songs/new-songs.txt`, with the source of each.
+- **Easier keys:** 24 of the 31 tunes are in C, and 18 of them need no other chords than C, G7 and F. That includes every song on the path.
+- **Finger numbers:** ten songs are fingered by hand. The other 21 follow a set of rules that I tuned on the first six. No teacher has looked at any of them yet, and one should, because a wrong finger is hard to unlearn.
+- **Still missing:** Nu tändas tusen juleljus, Hej tomtegubbar and Staffan var en stalledräng. I found no notes I could trust, and I will not write a tune from memory. A screenshot or a photo of the sheet music is enough. All three are free to publish. Vem kan segla exists in two versions; the app has the waltz that is usual in Sweden, as far as I could find out.
 - **Your own sheet music:** photographed or as a PDF. It stays on the iPad.
 
-**On the stand:** four bars to a line, large notes, a count-in, and pages that turn by themselves in time, always by whole lines. Under the notes a small keyboard shows where your hands start, for the song or for the bar you choose. The iPad can play either hand while you play the other. A song opens at 72 beats a minute, the tempo of the lesson, and the tempo it is sung at is one tap away.
+**On the stand:** four bars to a line, large notes, a count-in, and pages that turn by themselves in time, always by whole lines. Under the notes a small keyboard shows where your hands start, for the song or for the bar you choose. The iPad can play either hand while you play the other. A tune opens at 72 beats a minute, the tempo of the lesson, and the tempo it is sung at is one tap away.
 
 ## 4. A 15-minute session
 
@@ -112,7 +113,7 @@ Black and white, like the keys. **Colour always means a hand:** blue is right, o
 ## 10. Build order
 
 1. This plan, the mockup, the listening test and the video test (now, for you to try)
-2. First real version: the six songs fingered by hand, the player, the daily session, the path, the guides and song import
-3. The Swedish songs, the other tunes once their fingers are checked, the weekly video and the listening, if they pass their tests
+2. First real version, inside the music app: the ten songs fingered by hand, the player, the daily session, the path, the guides and song import
+3. The other tunes once their fingers are checked, the three missing Swedish songs, the weekly video and the listening, if they pass their tests
 
-**Tech:** a web app (React, TypeScript) that works offline, on GitHub Pages. It reuses the import, storage and offline code from GuitAIr, with storage names of its own, because both apps share one web address.
+**Where it lives:** in the music app, beside the guitar, as you decided on 23 December. The session that builds that app takes it over from here, with this plan, the song files and the mockup. It is a web app (React, TypeScript) that works offline, and its import, storage and offline code can serve both instruments. What the piano part saves needs names of its own, so that the two never overwrite each other.

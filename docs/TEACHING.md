@@ -40,7 +40,7 @@
 | What they do or found | What PianoAI does |
 |---|---|
 | Among 17 piano students, the *share* of tries that were right predicted who played well the next day. The time spent and the number of tries did not. [6] | Small bits, and an easier version after two misses. |
-| The best of them did not play everything slowly. They eased off just before the trouble spot, without stopping. [6] | "Slower" comes last. First the bar gets easier with one hand, then with half the notes, and as soon as that works it is back to the whole bar in tempo. |
+| The best of them did not play everything slowly. They eased off just before the trouble spot, without stopping. [6] | When you fix a bar, "Slower" comes last. First it gets easier with one hand, then with half the notes, and as soon as that works it is back to the whole bar in tempo. In Copy the first help is to hear it once more, slowly. |
 | Stopping at the first right try is too early. [7] | Three right in a row, and only the whole bar counts. The number three is a rule of thumb. |
 | Judging your own try before you got the answer made learning last longer, in a laboratory timing task. [8] | "How was it?" always comes before what the iPad heard. |
 | After a poor result, a kind message led to more work, not less. [9] | "This happens to everyone. So we make it easier." |
@@ -50,16 +50,16 @@
 | What they do or found | What PianoAI does |
 |---|---|
 | In a laboratory test, practising each hand alone gave no measurable head start on playing with both. [10] A review of 37 training studies points the same way for things that have to happen at the same time. [11] | The hands join in the second week, with one low note. They do not wait until each hand is perfect. |
-| Two piano teachers alternate one hand and both hands from the start of a piece. [12, 13] | One bar at a time: right hand, left hand, both. |
-| Useful steps in between: tap the other hand's rhythm, or play only its first beat. [13] | The same steps, in this order. |
+| Two piano teachers alternate one hand and both hands from the start of a piece. [12, 13] | One bar at a time: the right hand alone, then both. The left hand alone comes with the real app. |
+| Useful steps in between: tap the other hand's rhythm, or play only its first beat. [13] | Planned for the real app, in this order. |
 | A soft left hand can be trained by "ghosting": it moves on top of the keys without a sound, and only then gets a little weight. [14] | A guide of its own, before the first song with both hands. |
-| Two hands start slowly but stick: less progress on the first day, less lost overnight. [10] | The app says so before your first try. |
+| Two hands start slowly but stick: less progress on the first day, less lost overnight. [10] | The real app will say so before your first try. |
 
 ### Chords
 
 | What they do or found | What PianoAI does |
 |---|---|
-| Two teachers' order for the left hand: the note the chord is named after, then two notes, then the whole chord, first held and later broken up. [15] | These are the levels of every song. The right hand never changes. |
+| Two teachers' order for the left hand: the note the chord is named after, then two notes, then the whole chord, first held and later broken up. [15] | These are the levels of all 31 tunes. The right hand never changes. |
 | A widely used adult course teaches C in unit 4, G7 in unit 13, F in unit 14 and the chords of G major in unit 16, at the end of the book. [16] | The same order, C, G7, F, and no hurry. |
 | The usual three-note G7 can upset the rhythm if it comes too early, because the little finger has to move. So it starts with the two notes that already lie under the hand, F and G. [17] | G7 with F and G in stage 2, the whole chord in stage 4. |
 
@@ -79,7 +79,7 @@
 | Piano Safari starts from two fixed notes, trains steps and repeats first and then jumps, and lets the player say "up, down, same" aloud. [23] | The same, plus middle C as a third fixed point. |
 | If a note always comes with the same finger, you read the finger and not the note. [24] | The reading lines start with different fingers. |
 | Finger numbers help most where the hand moves. If every note has one, you stop seeing them. [25] | Numbers at the start and where the hand moves. No letters or colours on the notes. |
-| When guides to the keys and written notes were on the screen together, most of seven learners ignored the notes. [26] Whether people can later play from ordinary notes without such guides has hardly been tested. [27] | The keys light up for the first bit and when you ask, and never together with notes you are meant to read. |
+| When guides to the keys and written notes were on the screen together, most of seven learners ignored the notes. [26] Whether people can later play from ordinary notes without such guides has hardly been tested. [27] | The keys light up for the first bit, after a miss and when you ask, and never together with notes you are meant to read. |
 
 ### Touch
 
@@ -104,11 +104,13 @@
 | What they do or found | What PianoAI does |
 |---|---|
 | Learners who were asked for 45 minutes a day did about 21. [36] | The plan is built on 15 minutes. There are no sessions to catch up on. |
-| A tune that everyone knows gave an older beginner the confidence to try. The teacher singled out Happy Birthday. [37] | Known tunes from the first day, and Happy Birthday early in stage 3. |
+| A tune that everyone knows gave an older beginner the confidence to try. The teacher singled out Happy Birthday. [37] | Known tunes from the first day, and Happy Birthday in stage 3. |
 | One teacher says every adult he encouraged to play a recital stopped coming. [22] | "Play for someone, if you like." |
 | Pain, tingling, numbness or weakness that disturbs your playing counts as an injury. [38] | The app asks how your hands feel, and never suggests exercises against pain. |
 
 ## How you learn a song
+
+*This is the plan for the real app. The mockup shows steps 1, 2, 3, 5 and 6.*
 
 1. **Listen** to it, also between sessions.
 2. **Copy** a few notes at a time with the right hand.

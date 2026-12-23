@@ -12,7 +12,7 @@ const app = $('#app');
 const esc = D.esc;
 const now = () => MOMENTS[state.moment];
 /** Where the player is: the chosen moment, plus the first step once the first session is finished. */
-const progress = () => { const m = { ...now() }; if (m.live && state.ended) { m.sessions = 1; m.passed = state.key === false ? 0 : 1; } return m; };
+const progress = () => { const m = { ...now() }; if (m.live && state.ended) { m.sessions = 1; m.passed = state.key ? 1 : 0; } return m; };
 
 // ---- Light or evening ----
 
@@ -45,6 +45,7 @@ const SCREENS = {
 
 function render() {
   begin();
+  if ($('#about').open) $('#about').close();
   const name = location.hash.slice(1) || 'today';
   const guide = name.startsWith('guide-') ? name.slice(6) : null;
   const screen = guide ? { tab: 'learn', draw: (el) => guideScreen(el, guide) } : SCREENS[name] ?? SCREENS.today;
@@ -69,14 +70,14 @@ function today(main) {
   const finished = m.live && state.ended;
   const next = m.live ? PARTS.findIndex((_, i) => !state.done.includes(i)) : 0;
   const open = PARTS.filter((_, i) => !state.done.includes(i)).reduce((sum, p) => sum + p.minutes, 0);
-  const begun = m.live && !finished && state.done.length > 0;
+  const begun = m.live && state.done.length > 0 && next >= 0; // also when the session is played a second time
   const sessions = m.sessions || (begun && state.done.includes(1) ? 1 : 0);
   main.innerHTML = `<div class="today">
     <section class="sheet">
       <div class="head">
         <div><p class="soft" style="margin:0 0 8px;font-size:20px">Week ${m.week}, ${m.date}</p><h1>${m.title}</h1><p class="soft">${finished ? 'Done for today. Listen to it once more before you go to bed.' : m.lede}</p></div>
         <div style="flex:none;display:grid;gap:14px;justify-items:end">
-          <button class="go big" data-do="start">${finished ? 'Play it again' : begun ? `Go on, ${open} minutes` : 'Start, 15 minutes'}</button>
+          <button class="go big" data-do="start">${begun ? `Go on, ${open} minutes` : finished ? 'Play it again' : 'Start, 15 minutes'}</button>
           <div class="week" role="img" aria-label="${sessions} of 4 or 5 sessions this week">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < sessions ? 'on' : i === 4 ? 'extra' : ''}"></i>`).join('')}<span class="soft">this week</span></div>
         </div>
       </div>
@@ -97,8 +98,11 @@ actions.start = (arg = '') => {
   if (!now().live) { toast('In this mockup only the first session can be played. Choose “First day” on the Path screen.'); return; }
   const [part, only] = arg.split(' ');
   const left = PARTS.findIndex((_, i) => !state.done.includes(i));
-  if (part === '' && (state.ended || left < 0)) Object.assign(state, { done: [], part: 0, bit: 0 });
-  else if (part !== '') state.part = Number(part);
+  if (part === '' && (left < 0 || (state.ended && !state.done.length))) Object.assign(state, { done: [], part: 0, bit: 0 });
+  else if (part !== '') {
+    state.part = Number(part);
+    if (part === '0' || state.done.includes(1)) state.bit = 0; // a finished Copy starts from its first bit again
+  }
   else if (state.done.includes(state.part)) state.part = left;
   state.only = only === 'only';
   save();
@@ -221,7 +225,7 @@ actions.forget = () => { ear.stop(); forget(); dress(); go('today'); toast('The 
 actions.about = () => {
   const box = $('#about');
   box.innerHTML = `<h2 id="about-title">What works in this mockup</h2>
-    <ul><li>The whole first session, all five parts. Away from the piano you can tap the keys on the screen.</li><li>${M.songs.length} songs, the same as in GuitAIr, on five levels and with sound. ${M.songs.filter((s) => s.chart).length} of them are chord charts, because the songs are still under copyright.</li><li>Jumping in time on the Path screen, the drawings, the logos and the evening look.</li><li>Listening, if you turn it on in Set-up and open the page in Safari.</li></ul>
+    <ul><li>The whole first session, all five parts. Away from the piano you can tap the keys on the screen.</li><li>${M.songs.length} songs on five levels and with sound: all 61 from GuitAIr, four Swedish ones, When the Saints and Für Elise. ${M.songs.filter((s) => s.chart).length} of them are chord charts, because the songs are still under copyright.</li><li>Jumping in time on the Path screen, the drawings, the logos and the evening look.</li><li>Listening, if you turn it on in Set-up and open the page in Safari.</li></ul>
     <h2>What is only a picture</h2><ul><li>The weekly video and reading sheet music with the camera show made-up results.</li><li>Your progress is not saved, apart from the first session.</li></ul>
     <h2>If the screen goes dark while you play</h2><p style="margin:10px 0 22px">A test page may not keep the iPad awake. Set Auto-Lock to 15 minutes, in Settings under Display and Brightness. The real app will do this by itself.</p>
     <p class="small soft" style="margin-bottom:20px">Piano sound: Salamander Grand Piano by Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, shortened and made smaller. Written notes: abcjs. Typeface: Instrument Sans.</p>

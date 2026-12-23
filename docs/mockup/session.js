@@ -23,7 +23,7 @@ let answer = null;
 actions.step = (arg) => answer?.(arg);
 const choice = () => new Promise((done) => { answer = done; });
 actions.end = () => { piano.stop(); location.hash = 'today'; };
-actions.jump = (part) => { state.part = Number(part); state.only = false; save(); sessionScreen($('#main')); };
+actions.jump = (part) => { state.part = Number(part); state.only = false; if (state.done.includes(1)) state.bit = 0; save(); sessionScreen($('#main')); };
 actions.hearing = async () => {
   if (hears()) { ear.stop(); state.listen = false; } else if (await ear.start()) state.listen = true; else return;
   save();
@@ -115,7 +115,7 @@ async function oneNote(left) {
     ask: 'One good sound', sub: 'Right hand, finger 3, on D: the white key in the middle of a pair of black keys. Take the one nearest the middle of your piano.',
     body: `<div class="pics">${pics.map(([kind, name, text]) => `<figure>${D.sideHand(kind, { label: `${name}: ${text}` })}<figcaption><b>${name}</b>${text}</figcaption></figure>`).join('')}</div>
       <div class="row" style="flex-wrap:nowrap;gap:32px"><div class="strip" style="flex:1.2">${D.keyboard({ from: 48, to: 67, height: 100, tap: true, names: [60], lit: { 50: { hand: 'l', finger: 3, soft: true }, 62: { hand: 'r', finger: 3 } }, label: 'D for the right hand, and one octave lower D for the left hand, both with finger 3' })}</div>
-      <p style="flex:1">Five times, slowly, with a breath in between. Then three times with the left hand, on the D one octave lower. <b>Nothing should hurt. If it does, stop.</b></p></div>`,
+      <p style="flex:1">Five times, slowly, with a breath in between. Then three times with the left hand, on the D one octave lower. <b>Nothing should hurt. If it does, stop.</b></p></div><p id="help" class="soft" role="status" style="margin:14px 0 0;min-height:1.5em;text-align:center"></p>`,
     row: { left: button('back', 'Back', 'quiet') + button('hear', 'Hear it'), main: button('next', 'Next', 'go big') },
   });
   playable($('.strip'));
@@ -123,7 +123,7 @@ async function oneNote(left) {
     const c = await choice();
     if (c !== 'hear') return c;
     soundReady().then((ok) => { if (ok && !left() && $('.pics')) piano.play([{ at: 0, beats: 2.6, midi: 62, hand: 'r' }], { tempo: 60, length: 3 }); });
-    $('#sub').innerHTML = 'No sound? Swipe down from the top right corner of the iPad, turn off Silent Mode and raise the volume.';
+    $('#help').textContent = 'No sound? Swipe down from the top right corner of the iPad, turn off Silent Mode and raise the volume.';
   }
 }
 
@@ -179,6 +179,11 @@ async function echo(left) {
       buttons({ left: button('back', 'Back', 'quiet') + button('go', 'Once more'), main: button('next', 'Next', 'go big') });
       continue;
     }
+    // You judge first, as everywhere.
+    setAsk('How was it?', 'Trust your ear first. Then I show you what I heard.');
+    buttons({ main: button('miss', 'Not yet', 'big') + button('right', 'Yes, that was it', 'big') });
+    await choice();
+    if (left()) return null;
     // Show where each tap came, against where it should be.
     let good = 0;
     const off = [];
@@ -392,13 +397,14 @@ async function read(left) {
       if (left()) return null;
       if (c === 'back') return 'back';
       known = c === `is ${firstMidi}`;
-      $('#told').textContent = known ? '' : 'Look again. Middle C has a short line of its own below the staff. G sits on the second line from below, where the clef curls around it.';
+      $('#told').textContent = known ? '' : 'Look again. Middle C has a short line of its own below the staff. E sits on the lowest line. G sits on the second line from below, where the clef curls around it.';
     }
     paper.r[0].classList.add('now');
     const steps = notes.map((n, i) => (i === 0 ? NAMES[n.midi % 12] : n.midi === notes[i - 1].midi ? 'same' : n.midi > notes[i - 1].midi ? 'up' : 'down'));
     const start = `Start on ${NAMES[firstMidi % 12]} with finger ${line.start.finger}.`;
     setAsk('Say it: up, down or same', `${start} Then play it in time.`);
-    let row = () => buttons({ left: button('steps', 'Show me') + slower(), main: button('go', 'Count me in', 'go big'), right: button('skip', 'Next part') });
+    let told = false; // up, down and same stand under the notes
+    let row = () => buttons({ left: button('steps', told ? 'Hide the words' : 'Show me') + slower(), main: button('go', 'Count me in', 'go big'), right: button('skip', 'Next part') });
     row();
     let tapped = null;
     for (;;) {
@@ -410,8 +416,10 @@ async function read(left) {
       if (c === 'pace') { state.slow = !state.slow; save(); row(); continue; }
       if (c === 'steps') {
         // The words go right under their notes.
+        told = !told;
         line.tune.flat().forEach((n, i) => { n.word = steps[i]; });
-        paper = drawNotes($('#paper'), (perLine) => M.toAbc(line, 1, { chords: false, perLine }), room);
+        paper = drawNotes($('#paper'), (perLine) => M.toAbc(line, 1, { chords: false, words: told, perLine }), room);
+        row();
         continue;
       }
       if (c !== 'go' && c !== 'hear') { row(); continue; }

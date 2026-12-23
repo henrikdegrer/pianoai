@@ -1,4 +1,4 @@
-// Turns the guitar app's song file into songs for the piano.
+// Turns the guitar app's song file, and new-songs.txt beside this script, into songs for the piano.
 //
 //   node tools/songs/from-guitar.mjs <path to guardian/tools/melodies/songs.txt> [--words]
 //
@@ -18,6 +18,7 @@ import { fingers, printed } from './fingering.mjs';
 
 const [file, flag] = process.argv.slice(2);
 if (!file) { console.error('Give the path to songs.txt'); process.exit(1); }
+const NEW = path.join(import.meta.dirname, 'new-songs.txt');
 const OUT = path.join(import.meta.dirname, '../../docs/mockup/library.js');
 
 // Songs that the piano app writes out by hand, with fingers, or that are guitar parts rather than tunes.
@@ -29,6 +30,22 @@ const SIMPLER = { ot: { Dm: 'G7' } };
 const BETTER = { an: { 13: 'G', 19: 'G' }, dh: { 11: 'G' }, ot: { 5: 'G C' } };
 const TITLE = { bl: '12-bar blues' };
 const BY = { am: 'James R. Murray, 1887', bl: 'Traditional' };
+const SHELF = { vk: 'swedish', rr: 'swedish', nj: 'swedish', lu: 'swedish' };
+// Fingers written by hand, one for every note, where the usual ones are well known.
+const A = '5 4 5 2 4 3 1 1 2 4 5';
+const RR = '4 3 2 1 2 3 5 4';
+const RR2 = '2 2 5 2 2 2 5 5 5 4 3 4 2 2 1';
+const NJ = '5 5 5 5 2 1 2';
+const FINGERS = {
+  rr: `${RR} ${RR} ${RR2} 5 5 4 3 3 3 2 3 4 4 4 3 2 2 2 1 2 3 ${RR2}`,
+  nj: `${NJ} ${NJ} 5 4 1 2 3 4 5 5 ${NJ} ${NJ} 5 4 1 2 3 4 5 4 3 3 3 5 3 3 3 2 2 4 2 2 2 1 3 4 2 1 2 4 3`,
+  lu: '2 2 5 5 4 4 1 1 3 3 2 2 1 4 3 3 2 1 3 2 1 5 4 5 4 3 2 1 4 5 4 2 1 2 5 5 4 4 2 2 1 1 5 5 4 5 4 4 3',
+  fe: `5 4 ${A} 1 2 4 5 1 5 4 ${A} 1 3 2 1 1 2 3 4 1 5 4 3 1 5 4 3 1 5 4 3 1 5 4 ${A} 1 2 4 5 1 5 4 ${A} 1 3 2 1`,
+};
+// Bars where the left hand rests on every level, as Beethoven wrote it.
+const QUIET = { fe: [1, 5, 13, 17] };
+const PART = { fe: 'first part, shortened' };
+const LEARN = { fe: 84 }; // a slower tempo to open with
 
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const OPEN = { 6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64 };
@@ -40,14 +57,14 @@ const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 const songs = [];
 let song;
-for (const raw of fs.readFileSync(file, 'utf8').split('\n')) {
+for (const [source, raw] of [file, NEW].flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').map((line) => [f, line]))) {
   const line = raw.trim();
   if (!line || line.startsWith('#')) continue;
   const [word, ...more] = line.split(' ');
   const rest = more.join(' ').trim();
   if (word === 'song') {
     const [id, title, meta] = rest.split('|').map((s) => s.trim());
-    song = { id, title, meta, pickup: [], bars: [] };
+    song = { id, title, meta, pickup: [], bars: [], own: source === NEW };
     songs.push(song);
   } else if (word === 'shelf') song.shelf = { xmas: 'christmas', famous: 'famous', mine: 'folk' }[rest];
   else if (word === 'time') {
@@ -180,7 +197,9 @@ function addFingers(s, move, unit, flats) {
     last = n;
     rested = false;
   }
-  printed(notes, fingers(notes, flats), flats).forEach((f, i) => { notes[i].note.finger = f; });
+  const given = FINGERS[s.id]?.split(' ').map(Number);
+  if (given && given.length !== notes.length) throw new Error(`${s.id}: ${given.length} fingers for ${notes.length} notes`);
+  printed(notes, given ?? fingers(notes, flats), flats).forEach((f, i) => { notes[i].note.finger = f; });
 }
 const whites = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i).filter((m) => ![1, 3, 6, 8, 10].includes(m % 12)).length;
 
@@ -193,14 +212,19 @@ for (const s of songs) {
   const key = tune ? keyForTune(s) : keyForChords(s);
   const from = tonicOf(s);
   const entry = {
-    id: s.id, title: TITLE[s.id] ?? s.title, by: BY[s.id] ?? s.meta.split('·')[0].trim(), shelf: s.shelf, beats: s.beats, unit: s.beats === 6 ? 8 : 4, tempo: s.tempo,
+    id: s.id, title: TITLE[s.id] ?? s.title, by: BY[s.id] ?? s.meta.split('·')[0].trim(), shelf: SHELF[s.id] ?? s.shelf, beats: s.beats, unit: s.beats === 6 || /3\/8/.test(s.meta) ? 8 : 4, tempo: s.tempo,
     key: keyName(key), was: spell(from.pc, from.pc) + (from.minor ? 'm' : ''),
     chords: s.chords.map((bar) => bar.map((c) => moveChord(c, key.move, key.major)).map((c) => (tune && SIMPLER[s.id]?.[c]) || (tune && key.major === 0 && !key.minor && c === 'G' ? 'G7' : c)).filter((c, i, all) => c !== all[i - 1]).join(' ')).join(' | '),
   };
   const kinds = new Set(entry.chords.split(/[ |]+/)).size;
   if (tune) {
-    hyphens([...s.pickup, ...s.bars.flat()], words, new Set(s.id === 'uh' ? ['upon'] : []));
     const all = [...s.pickup, ...s.bars.flat()].filter((n) => !n.rest);
+    if (!s.own) hyphens([...s.pickup, ...s.bars.flat()], words, new Set(s.id === 'uh' ? ['upon'] : []));
+    else if (all.some((n) => n.word)) all.forEach((n) => { if (n.word === '-') n.word = '_'; });
+    else entry.wordless = true;
+    if (QUIET[s.id]) entry.quiet = QUIET[s.id];
+    if (PART[s.id]) entry.part = PART[s.id];
+    if (LEARN[s.id]) entry.learn = LEARN[s.id];
     const low = Math.min(...all.map((n) => n.midi)) + key.move;
     const high = Math.max(...all.map((n) => n.midi)) + key.move;
     entry.range = [low, high];

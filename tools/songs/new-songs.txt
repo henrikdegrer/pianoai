@@ -1,0 +1,148 @@
+# New songs for both apps, in the format of the guitar app's tools/melodies/songs.txt.
+#
+# The keys suit the guitar, and the pitches are the sung melody moved down an octave, as in that file.
+# tools/songs/from-guitar.mjs moves them to easy keys for the piano.
+# Two things are different here: a syllable that goes on ends with "-" (seg-), and "-" alone
+# still means that the last syllable is held. A note without a syllable has nothing between the colons.
+#
+# All tunes and words are free to publish. Where each one comes from:
+#   sa  Traditional. Three independent transcriptions on abcnotation.com agree note for note.
+#   vk  Traditional, first printed in 1909 (Swedish Wikipedia). The Swedish waltz version, transcribed by RJ.
+#       A second version is common in Norway: it has another tune in "vem kan ro utan åror".
+#   rr  Traditional, printed in this form in 1897 (Swedish Wikipedia). Tune: John Chambers, abcnotation.com.
+#       Words: Swedish Wikisource.
+#   nj  Traditional. Tune: stephenmerrony.co.uk through abcnotation.com. Words: Swedish Wikisource.
+#       In "det var inte sant, för" two short notes became one, because the Swedish words have one syllable less.
+#   lu  Tune: Teodoro Cottrau, 1849, as printed in The Everyday Song Book, 1927. Two other versions agree.
+#       Words: Sigrid Elmblad (died 1926), Swedish Wikisource. The better known words, "Natten går tunga fjät",
+#       are by Arvid Rosén and still protected.
+#   fe  Beethoven, WoO 59, from the edition of Breitkopf & Härtel, 1888 (Mutopia Project, CC0). The first part only,
+#       and the bridge back to the opening tune is shortened.
+
+song sa | When the Saints Go Marching In | Traditional · G major · 4/4
+shelf famous
+time 4 | tempo 120 | strum D-DU-UDU
+chords G | G | G | G | G | G | D7 | D7 | G | G | C | C | G | G D7 | G | G
+pick G3:Oh:1 B3:when:1 C4:the:1
+bar D4:saints:4
+bar r:1 G3:go:1 B3:march-:1 C4:ing:1
+bar D4:in,:4
+bar r:1 G3:oh:1 B3:when:1 C4:the:1
+bar D4:saints:2 B3:go:2
+bar G3:march-:2 B3:ing:2
+bar A3:in.:4
+bar r:1 B3:I:1 B3:want:1 A3:to:1
+bar G3:be:4
+bar B3:in:2 D4:that:2
+bar D4:num-:1 C4:ber:3
+bar r:2 B3:when:1 C4:the:1
+bar D4:saints:2 B3:go:2
+bar G3:march-:2 A3:ing:2
+bar G3:in.:4
+bar r:1
+
+song vk | Vem kan segla förutan vind | Traditional · E minor · 3/4
+shelf famous
+time 3 | tempo 96 | strum D-DU-DU
+chords Em | Em | Em | Em | Am | Am | Em | Em | Am | Am | Em | Em | B7 | B7 | Em | Em
+bar E3:Vem:2 F#3:kan:1
+bar G3:seg-:1 F#3:la:1 E3:för-:1
+bar B3:u-:2 B3:tan:1
+bar B3:vind?:3
+bar A3:Vem:2 B3:kan:1
+bar C4:ro:1 B3:u-:1 A3:tan:1
+bar E4:å-:3
+bar B3:ror?:3
+bar A3:Vem:2 B3:kan:1
+bar C4:skil-:1 B3:jas:1 A3:från:1
+bar G3:vän-:2 G3:nen:1
+bar E3:sin:3
+bar F#3:u-:2 F#3:tan:1
+bar B2:att:1 C#3:fäl-:1 D#3:la:1
+bar E3:tå-:3
+bar E3:rar?:3
+
+song rr | Räven raskar över isen | Traditional · D major · 3/4
+shelf xmas
+time 3 | tempo 120 | strum D-DU-DU
+chords D | G D | D | G D | D | D | D A7 | A7 D | D | A7 | A7 | D | D | D | D A7 | A7 D
+bar A3:Rä-:.75 G3:ven:.25 F#3:ras-:.5 E3:kar:.5 F#3:ö-:.5 G3:ver:.5
+bar B3:i-:1 A3:sen,:1 r:1
+bar A3:rä-:.75 G3:ven:.25 F#3:ras-:.5 E3:kar:.5 F#3:ö-:.5 G3:ver:.5
+bar B3:i-:1 A3:sen.:1 r:1
+bar A3:Får:.5 A3:jag:.5 D4:lov,:1.5 A3:och:.5
+bar A3:får:.5 A3:jag:.5 D4:lov:1.5 A3:att:.5
+bar A3:sjun-:.5 G3:ga:.5 F#3:flic-:1 G3:kor-:.5 E3:nas:.5
+bar E3:vi-:1 D3:sa?:1 r:.5 A3:Så:.5
+bar A3:här:.5 G3:gör:.5 F#3:flic-:1 F#3:kor-:.5 F#3:na,:.5
+bar E3:var:.5 F#3:de:.5 G3:går,:1.5 G3:och:.5
+bar G3:var:.5 F#3:de:.5 E3:sit-:1 E3:ter:.5 E3:och:.5
+bar D3:var:.5 E3:de:.5 F#3:står.:1 r:1
+bar A3:Får:.5 A3:jag:.5 D4:lov,:1.5 A3:och:.5
+bar A3:får:.5 A3:jag:.5 D4:lov:1.5 A3:att:.5
+bar A3:sjun-:.5 G3:ga:.5 F#3:flic-:1 G3:kor-:.5 E3:nas:.5
+bar E3:vi-:1 D3:sa?:1 r:1
+
+song nj | Nu är det jul igen | Traditional · G major · 3/4
+shelf xmas
+time 3 | tempo 126 | strum D-DU-DU
+chords G | G | G | D7 | G | G | G | C D7 | C | G | D7 | G
+bar G3:Nu:.5 G3:är:.25 G3:det:.25 G3:jul:.5 D3:i-:.5 B2:gen,:.5 D3:och:.5
+bar G3:nu:.5 G3:är:.25 G3:det:.25 G3:jul:.5 D3:i-:.5 B2:gen:.5 D3:och:.5
+bar G3:ju-:.5 F#3:len:.5 G3:va-:.5 A3:rar:.5 B3:än:.5 C4:till:.5
+bar D4:pås-:1 D4:ka.:1 r:1
+bar G3:Nu:.5 G3:är:.25 G3:det:.25 G3:jul:.5 D3:i-:.5 B2:gen,:.5 D3:och:.5
+bar G3:nu:.5 G3:är:.25 G3:det:.25 G3:jul:.5 D3:i-:.5 B2:gen:.5 D3:och:.5
+bar G3:ju-:.5 F#3:len:.5 G3:va-:.5 A3:rar:.5 B3:än:.5 C4:till:.5
+bar E4:pås-:1 D4:ka.:1 r:1
+bar C4:Men:.5 C4:det:.25 C4:var:.25 E4:in-:.5 C4:te:.5 C4:sant,:.5 C4:och:.5
+bar B3:det:.5 B3:var:.5 D4:in-:.5 B3:te:.5 B3:sant,:.5 B3:för:.5
+bar A3:där-:.5 B3:e-:.5 C4:mel-:.5 A3:lan:.5 E3:kom-:.5 F#3:mer:.5
+bar A3:fas-:1 G3:ta.:1 r:1
+
+song lu | Sankta Lucia | Teodoro Cottrau, 1849 · C major · 3/4
+shelf xmas
+time 3 | tempo 92 | strum D-DU-DU
+chords C | G7 | F | C | C | G7 | G7 | C | C | G7 | F | C | C | G7 | G7 | C
+bar G3:Sank-:1 G3:ta:1.5 C4:Lu-:.5
+bar C4:ci-:.5 B3:-:.5 B3:a,:2
+bar F3:ljus-:1 F3:kla-:1.5 A3:ra:.5
+bar A3:häg-:.5 G3:-:.5 G3:ring,:2
+bar E3:sprid:1 A3:i:1 G3:vår:1
+bar G3:vin-:.5 F#3:ter-:.5 F3:natt:2
+bar F3:glans:1 E3:av:1 D3:din:1
+bar A3:fäg-:1 G3:ring.:2
+bar E4:Dröm-:1 D4:mar:1 C4:med:1
+bar B3:ving-:.5 A3:e-:.5 D4:sus,:2
+bar D4:und-:1 C4:ret:1 A3:oss:1
+bar F#3:si-:.5 G3:-:.5 C4:a,:2
+bar E4:tänd:.5 C4:-:.5 C4:di-:.5 G3:-:.5 G3:na:.5 E3:-:.5
+bar F3:vi-:.5 D4:ta:.5 D4:ljus,:2
+bar D4:Sank-:1 E4:ta:1.5 D4:Lu-:.5
+bar D4:ci-:1 C4:a.:2
+
+song fe | Für Elise | Beethoven, 1810 · A minor · 3/8
+shelf famous
+time 3 | tempo 126 | strum D--
+chords Am | Am | E7 | Am | Am | Am | E7 | Am | C | G | Am | E7 | Am | Am | E7 | Am | Am | Am | E7 | Am
+pick E4::.5 D#4::.5
+bar E4::.5 D#4::.5 E4::.5 B3::.5 D4::.5 C4::.5
+bar A3::1 r:.5 C3::.5 E3::.5 A3::.5
+bar B3::1 r:.5 E3::.5 G#3::.5 B3::.5
+bar C4::1 r:.5 E3::.5 E4::.5 D#4::.5
+bar E4::.5 D#4::.5 E4::.5 B3::.5 D4::.5 C4::.5
+bar A3::1 r:.5 C3::.5 E3::.5 A3::.5
+bar B3::1 r:.5 E3::.5 C4::.5 B3::.5
+bar A3::1 r:.5 B3::.5 C4::.5 D4::.5
+bar E4::1.5 G3::.5 F4::.5 E4::.5
+bar D4::1.5 F3::.5 E4::.5 D4::.5
+bar C4::1.5 E3::.5 D4::.5 C4::.5
+bar B3::1 r:.5 E3::.5 E4::.5 D#4::.5
+bar E4::.5 D#4::.5 E4::.5 B3::.5 D4::.5 C4::.5
+bar A3::1 r:.5 C3::.5 E3::.5 A3::.5
+bar B3::1 r:.5 E3::.5 G#3::.5 B3::.5
+bar C4::1 r:.5 E3::.5 E4::.5 D#4::.5
+bar E4::.5 D#4::.5 E4::.5 B3::.5 D4::.5 C4::.5
+bar A3::1 r:.5 C3::.5 E3::.5 A3::.5
+bar B3::1 r:.5 E3::.5 C4::.5 B3::.5
+bar A3::2

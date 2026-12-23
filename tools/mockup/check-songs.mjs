@@ -3,7 +3,7 @@
 //
 //   node tools/mockup/check-songs.mjs [path to guardian/tools/melodies/songs.txt]
 //
-// With the guitar app's song file it also compares the six songs written out by hand with the checked melodies there.
+// With the guitar app's song file it also compares every tune with the melodies there and in tools/songs/new-songs.txt.
 import fs from 'node:fs';
 import * as M from '../../docs/mockup/music.js';
 
@@ -53,7 +53,8 @@ if (file) {
   const OPEN = { 6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64 };
   const lib = {};
   let notes;
-  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+  const own = new URL('../songs/new-songs.txt', import.meta.url);
+  for (const line of [file, own].flatMap((f) => fs.readFileSync(f, 'utf8').split('\n'))) {
     if (line.startsWith('song ')) lib[line.slice(5).split('|')[1].trim()] = notes = [];
     else if (/^(bar|pick) /.test(line)) for (const t of line.split(' ').slice(1).filter(Boolean)) {
       const [place, , beats] = t.split(':');
@@ -62,7 +63,9 @@ if (file) {
       notes.push([m ? 12 * (Number(m[3]) + 1) + PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) : OPEN[place[0]] + Number(place.slice(2)), Number(beats)]);
     }
   }
-  for (const song of M.songs.filter((s) => !s.chart)) {
+  // Joy to the World was corrected here: bars 7 and 17 follow the hymn tune Antioch (Mutopia Project).
+  const CORRECTED = new Set(['joy']);
+  for (const song of M.songs.filter((s) => !s.chart && !CORRECTED.has(s.id))) {
     const theirs = lib[song.title];
     if (!theirs) { bad(song, 'not in the guitar file'); continue; }
     const mine = [...song.lead, ...song.tune.flat()].filter((n) => !n.rest);

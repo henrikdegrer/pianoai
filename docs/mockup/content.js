@@ -6,7 +6,7 @@
 export const STAGES = [
   { name: 'First tunes', begins: 'January', from: 1, to: 10, months: 'January to mid-March', steps: ['Sit well, with a free arm', 'Separate notes with one finger', 'Echo a rhythm', '♪Jingle Bells, the tune', 'A first try with both hands', 'Read a line that moves by step', '♪Ode to Joy, the tune'] },
   { name: 'Two hands', begins: 'March', from: 11, to: 20, months: 'Mid-March to May', steps: ['Connected notes', 'A soft left hand', '♪Jingle Bells, both hands', '♪Ode to Joy, both hands', 'Moving the hand', '♪Twinkle, Twinkle, both hands', 'C and G7 with two notes'] },
-  { name: 'First carols', begins: 'June', from: 21, to: 31, months: 'June and July', steps: ['Three beats in a bar', 'The F chord with two notes', 'The thumb passes under', '♪Away in a Manger', '♪Happy Birthday', '♪Nu tändas tusen juleljus', '♪Silent Night', 'Read a line with jumps'] },
+  { name: 'First carols', begins: 'June', from: 21, to: 31, months: 'June and July', steps: ['Three beats in a bar', 'The F chord with two notes', 'The thumb passes under', '♪Away in a Manger', '♪Happy Birthday', '♪Sankta Lucia', '♪Silent Night', 'Read a line with jumps'] },
   { name: 'Fuller sound', begins: 'August', from: 32, to: 43, months: 'August to October', steps: ['The whole C chord, softly', 'The whole G7 chord', 'The whole F chord', '♪Ode to Joy with chords', 'The pedal with each chord', '♪O Christmas Tree', 'Keep going after a mistake', '♪Joy to the World', '♪A song of your own'] },
   { name: 'Christmas set', begins: 'November', from: 44, to: 52, months: 'From November', steps: ['A carol with chords', 'Put your ten in order', 'Play through without stopping', 'Three songs by heart', 'Record your set'] },
 ];
