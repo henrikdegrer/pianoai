@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLatest, usePedal } from './hooks';
 import { useScreenOn } from './host';
-import { arrange, isChart, levelsOf } from './music/arrange';
+import { arrange, isChart, levelsOf, plays } from './music/arrange';
 import { inOrder, limitTempo, musicOf } from './music/timing';
 import type { ScoreHandle } from './Score';
 import { usePlaying } from './usePlaying';
@@ -55,6 +55,7 @@ export function usePianoPlayer(song: PianoSong, { settings, onSettings, onPlayed
   const chosen = useMemo(() => choice && inOrder(choice), [choice]);
   const [from, to] = chosen ?? [0, arrangement.bars.length - 1];
   const music = useMemo(() => musicOf(arrangement, { first: from, last: to }), [arrangement, from, to]);
+  const hands = useMemo(() => ({ r: plays(arrangement, 'r'), l: plays(arrangement, 'l') }), [arrangement]);
   const now = useMemo<PlayerSettings>(() => ({ level, tempo, words, mine }), [level, tempo, words, mine]);
   const latest = useLatest({ now, onSettings, onPlayed });
 
@@ -89,7 +90,8 @@ export function usePianoPlayer(song: PianoSong, { settings, onSettings, onPlayed
       onRest: (hand) => score.current?.dark(hand),
       onEnd: () => {
         const { now: played, onPlayed: tell } = latest.current;
-        if (!chosen && (played.mine.r || played.mine.l)) tell?.(played);
+        // A hand counts only when it had something to play on this level.
+        if (!chosen && ((played.mine.r && hands.r) || (played.mine.l && hands.l))) tell?.(played);
       },
     });
   };
@@ -99,6 +101,8 @@ export function usePianoPlayer(song: PianoSong, { settings, onSettings, onPlayed
   return {
     song, chart, levels, arrangement, music,
     level, tempo, words, mine,
+    /** The hands that have something to play on this level. */
+    hands,
     /** The chosen bars in order, or null for the whole song. While bars are chosen, they go round and round. */
     chosen,
     /** still, loading or playing. */

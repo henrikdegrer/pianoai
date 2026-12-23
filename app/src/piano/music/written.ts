@@ -1,6 +1,6 @@
 // Writes music as ABC, the text form of written notes that the abcjs library draws. Every line of the page is a small
 // piece of its own, so that it is known which bars and which notes stand on it.
-import { hasLeftHand } from './arrange';
+import { plays } from './arrange';
 import { hasFlats } from './keys';
 import type { Arrangement, Bar, Step } from '../types';
 
@@ -108,7 +108,7 @@ const sounding = (steps: Step[]) => steps.filter((step) => step.keys.length > 0)
 export function write(arrangement: Arrangement, options: WriteOptions = {}): WrittenLine[] {
   const { song, bars } = arrangement;
   const { first = 0, last = bars.length - 1, perLine = 4, words = true, chordNames = true, fingers = true, pickup = first === 0, begins = 0 } = options;
-  const two = hasLeftHand(arrangement);
+  const two = plays(arrangement, 'l');
   const lead = pickup && first === 0 ? arrangement.pickup : null;
   // Where the player begins: a number that was printed earlier in the song is printed here again.
   const entry = lead ? null : bars[first].right.find((step) => step.keys.length > 0 && step.at >= begins);

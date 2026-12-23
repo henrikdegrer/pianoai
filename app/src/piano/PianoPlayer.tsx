@@ -6,7 +6,6 @@ import { ChordKeys, StartKeys } from './SongKeys';
 import { Count } from './Count';
 import { FixBar } from './FixBar';
 import { Score } from './Score';
-import { hasLeftHand } from './music/arrange';
 import { TEMPO, beatName, entryOf } from './music/timing';
 import { usePianoPlayer, type PlayerOptions } from './usePianoPlayer';
 import type { Arrangement, Hand, PianoSong } from './types';
@@ -25,7 +24,7 @@ const HANDS: [Hand, string][] = [['l', 'Left hand'], ['r', 'Right hand']];
 
 function OneSong({ song, back, actions, ...options }: Props) {
   const player = usePianoPlayer(song, options);
-  const { chart, levels, arrangement, music, level, tempo, words, mine, chosen, state, count, here, picking, fixing } = player;
+  const { chart, levels, arrangement, music, level, tempo, words, mine, hands, chosen, state, count, here, picking, fixing } = player;
   const [more, setMore] = useState(false);
   if (fixing !== null) return <FixBar arrangement={arrangement} bar={fixing} tempo={Math.min(tempo, song.tempo)} onClose={player.endFix} />;
 
@@ -84,7 +83,7 @@ function OneSong({ song, back, actions, ...options }: Props) {
         <button type="button" className="piano-go" onClick={player.press}>{still ? (chosen ? `Play ${range}` : 'Play') : 'Stop'}</button>
         <div>
           <div className="piano-who" role="group" aria-label="Who plays which hand">
-            {HANDS.filter(([hand]) => hand === 'r' || hasLeftHand(arrangement)).map(([hand, name]) => (
+            {HANDS.filter(([hand]) => hands[hand]).map(([hand, name]) => (
               <button type="button" key={hand} className={`p-${hand}`} aria-pressed={mine[hand]} onClick={() => player.changeHand(hand)}>
                 <b>{name}</b>
                 {mine[hand] ? 'I play' : 'iPad plays'}

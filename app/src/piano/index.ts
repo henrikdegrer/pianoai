@@ -1,20 +1,6 @@
-// What an app needs from the piano.
-import './piano.css';
-
-// The player as it is, in a plain layout.
-export { PianoPlayer } from './PianoPlayer';
-
-// Its pieces, for a layout of the app's own.
-export { usePianoPlayer, type PianoPlayerState, type PlayerOptions, type PlayerSettings } from './usePianoPlayer';
-export { Score, type ScoreHandle } from './Score';
-export { ChordChart } from './ChordChart';
-export { ChordKeys, StartKeys } from './SongKeys';
-export { Keyboard, type LitKey } from './Keyboard';
-export { Count } from './Count';
-export { FixBar } from './FixBar';
-export { TEMPO, beatName, entryOf } from './music/timing';
-
-export { hasLeftHand, isChart, levelsOf } from './music/arrange';
-export { loadPiano } from './sound';
+// The songs and what is known about them. This is small, so an app can load it at the start, for its list of songs.
+// What draws and plays them is in player.ts.
+export { isChart, levelsOf } from './music/arrange';
 export { pianoSong, pianoSongs } from './songs';
-export type { Arrangement, Hand, Level, PianoSong } from './types';
+export type { Hand, Level, PianoSong } from './types';
+export type { PlayerSettings } from './usePianoPlayer';

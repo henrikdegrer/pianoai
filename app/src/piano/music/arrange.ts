@@ -205,5 +205,5 @@ function arrangeChart(song: PianoSong, level: Level): Arrangement {
 
 export const arrange = (song: PianoSong, level: Level): Arrangement => (isChart(song) ? arrangeChart(song, level) : arrangeTune(song, level));
 
-/** The left hand has something to do, so there are two staves. */
-export const hasLeftHand = (arrangement: Arrangement) => arrangement.bars.some((bar) => bar.left.some((step) => step.keys.length > 0));
+/** A hand has something to do. */
+export const plays = ({ bars }: Arrangement, hand: Hand) => bars.some((bar) => (hand === 'r' ? bar.right : bar.left).some((step) => step.keys.length > 0));

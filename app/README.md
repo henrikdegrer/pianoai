@@ -12,11 +12,29 @@ npm run page       # the same in dist-page/, ready for a private Claude page
 
 ## Take them in
 
-1. Copy `src/piano/` to `app/src/piano/`.
-2. Add `abcjs` (^6.7.3) to the dependencies. It draws the notes.
-3. Change `src/piano/host.ts`, and only that file: let it hand on `audio()` and `useScreenOn()` from the app, so that both instruments share one way to the speaker.
-4. Load it when it is needed, because abcjs is large: `const Piano = lazy(() => import('./piano/...'))`.
-5. Show the credit for the piano sound: *Salamander Grand Piano by Alexander Holm, CC BY 3.0, shortened*. The licence of the typeface for the words is in `src/piano/fonts/OFL.txt`.
+1. Copy `src/piano/` to `app/src/piano/`, and `../tools/songs/` to `tools/songs/`. The paths between them fit.
+2. `npm install abcjs`. It draws the notes.
+3. Replace `src/piano/host.ts` with these two lines, so that both instruments share one way to the speaker. `audio()` in `src/lib/audio.ts` needs an `export` for it.
+
+   ```ts
+   export { audio } from '../lib/audio';
+   export { useScreenOn } from '../lib/awake';
+   ```
+
+4. Load the player when it is needed, because abcjs makes it large (540 kB). `./piano` has only the songs, for the list.
+
+   ```tsx
+   const PianoPlayer = lazy(() => import('./piano/player').then((m) => ({ default: m.PianoPlayer })));
+   ```
+
+   If this is the first part of the app that is fetched later, `main.tsx` needs a line as well. After an update the service worker drops the old files, and without this line the piano would stay broken until the app is closed:
+
+   ```ts
+   window.addEventListener('vite:preloadError', (event) => { event.preventDefault(); window.location.reload(); });
+   ```
+
+5. Licences: add `src/piano/NOTICE.txt` to the text that `notices()` in `vite.config.ts` writes, and name the sound where the app names its sources: *Piano sound: Salamander Grand Piano by Alexander Holm, CC BY 3.0, shortened*.
+6. If the frame of the app already leaves room for the home indicator, set `--piano-bottom: 0px`.
 
 The content policy of the guitar app is enough. The test page is built with the same one.
 
@@ -25,21 +43,23 @@ The content policy of the guitar app is enough. The test page is built with the 
 The quick way is the whole player in a plain layout:
 
 ```tsx
-import { PianoPlayer, pianoSongs } from './piano';
+import { pianoSongs, type PlayerSettings } from './piano';
 
-<PianoPlayer
-  song={song}
-  settings={kept}              // level, tempo, words, and which hands the player plays
-  onSettings={keep}            // called after every change
-  onPlayed={(settings) => …}   // the whole song, with at least one hand by the player
-  back={<button className="piano-round" …>Songs</button>}
-  actions={…}                  // one more button at the end of the top line
-/>
+<Suspense fallback={null}>
+  <PianoPlayer
+    song={song}
+    settings={kept[song.id]}     // level, tempo, words, and which hands the player plays; kept for every song by itself
+    onSettings={keep}            // called after every change
+    onPlayed={(settings) => …}   // the whole song, with at least one hand by the player
+    back={<button className="piano-round" …>Songs</button>}
+    actions={…}                  // one more short button at the end of the top line
+  />
+</Suspense>
 ```
 
 It fills the height of what is around it, so give that a height. It is made for the full width of the iPad in landscape (1376 pixels) and works from about 1150.
 
-For a layout of your own, take the logic and the pieces. `PianoPlayer.tsx` is an example of 100 lines:
+For a layout of your own, take the logic and the pieces from `./piano/player`. `PianoPlayer.tsx` is an example of 100 lines:
 
 ```tsx
 const player = usePianoPlayer(song, { settings, onSettings, onPlayed });   // a new song needs a new key
@@ -51,7 +71,7 @@ const player = usePianoPlayer(song, { settings, onSettings, onPlayed });   // a 
 </section>
 ```
 
-| | |
+| From `./piano/player` | |
 | --- | --- |
 | `usePianoPlayer` | What is chosen, what sounds, and what every button does. Tempo and hands can change while it plays; the pedal presses `press` |
 | `Score` | The notes, as large as their frame allows. With more room they grow, so a layout may hide its buttons while the music plays, if the notes are then drawn before the count and not after it |
@@ -59,9 +79,15 @@ const player = usePianoPlayer(song, { settings, onSettings, onPlayed });   // a 
 | `StartKeys` | Where the hands start |
 | `Count` | The count, with a mark where the music begins |
 | `FixBar` | Fixes one bar. Show it while `player.fixing` is not null |
-| `Keyboard` | The drawn keyboard, with lit keys and fingers |
-| `pianoSongs`, `pianoSong(id)` | 67 songs. The ids are the same as in the guitar's `library.json`, so a song can have both. `isChart(song)` tells the ones with chords only, `song.stage` where it belongs on the path (1 to 5), `song.swedish` its Swedish name |
+| `Keyboard`, `pressKey` | The drawn keyboard, with lit keys and fingers, and the sound of one key |
 | `loadPiano()` | Fetches the sound early, so that the first Play starts at once |
+
+| From `./piano` | |
+| --- | --- |
+| `pianoSongs`, `pianoSong(id)` | 67 songs. The ids are the same as in the guitar's `library.json`, so a song can have both. Only `rf`, the riff in E, has no piano version |
+| `isChart(song)` | It has chords only |
+| `levelsOf(song)` | The five levels with their names |
+| `song.stage`, `song.swedish` | Where it belongs on the path (1 to 5), and its Swedish name |
 
 ## Look
 
@@ -71,4 +97,4 @@ What must not change, because the teaching depends on it: colour always means a 
 
 ## Songs
 
-`node ../tools/songs/build.mjs <songs.txt>` makes `src/piano/data/songs.json` from the guitar app's `tools/melodies/songs.txt` and `../tools/songs/piano.mjs`. Run it after a change to either. A new tune gets a key and fingers by itself.
+`node tools/songs/build.mjs` makes `src/piano/data/songs.json` from the guitar app's `tools/melodies/songs.txt` and from `tools/songs/piano.mjs`. Run it after a change to either; here it needs the path to `songs.txt`. A new tune gets a key and fingers by itself.

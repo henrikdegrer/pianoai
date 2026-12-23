@@ -1,7 +1,8 @@
 // Makes the piano's songs from the guitar app's song file and from what piano.mjs adds.
 //
-//   node tools/songs/build.mjs <path to tools/melodies/songs.txt> [--words]
+//   node tools/songs/build.mjs [path to the guitar app's tools/melodies/songs.txt] [--words]
 //
+// Inside the shared app the path is not needed.
 // Both instruments take a tune from the same file and know a song by the same id. Tunes move to C if they can,
 // because the lessons teach the chords C, G7 and F, and otherwise to the key with the fewest black keys. The right
 // hand always stays above the left hand. Songs still under copyright have only chords in that file, so they are
@@ -12,8 +13,9 @@ import path from 'node:path';
 import { fingers, printed } from './fingering.mjs';
 import { CHORDS_ONLY, LEFT_OUT, PIANO } from './piano.mjs';
 
-const [file, flag] = process.argv.slice(2);
-if (!file) { console.error('Give the path to songs.txt'); process.exit(1); }
+const words = process.argv.includes('--words');
+const file = process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? path.join(import.meta.dirname, '../melodies/songs.txt');
+if (!fs.existsSync(file)) { console.error(`There is no ${file}. Give the path to the guitar app's tools/melodies/songs.txt.`); process.exit(1); }
 const OUT = path.join(import.meta.dirname, '../../app/src/piano/data/songs.json');
 
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -117,9 +119,9 @@ const moveChord = (chord, move, major) => spell(pitchClass(rootOf(chord)) + move
 
 const list = (text) => text.split(/[\s|]+/).filter(Boolean);
 
-function takeWords(s, words) {
+function takeWords(s, text) {
   const notes = sounding(tuneOf(s));
-  const mine = list(words);
+  const mine = list(text);
   if (mine.length !== notes.length) throw new Error(`${s.id}: ${mine.length} words for ${notes.length} notes`);
   notes.forEach((n, i) => { n.word = mine[i].replaceAll('~', ' '); });
 }
@@ -177,7 +179,7 @@ function convert(s) {
   if (!tune) {
     song.stage ||= kinds <= 4 ? 3 : 4;
     if (s.parts.length) song.parts = s.parts;
-    if (flag === '--words') console.log(`\n${s.title}, chords only, in ${song.key}: ${chords.join(' | ')}`);
+    if (words) console.log(`\n${s.title}, chords only, in ${song.key}: ${chords.join(' | ')}`);
     return { ...song, pickup: [], tune: [] };
   }
   if (own.words) takeWords(s, own.words);
@@ -191,7 +193,7 @@ function convert(s) {
   song.stage ||= hard <= 3.2 ? 2 : hard <= 6.2 ? 3 : 4;
   if (own.quiet) song.quiet = own.quiet;
   if (own.early) song.early = own.early;
-  if (flag === '--words') console.log(`\n${s.title}, in ${song.key}, stage ${song.stage}\n  ${all.map((n) => n.word).join(' ').replace(/- /g, '-').replace(/ _/g, '_')}`);
+  if (words) console.log(`\n${s.title}, in ${song.key}, stage ${song.stage}\n  ${all.map((n) => n.word).join(' ').replace(/- /g, '-').replace(/ _/g, '_')}`);
   return { ...song, pickup: s.pickup.map((n) => note(n, move)), tune: s.bars.map((bar) => bar.map((n) => note(n, move))) };
 }
 

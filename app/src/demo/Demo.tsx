@@ -1,6 +1,7 @@
 // A small page to try the piano parts without the app around them: a list of the songs, and the player.
 import { useEffect, useState } from 'react';
-import { PianoPlayer, isChart, pianoSong, pianoSongs, type PianoSong, type PlayerSettings } from '../piano';
+import { isChart, pianoSong, pianoSongs, type PianoSong, type PlayerSettings } from '../piano';
+import { PianoPlayer } from '../piano/player';
 
 type Look = 'light' | 'dark';
 interface Kept {

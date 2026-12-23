@@ -3,7 +3,7 @@ import { useCallback, useImperativeHandle, useLayoutEffect, useRef, useState, ty
 import { flushSync } from 'react-dom';
 import { engrave, wordsReady, type Drawing } from './engrave';
 import { useLatest } from './hooks';
-import { hasLeftHand } from './music/arrange';
+import { plays } from './music/arrange';
 import type { Arrangement, Hand, Step } from './types';
 
 export interface ScoreHandle {
@@ -64,7 +64,7 @@ export function Score(props: Props) {
   const [ready, setReady] = useState(false);
   const [drawing, setDrawing] = useState<Drawing | null>(null);
   const [below, setBelow] = useState(0);
-  const gap = hasLeftHand(arrangement) ? 20 : 22;
+  const gap = plays(arrangement, 'l') ? 20 : 22;
   const latest = useLatest(onMore);
   /** The first bar in sight. Notes that are drawn again, for another level or window, open there. */
   const place = useRef(opensAt);
