@@ -82,10 +82,13 @@ export function playerScreen(main) {
     const [a, b] = range();
     const where = !chosen() ? 'Your hands start here' : a === b ? `Bar ${a + 1} starts here` : `Bars ${a + 1}–${b + 1} start here`;
     const first = M.events(song, level, a, b).filter((n, _, all) => n.at === all.find((x) => x.hand === n.hand).at);
-    const lit = Object.fromEntries(first.map((n) => [n.midi, { hand: n.hand, finger: n.finger }]));
+    const lit = Object.fromEntries(first.map((n) => [n.midi, { hand: n.hand, finger: n.on }]));
     const low = Math.min(...first.map((n) => n.midi));
     const high = Math.max(...first.map((n) => n.midi));
-    $('#under').innerHTML = `<div class="row" style="flex-wrap:nowrap;max-width:1220px;margin:0 auto;gap:22px"><p class="soft" style="flex:none;width:7em">${where}</p>${D.keyboard({ from: low < 60 ? 45 : 57, to: high > 76 ? 84 : 79, height: 96, names: [60], lit, label: 'Where the hands start' })}<button class="more pill" data-do="more">More below ↓</button></div>`;
+    const [left, right] = [low < 60 ? 45 : 57, high > 76 ? 84 : 79];
+    // The keys are always equally large, whether one hand plays or two.
+    const whites = Array.from({ length: right - left + 1 }, (_, i) => left + i).filter((m) => !D.isBlack(m)).length;
+    $('#under').innerHTML = `<div class="hands"><p class="soft">${where}</p><div style="max-width:${whites * 40}px">${D.keyboard({ from: left, to: right, height: 96, names: [60], lit, label: 'Where the hands start' })}</div><button class="more pill" data-do="more">More below ↓</button></div>`;
     $('#music').dispatchEvent(new Event('scroll')); // tells whether there is more below
   }
 
@@ -257,7 +260,7 @@ export async function fixBar(song, bar, level, { left, tempo }) {
       <div class="chips" style="justify-content:center">${halves ? chip('part whole', part === 'whole', 'The whole bar') + chip('part first', part === 'first', 'First half') + chip('part second', part === 'second', 'Second half') : ''}${two ? chip('alone', alone, 'Right hand only') : ''}${chip('slow', slow, 'Slower')}</div>` : ''}</div></section>
       <section class="foot"></section></div>`;
     buttons(row);
-    const paper = drawNotes($('#paper'), M.toAbc(song, alone ? 1 : level, { first, last: bar, perLine: 2, chords: false, pickup: false }), { height: Math.max(200, innerHeight - 520), max: 3.3, min: 1, label: `Bar ${bar + 1} of ${song.title}` });
+    const paper = drawNotes($('#paper'), M.toAbc(song, alone ? 1 : level, { first, last: bar, perLine: 2, chords: false, pickup: false, begins: first === bar && part === 'second' ? seam : 0 }), { height: Math.max(200, innerHeight - 520), max: 3.3, min: 1, label: `Bar ${bar + 1} of ${song.title}` });
     const rest = (el) => el.classList.contains('abcjs-rest');
     let r = paper.r.filter((el) => !rest(el));
     let l = paper.l.filter((el) => !rest(el));

@@ -171,16 +171,20 @@ function barBoxes(el) {
   const boxes = [];
   const pct = (part, whole) => `${((100 * part) / whole).toFixed(3)}%`;
   const staffs = $$('.abcjs-staff-wrapper', el);
-  for (const wrap of staffs) {
+  for (const [k, wrap] of staffs.entries()) {
     const staves = $$('.abcjs-staff', wrap).map((s) => s.getBoundingClientRect());
     if (!staves.length) continue;
     // The frame covers all that belongs to the line: staves, words, finger numbers and chord names.
-    const { top, bottom } = wrap.getBoundingClientRect();
+    // It may be a little larger, but not so large that it reaches into the next line.
+    const line = wrap.getBoundingClientRect();
+    const air = (from, to) => Math.max(0, Math.min(5, (to - from) / 2));
+    const top = line.top - (k ? air(staffs[k - 1].getBoundingClientRect().bottom, line.top) : 5);
+    const bottom = line.bottom + (staffs[k + 1] ? air(line.bottom, staffs[k + 1].getBoundingClientRect().top) : 5);
     const left = Math.min(...staves.map((s) => s.left));
     const lines = [...new Set($$('.abcjs-bar', wrap).map((b) => Math.round(b.getBoundingClientRect().left)))].sort((a, b) => a - b).filter((x, i, all) => i === 0 || x - all[i - 1] > 14);
     let from = left;
     for (const x of lines) {
-      if (x - from > 30) boxes.push(`left:${pct(from - frame.left, frame.width)};top:${pct(top - frame.top - 5, frame.height)};width:${pct(x - from, frame.width)};height:${pct(bottom - top + 10, frame.height)}`);
+      if (x - from > 30) boxes.push(`left:${pct(from - frame.left, frame.width)};top:${pct(top - frame.top, frame.height)};width:${pct(x - from, frame.width)};height:${pct(bottom - top, frame.height)}`);
       from = x;
     }
   }
@@ -221,7 +225,7 @@ export function wholeLines(frame, onMore) {
     const { view, cut, last, lines } = measure();
     // The tips of a line that has gone up do not stay in sight either.
     const over = Math.max(0, ...lines.map((l) => l.bottom - view.top).filter((d) => d < 16));
-    frame.style.clipPath = `inset(${over ? over + 1 : 0}px 0 ${cut && last ? Math.max(0, view.bottom - last.bottom - 11) : 0}px 0)`;
+    frame.style.clipPath = `inset(${over ? over + 1 : 0}px 0 ${cut && last ? Math.max(0, view.bottom - Math.min(last.bottom + 11, cut.top - 2)) : 0}px 0)`;
     onMore(Boolean(cut));
   };
   frame.addEventListener('scroll', trim, { passive: true });
@@ -236,7 +240,8 @@ export function roomBelow(frame) {
   if (frame.scrollHeight <= frame.clientHeight + 4 || !lines.length) return;
   const tall = (l) => lines[lines.length - 1].bottom - l.top;
   const first = lines.find((l) => tall(l) <= frame.clientHeight - 20);
-  if (first) page.style.paddingBottom = `${Math.floor(frame.clientHeight - 14 - tall(first))}px`;
+  // An element of its own, because the frames of the bars are placed in percent of the page.
+  if (first) page.insertAdjacentHTML('afterend', `<div style="height:${Math.floor(frame.clientHeight - 14 - tall(first))}px;margin:0"></div>`);
 }
 
 /** Lights the notes that sound now. The page turns while the last note of a line still sounds. */

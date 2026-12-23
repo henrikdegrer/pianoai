@@ -151,12 +151,30 @@ function parseBar(text) {
 
 for (const song of SONGS) Object.assign(song, { key: 'C', unit: 4, fingered: true });
 
+const FLAT_KEYS = new Set(['F', 'Bb', 'Dm', 'Gm']);
+/** The place of a note on the staff, so that neighbouring notes are one apart. */
+const onStaff = (midi, flats) => Math.floor(midi / 12) * 7 + (flats ? [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6] : [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6])[midi % 12];
+
+/** A number is printed where the hand moves. In between it keeps its place, so every other note has a finger too: n.on. */
+function fillFingers(song) {
+  let place = null;
+  for (const n of [...song.lead, ...song.tune.flat()]) {
+    if (n.rest || n.left) continue;
+    const at = onStaff(n.midi, FLAT_KEYS.has(song.key));
+    if (n.finger) place = at - n.finger;
+    n.on = place !== null && at - place >= 1 && at - place <= 5 ? at - place : null;
+  }
+}
+/** One low note per chord: the hand lies on C to G. For A it moves up one key. */
+const BASS_FINGER = { 48: 5, 50: 4, 52: 3, 53: 2, 55: 1, 57: 1 };
+
 export const songs = [...SONGS, ...LIBRARY];
 for (const song of songs) {
   song.harmony = song.chords.split('|').map((bar) => bar.trim().split(/\s+/));
   song.tune = song.chart ? song.harmony.map(() => []) : song.bars.map(parseBar);
   song.lead = song.pickup ? parseBar(song.pickup) : [];
   song.leadBeats = song.lead.reduce((sum, n) => sum + n.beats, 0);
+  fillFingers(song);
   // The shapes are chosen from the first bar on, so that each one lies close to the one before.
   let left = [48, 52, 55];
   let right = [60, 64, 67];
@@ -166,7 +184,7 @@ for (const song of songs) {
     const { root } = chordTones(name);
     const bass = [46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57].find((m) => m % 12 === root);
     const deep = 36 + ((root - 0 + 12) % 12);
-    return { name, left, right, two: twoOf(left, name), bass, deep, bassFinger: song.fingered ? { C: 5, F: 2, G7: 1 }[name] ?? null : null };
+    return { name, left, right, two: twoOf(left, name), bass, deep, bassFinger: BASS_FINGER[bass] ?? null };
   }));
   if (!song.reach) {
     const [low, high] = song.range ?? [60, 67];
@@ -238,12 +256,15 @@ function chartBar(song, level, bar) {
   });
 }
 
-/** Every sounding note of bars first..last: [{ at, beats, midi, hand, finger, bar }], with "at" in beats from the start. */
+/**
+ * Every sounding note of bars first..last: [{ at, beats, midi, hand, finger, on, bar }], with "at" in beats from the
+ * start. finger: the printed number, or null. on: the finger that plays the note, also where none is printed.
+ */
 export function events(song, level, first = 0, last = song.tune.length - 1, withLead = first === 0) {
   const out = [];
   let from = 0;
   if (withLead && song.lead.length) {
-    for (const n of song.lead) if (!n.rest) out.push({ at: n.at, beats: n.beats, midi: n.midi, hand: 'r', finger: n.finger, bar: -1 });
+    for (const n of song.lead) if (!n.rest) out.push({ at: n.at, beats: n.beats, midi: n.midi, hand: 'r', finger: n.finger, on: n.on, bar: -1 });
     from = song.leadBeats;
   }
   for (let b = first; b <= last; b++) {
@@ -252,8 +273,8 @@ export function events(song, level, first = 0, last = song.tune.length - 1, with
       from += song.beats;
       continue;
     }
-    for (const n of song.tune[b]) if (!n.rest && !n.left) out.push({ at: from + n.at, beats: n.beats, midi: n.midi, hand: 'r', finger: n.finger, bar: b });
-    for (const n of leftHand(song, level, b)) n.notes.forEach((midi, i) => out.push({ at: from + n.at, beats: n.beats, midi, hand: 'l', finger: n.fingers[i], bar: b }));
+    for (const n of song.tune[b]) if (!n.rest && !n.left) out.push({ at: from + n.at, beats: n.beats, midi: n.midi, hand: 'r', finger: n.finger, on: n.on, bar: b });
+    for (const n of leftHand(song, level, b)) n.notes.forEach((midi, i) => out.push({ at: from + n.at, beats: n.beats, midi, hand: 'l', finger: n.fingers[i], on: n.fingers[i], bar: b }));
     from += song.beats;
   }
   return out.sort((a, b) => a.at - b.at || a.midi - b.midi);
@@ -265,7 +286,6 @@ export const lengthOf = (song, first = 0, last = song.tune.length - 1) => (last 
 
 // The sharps and flats that each key signature already gives.
 const SIGNS = { C: {}, Ddor: {}, Ador: { F: 1 }, G: { F: 1 }, D: { F: 1, C: 1 }, F: { B: -1 }, Bb: { B: -1, E: -1 }, Am: {}, Em: { F: 1 }, Bm: { F: 1, C: 1 }, Dm: { B: -1 }, Gm: { B: -1, E: -1 } };
-const FLAT_KEYS = new Set(['F', 'Bb', 'Dm', 'Gm']);
 const NATURAL = ['C', null, 'D', null, 'E', 'F', null, 'G', null, 'A', null, 'B'];
 
 /** One pitch in ABC. inBar remembers the signs already printed in this bar. */
@@ -295,8 +315,12 @@ const abcLength = (beats, unit) => {
 };
 const abcWord = (word) => (!word ? '*' : word === '_' ? '_' : word.endsWith('-') ? word : `${word} `);
 
-/** ABC for a bar of the tune. Short notes are joined when they share a beat (half a bar in 6/8). */
-function abcTune(notes, { key, unit, fingers, chord }) {
+/**
+ * ABC for a bar of the tune. Short notes are joined when they share a beat (half a bar in 6/8).
+ * begins: the beat where the player starts in this bar. That note always gets its number.
+ */
+function abcTune(notes, { key, unit, fingers, chord, begins = null }) {
+  const entry = begins === null ? null : notes.find((n) => !n.rest && !n.left && n.at >= begins);
   const inBar = new Map();
   const beat = unit === 8 ? 3 : 1;
   const short = unit === 8 ? 2 : 1;
@@ -307,7 +331,8 @@ function abcTune(notes, { key, unit, fingers, chord }) {
     if (i && !joined) out += ' ';
     if (chord?.has(n.at)) out += `"${chord.get(n.at)}"`;
     if (n.rest || n.left) { out += `z${abcLength(n.beats, unit)}`; return; }
-    if (n.finger && fingers !== 'none') out += `!${n.finger}!`;
+    const finger = n.finger ?? (n === entry ? n.on : null);
+    if (finger && fingers !== 'none') out += `!${finger}!`;
     out += abcPitch(n.midi, key, inBar) + abcLength(n.beats, unit);
   });
   return out;
@@ -338,8 +363,9 @@ function abcLeft(song, level, bar, fingers, shown) {
 
 /**
  * The song as ABC. perLine: bars per line. fingers: 'some' or 'none'. words, chords, pickup: show them or not.
+ * begins: the beat in the first bar where the player starts, when only a few bars are drawn.
  */
-export function toAbc(song, level, { first = 0, last = song.tune.length - 1, perLine = 4, fingers = 'some', words = true, chords = true, pickup = true } = {}) {
+export function toAbc(song, level, { first = 0, last = song.tune.length - 1, perLine = 4, fingers = 'some', words = true, chords = true, pickup = true, begins = 0 } = {}) {
   const grand = level > 1 || song.tune.slice(first, last + 1).some((bar) => bar.some((n) => n.left));
   const head = `X:1\nM:${song.beats}/${song.unit}\nL:1/8\n${grand ? '%%score {R | L}\n' : ''}K:${song.key}\nV:R clef=treble\n${grand ? 'V:L clef=bass\n' : ''}`;
   const lines = [];
@@ -358,7 +384,7 @@ export function toAbc(song, level, { first = 0, last = song.tune.length - 1, per
     for (let b = from; b <= to; b++) {
       const names = song.harmony[b];
       const over = chords && !song.tune[b].every((n) => n.rest) ? new Map(names.map((c, i) => [chordStarts(song, b)[i], c])) : null;
-      right += abcTune(song.tune[b], { key: song.key, unit: song.unit, fingers, chord: over });
+      right += abcTune(song.tune[b], { key: song.key, unit: song.unit, fingers, chord: over, begins: b === first && !withLead ? begins : null });
       left += abcLeft(song, level, b, fingers, shown);
       right += b === last ? ' |]' : ' | ';
       left += b === last ? ' |]' : ' | ';
@@ -366,7 +392,8 @@ export function toAbc(song, level, { first = 0, last = song.tune.length - 1, per
     }
     lines.push(`[V:R] ${right.trim()}\n${words ? `w: ${text.trim()}\n` : ''}${grand ? `[V:L] ${left.trim()}\n` : ''}`);
   }
-  return head + lines.join('');
+  // Single lines get some air, so that the numbers of one line do not touch the words of the line above.
+  return head + lines.join(grand ? '' : '%%vskip 8\n');
 }
 
 // ---- Reading lines: the rhythm of a song the player knows, with new notes that move by step ----
