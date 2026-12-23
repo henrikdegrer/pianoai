@@ -77,5 +77,6 @@ describe('a song on the music stand', () => {
 
 test('what there is to know about a song fits in one line', () => {
   expect(factsOf({ ...song('jb'), swedish: 'Bjällerklang' })).toMatch(/^Bjällerklang · .+ · C major · 4\/4$/);
+  expect(factsOf(song('nt'))).toBe('Emmy Köhler, 1898 · C major · 4/4');
   for (const [key, text] of [['Bb', 'B♭ major'], ['F#m', 'F♯ minor'], ['Ddor', 'D Dorian'], ['Am', 'A minor'], ['B', 'B major']]) expect(factsOf({ ...song('jb'), key })).toContain(` · ${text} · `);
 });

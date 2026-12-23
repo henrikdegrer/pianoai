@@ -81,7 +81,7 @@ export const PIANO = {
     words: 'Sank- ta Lu- | ci- _ a, | ljus- kla- ra | häg- _ ring, | sprid i vår | vin- ter- natt | glans av din | fäg- ring. | Dröm- mar med | ving- e- sus, | und- ret oss | si- _ a, | tänd _ di- _ na _ | vi- ta ljus, | Sank- ta Lu- | ci- a.',
     fingers: '2 2 5 5 4 4 1 1 3 3 2 2 1 4 3 3 2 1 3 2 1 5 4 5 4 3 2 1 4 5 4 2 1 2 5 5 4 4 2 2 1 1 5 5 4 5 4 4 3',
   },
-  // Both lines have the same fingers: 5 5 4 4, 3 2 1 1.
+  // Both lines begin with the same fingers: 5 5 4 4, 3 2 1 1.
   nt: {
     swedish: 'Nu tändas tusen juleljus',
     words: 'Nu | tän- das tu- sen | ju- le- ljus på | jor- dens mör- ka | rund, och | tu- sen, tu- sen | strå- la ock på | him- lens djup- blå | grund.',

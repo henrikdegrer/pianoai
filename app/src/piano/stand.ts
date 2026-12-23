@@ -91,11 +91,11 @@ export function standPiece(song: PianoSong) {
   };
 }
 
-/** What there is to know about a song, in one line: its Swedish name, who made it, its key and its time. */
-export function factsOf({ swedish, by, key, beats, unit }: PianoSong): string {
+/** What there is to know about a song, in one line: its Swedish name if that is another one, who made it, its key and its time. */
+export function factsOf({ title, swedish, by, key, beats, unit }: PianoSong): string {
   const [, note, sign = '', kind] = key.match(/^([A-G])([#b]?)(.*)$/) ?? [, key];
   const mode = kind === 'dor' ? 'Dorian' : kind === 'm' ? 'minor' : 'major';
-  return [swedish, by, `${note}${sign.replace('#', '♯').replace('b', '♭')} ${mode}`, `${beats}/${unit}`].filter(Boolean).join(' · ');
+  return [swedish !== title && swedish, by, `${note}${sign.replace('#', '♯').replace('b', '♭')} ${mode}`, `${beats}/${unit}`].filter(Boolean).join(' · ');
 }
 
 /** The level on which a song opens, and its tempo then. */
