@@ -45,7 +45,9 @@ async function open(browser, name, memory, hash = 'today') {
   return {
     page,
     see: (text) => page.waitForSelector(`text=${text}`),
-    tap: async (text) => { const b = page.locator('button:visible', { hasText: text }).first(); await b.waitFor(); await b.click(); },
+    // Buttons that have just come do not listen for a moment, so that a double tap does no harm.
+    tap: async (text) => { const b = page.locator('button:visible', { hasText: text }).first(); await b.waitFor(); await page.waitForTimeout(130); await b.click(); },
+    go: async (hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForTimeout(180); },
     /** Presses drawn keys, one after the other. */
     keys: async (...list) => {
       for (const midi of list) {
@@ -69,19 +71,19 @@ async function open(browser, name, memory, hash = 'today') {
   };
 }
 
+const YES = 'Yes, that was it';
 const RUNS = {
   async screens(browser) {
     const s = await open(browser, 'screens', { song: 'silent', level: 4 });
     for (const hash of ['today', 'songs', 'path', 'learn', 'setup', 'video', 'add', 'guide-sit', 'guide-arm', 'guide-hand', 'guide-soft', 'guide-pedal', 'guide-fingers']) {
-      await s.page.evaluate((h) => { location.hash = h; }, hash);
-      await s.page.waitForTimeout(200);
+      await s.go(hash);
       await s.look(hash);
     }
     for (const moment of ['March', 'September', 'December']) {
-      await s.page.evaluate(() => { location.hash = 'path'; });
+      await s.go('path');
       await s.tap(moment);
-      await s.page.evaluate(() => { location.hash = 'today'; });
-      await s.page.waitForTimeout(150);
+      await s.look(`path-${moment.toLowerCase()}`);
+      await s.go('today');
       await s.look(moment.toLowerCase());
     }
     return s;
@@ -93,13 +95,28 @@ const RUNS = {
     await s.see('First, sit well');
     for (const [name, label] of [['Good', 'sit'], ['Too low', 'low'], ['Shoulders up', 'shoulders']]) { await s.tap(name); await s.look(label); }
     await s.tap('I sit well');
+    await s.see('Your right hand first');
+    await s.look('hand');
+    // A double tap must not skip the next step.
+    await s.page.evaluate(() => new Promise((done) => {
+      const at = document.querySelector('.foot .go').getBoundingClientRect();
+      const tap = () => document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2).click();
+      tap();
+      const from = performance.now();
+      const again = () => { if (performance.now() - from < 180) requestAnimationFrame(again); else { tap(); done(); } };
+      again();
+    }));
     await s.see('One good sound');
     await s.look('one-note');
     await s.tap('Hear it');
+    await s.see('No sound?');
     await s.tap('Next');
     await s.see('Echo the rhythm');
+    await s.look('echo');
     await s.tap('Start');
-    await s.page.waitForFunction(() => document.querySelector('#told').textContent === 'You play');
+    await s.page.waitForSelector('.ask .count');
+    await s.look('count');
+    await s.page.waitForFunction(() => document.querySelector('#ask').textContent === 'You play');
     // Six taps on the beat of the page's own clock.
     await s.page.evaluate(async () => {
       const key = document.querySelector('[data-key="67"]');
@@ -110,55 +127,86 @@ const RUNS = {
       }
     });
     await s.see('on the beat');
-    await s.look('echo');
+    await s.look('echo-done');
     await s.tap('Next');
-    await s.see('Listen');
+    await s.see('1 of 4');
     return s;
   },
 
   async copy(browser) {
     const s = await open(browser, 'part2', { part: 1, done: [0] }, 'session');
-    const E = 64; const F = 65; const G = 67; const C = 60; const D = 62;
-    const listen = async () => { await s.tap('Listen'); await s.page.waitForTimeout(250); await s.tap('my turn'); await s.see('Your turn'); };
+    const E = 64; const F = 65; const G = 67; const C = 60;
+    const turn = async () => { await s.tap('my turn'); await s.see('Your turn'); };
     await s.look('listen');
-    await listen();
+    await s.tap('Listen');
+    await s.see('time 1 of 3');
+    await s.look('hearing');
+    await turn();
     await s.look('my-turn');
-    await s.keys(E, E, E);
+    // The right notes an octave too high, and then right.
+    await s.keys(E + 12, E + 12, E + 12);
     await s.see('How was it?');
-    await s.look('judge');
-    await s.tap('Right');
-    await s.see('That is it');
+    await s.tap(YES);
+    await s.see('too high on the piano');
+    await s.look('octave');
+    await s.tap('Try again');
+    await s.see('That is normal');
+    await s.tap('My turn');
+    await s.see('Play E, E, E');
+    await s.keys(E, E, E);
+    await s.tap(YES);
+    await s.see('Your ear was right');
     await s.look('verdict');
     await s.tap('Go on');
     await s.see('Now you see it');
     await s.look('on-paper');
     await s.tap('Next bit');
-    // The second bit goes wrong first, and then the keys help.
-    await listen();
+    // A wrong note, then a miss without keys, then only the first two notes, then all of it.
+    await turn();
     await s.keys(E, F, C);
-    await s.tap('Right');
-    await s.see('should be');
+    await s.tap(YES);
+    await s.see('should be G');
     await s.look('wrong');
     await s.tap('Try again');
-    await s.see('The keys show you');
+    await s.tap('My turn');
+    await s.see('Play E, G, C');
     await s.look('help');
+    await s.tap('Not yet');
+    await s.see('Only the first two notes');
+    await s.tap('My turn');
+    await s.see('Play E, G. ');
+    await s.look('two-notes');
+    await s.tap(YES);
+    await s.see('Good. Now all of it');
+    await s.tap('My turn');
+    await s.see('Play E, G, C');
     await s.keys(E, G, C);
-    await s.tap('Right');
+    await s.tap(YES);
     await s.tap('Go on');
+    await s.see('Now you see it');
     await s.tap('Next bit');
-    for (const bit of [[C, D, E], [E, G, C, D, E]]) {
-      await listen();
-      await s.keys(...bit);
-      await s.tap('Right');
-      await s.tap('Go on');
-      if (bit.length < 5) await s.tap('Next bit');
-    }
+    // Four misses lead to an honest way out.
+    await turn();
+    for (let i = 0; i < 3; i++) { await s.tap('Not yet'); await s.tap('My turn'); await s.see('Your turn'); }
+    await s.tap('Not yet');
+    await s.see('Leave this bit for today');
+    await s.look('leave-it');
+    await s.tap('Go on');
+    await s.see('Now you see it');
+    await s.tap('Next bit');
+    await turn();
+    await s.tap(YES);
     await s.see('That is the whole first line');
     await s.look('whole-line');
     await s.tap('Hear the line');
     await s.page.waitForTimeout(300);
     await s.tap('Done, go on');
     await s.see('Which note does it start on?');
+    // Back leads to the last bit, and the notes are still there.
+    await s.tap('Back');
+    await s.see('4 of 4');
+    const shown = await s.page.locator('.abcjs-note:not(.veil)').count();
+    if (shown < 11) problems.push(`part2: after Back only ${shown} notes are on the paper`);
     return s;
   },
 
@@ -166,18 +214,22 @@ const RUNS = {
     const s = await open(browser, 'part3', { part: 2, done: [0, 1] }, 'session');
     await s.see('Which note does it start on?');
     await s.look('first-note');
-    await s.page.locator('button:visible', { hasText: /^E$/ }).first().click();
+    await s.page.locator('.foot button', { hasText: /^E$/ }).click();
     await s.see('Look again');
-    for (const note of [/^C$/, /^G$/]) { const b = s.page.locator('button:visible', { hasText: note }); if (await b.count()) await b.first().click(); }
+    await s.look('look-again');
+    for (const note of [/^C$/, /^G$/]) { const b = s.page.locator('.foot button', { hasText: note }); if (await b.count()) { await s.page.waitForTimeout(130); await b.first().click(); } }
     await s.see('Say it: up, down or same');
-    await s.look('say-it');
     await s.tap('Show me');
     await s.look('steps');
+    await s.tap('Slower');
+    await s.see('Faster');
     await s.tap('Count me in');
-    await s.see('Keep going');
-    await s.look('reading');
+    await s.page.waitForSelector('.ask .count');
+    await s.look('count');
+    await s.see('You play');
     await s.tap('Stop');
     await s.see('Was that the line?');
+    await s.look('compare');
     await s.tap('Hear it');
     await s.tap('Another line');
     await s.see('Which note does it start on?');
@@ -189,34 +241,69 @@ const RUNS = {
     await s.see('Play the line you learned');
     await s.look('song');
     await s.tap('Count me in');
-    await s.page.waitForTimeout(1700);
+    await s.page.waitForSelector('.ask .count');
+    await s.look('count');
+    await s.see('You play');
     await s.look('playing');
-    await s.tap('Stop');
-    await s.see('Where did it slip?');
-    await s.look('slip');
+    await s.see('Where did it go wrong?');
+    await s.look('where');
     await s.page.locator('.barhit').nth(2).click();
     await s.see('Only bar 3');
     await s.look('fix');
-    for (const last of [false, true]) {
-      await s.tap('Count me in');
-      await s.see('How was it?');
-      await s.tap('Not quite');
-      await s.see('One breath');
-      if (!last) await s.look('breath');
-      await s.tap('Go on');
-    }
-    await s.see('hard for most beginners');
+    await s.tap('Back to the song');
+    await s.see('Play the line you learned');
+    await s.tap('Slower');
+    await s.tap('Count me in');
+    await s.see('Where did it go wrong?');
+    await s.tap('Nowhere');
+    await s.see('Black keys only');
+    return s;
+  },
+
+  async ladder(browser) {
+    const s = await open(browser, 'ladder', { song: 'jingle', level: 1 }, 'play');
+    await s.page.locator('.barhit').nth(2).click();
+    await s.tap('Fix bar 3');
+    await s.see('Only bar 3');
+    const go = async (answer) => { await s.tap('Count me in'); await s.see('How was it?'); await s.tap(answer); };
+    await go('Not yet');
+    await s.see('One breath');
+    await s.look('breath');
+    await s.tap('Go on');
+    await go('Not yet');
+    await s.see('So we make it easier');
+    await s.tap('Go on');
     await s.look('easier');
-    for (let i = 0; i < 3; i++) { await s.tap('Count me in'); await s.see('How was it?'); await s.page.locator('.foot button', { hasText: /^Right$/ }).click(); if (i < 2) await s.tap('Go on'); }
+    // Two good ones on the first half, two on the second, and only then the whole bar counts.
+    await go(YES); await s.tap('Go on'); await go(YES); await s.see('A step harder'); await s.tap('Go on');
+    await s.look('second-half');
+    await go(YES); await s.tap('Go on'); await go(YES); await s.see('Now the whole bar again'); await s.tap('Go on');
+    if (await s.page.locator('.dots .heard').count()) problems.push('ladder: the easy version was counted as the whole bar');
+    for (let i = 0; i < 3; i++) { await go(YES); if (i < 2) await s.tap('Go on'); }
     await s.see('Now with the bar before');
     await s.look('joined');
     await s.tap('Back to the song');
-    await s.see('Play the line you learned');
+    await s.page.waitForSelector('.barhit');
+    return s;
+  },
+
+  async quick(browser) {
+    const s = await open(browser, 'part4b', { part: 3, done: [0, 1, 2] }, 'session');
     await s.tap('Count me in');
-    await s.page.waitForTimeout(200);
-    await s.tap('Stop');
+    await s.see('Where did it go wrong?');
     await s.tap('Nowhere');
+    await s.see('Once more, a little faster?');
+    await s.look('faster');
+    await s.tap('Next part');
     await s.see('Black keys only');
+    // The numbers at the top lead to any part.
+    await s.tap('2');
+    await s.see('1 of 4');
+    await s.page.reload();
+    await s.see('1 of 4');
+    await s.tap('Leave');
+    await s.see('Go on,');
+    await s.look('today-open');
     return s;
   },
 
@@ -231,20 +318,62 @@ const RUNS = {
     await s.look('once-more');
     await s.tap('Finish');
     await s.see('Session 1 is done');
+    await s.tap('Yes, put the key in place');
+    await s.see('your first black key is in place');
     await s.tap('Tired');
     await s.look('done');
-    await s.tap('To Today');
+    await s.page.reload();
     await s.see('Done for today');
     await s.look('today');
+    await s.go('path');
+    await s.see('1 so far');
+    await s.go('today');
+    // Playing one part again must not undo the finished session.
+    await s.page.locator('.part').nth(4).click();
+    await s.see('Black keys only');
+    await s.tap('Leave');
+    await s.see('Done for today');
+    return s;
+  },
+
+  async short(browser) {
+    const s = await open(browser, 'short', {});
+    await s.tap('Only 5 minutes');
+    await s.tap('I sit well');
+    await s.tap('Next');
+    await s.see('One good sound');
+    await s.tap('Next');
+    await s.see('1 of 4');
+    await s.tap('Listen');
+    for (let i = 0; i < 4; i++) { await s.tap('my turn'); await s.see('Your turn'); await s.tap(YES); if (i < 3) await s.tap('Next bit'); }
+    await s.tap('Done, go on');
+    await s.see('And the new line, once more');
+    await s.tap('Finish');
+    await s.see('That is enough for today');
+    await s.look('enough');
+    await s.tap('Stop here');
+    await s.see('Go on,');
     return s;
   },
 
   async player(browser) {
     const s = await open(browser, 'player', { song: 'jingle', level: 2 }, 'play');
+    const song = async (id, level) => {
+      await s.page.evaluate(([i, l]) => { localStorage.setItem('pianoai-mockup', JSON.stringify({ ...JSON.parse(localStorage.getItem('pianoai-mockup')), song: i, level: l })); }, [id, level]);
+      await s.page.reload();
+      await s.page.waitForSelector('.barhit, .chordbar');
+      await s.page.waitForTimeout(120);
+    };
     await s.look('jingle');
     await s.tap('Play');
+    await s.page.waitForSelector('.topcount .count');
+    await s.look('count');
     await s.page.waitForSelector('.now');
     await s.look('running');
+    // A new tempo goes on from the bar that sounds.
+    await s.page.locator('[data-do="tempo -4"]').click();
+    await s.page.waitForTimeout(300);
+    if (!(await s.page.locator('.now').count())) problems.push('player: the music stopped after a new tempo');
     await s.tap('Stop');
     await s.page.locator('[data-do="plevel 5"]').click();
     await s.page.locator('.barhit').nth(4).click();
@@ -260,22 +389,45 @@ const RUNS = {
     await s.see('Only bar 5');
     await s.look('fix');
     await s.tap('Back to the song');
+    await s.tap('Fix a bar');
+    await s.look('tap-the-bar');
+    await s.page.locator('.barhit').nth(1).click();
+    await s.see('Only bar 2');
+    await s.tap('Back to the song');
     await s.tap('Words');
     await s.look('no-words');
-    // A long song turns its own pages.
-    await s.page.evaluate(() => { localStorage.setItem('pianoai-mockup', JSON.stringify({ ...JSON.parse(localStorage.getItem('pianoai-mockup')), song: 'an', level: 3 })); });
-    await s.page.reload();
-    await s.page.waitForSelector('.barhit');
+    // A song with a pickup: the first bar is fixed without it.
+    await song('am', 2);
+    await s.look('away');
+    await s.page.locator('.barhit').nth(0).click();
+    await s.tap('Fix bar 1');
+    await s.see('Only bar 1');
+    const notes = await s.page.locator('.abcjs-note.abcjs-v0:not(.abcjs-rest)').count();
+    if (notes !== 3) problems.push(`player: bar 1 of Away in a Manger shows ${notes} notes, not 3`);
+    await s.tap('Back to the song');
+    return s;
+  },
+
+  async pages(browser) {
+    const s = await open(browser, 'pages', { song: 'an', level: 3 }, 'play');
     await s.look('angels');
+    const y = () => s.page.evaluate(() => document.querySelector('.music').scrollTop);
+    await s.tap('More below');
+    await s.page.waitForTimeout(700);
+    if ((await y()) < 60) problems.push('pages: “More below” does not turn the page');
+    await s.look('more');
+    await s.page.evaluate(() => { document.querySelector('.music').scrollTop = 0; });
     await s.tap('Play');
     await s.page.waitForFunction(() => document.querySelector('.music').scrollTop > 60);
     await s.page.waitForTimeout(500);
     await s.look('page-turned');
     await s.tap('Stop');
-    // A chord chart.
-    await s.page.evaluate(() => { localStorage.setItem('pianoai-mockup', JSON.stringify({ ...JSON.parse(localStorage.getItem('pianoai-mockup')), song: 'hl', level: 3 })); });
+    await s.page.evaluate(() => { localStorage.setItem('pianoai-mockup', JSON.stringify({ ...JSON.parse(localStorage.getItem('pianoai-mockup')), song: 'hl', level: 1 })); });
     await s.page.reload();
     await s.page.waitForSelector('.chordbar');
+    const keys = await s.page.locator('#under .on').count();
+    if (keys !== 1) problems.push(`pages: the bass level of a chord chart lights ${keys} keys, not 1`);
+    await s.page.locator('[data-do="plevel 3"]').click();
     await s.tap('Play');
     await s.page.waitForSelector('.chordbar.go');
     await s.look('chords');
@@ -292,7 +444,7 @@ const RUNS = {
     await s.see('Level in five of six');
     await s.look('video-answer');
     await s.tap('Save it');
-    await s.page.evaluate(() => { location.hash = 'add'; });
+    await s.go('add');
     await s.see('Add a song');
     await s.tap('Take photo');
     await s.tap('Another page');
@@ -304,12 +456,17 @@ const RUNS = {
     await s.page.waitForSelector('#list');
     await s.tap('Swedish');
     await s.look('swedish');
-    await s.page.fill('#find', 'nu');
+    for (const [text, title] of [['stilla natt', 'Silent Night'], ['BJALLER', 'Jingle Bells'], ['beethoven', 'Ode to Joy']]) {
+      await s.page.fill('#find', text);
+      if ((await s.page.locator('#list button').count()) !== 1 || !(await s.page.textContent('#list button')).includes(title)) problems.push(`examples: “${text}” does not find ${title}`);
+    }
     await s.look('search');
+    await s.page.fill('#find', 'jul igen');
     await s.tap('Nu är det jul igen');
     await s.see('On the list, but not in the mockup yet');
-    await s.page.evaluate(() => { location.hash = 'setup'; });
-    await s.page.locator('[data-do="logo note"]').click();
+    await s.go('setup');
+    await s.page.locator('[data-do="logo hands"]').click();
+    await s.look('logo');
     await s.tap('Mockup');
     await s.see('What works in this mockup');
     await s.look('about');

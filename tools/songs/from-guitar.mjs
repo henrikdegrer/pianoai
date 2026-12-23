@@ -2,7 +2,9 @@
 //
 //   node tools/songs/from-guitar.mjs <path to guardian/tools/melodies/songs.txt> [--words]
 //
-// Melodies move to a key where the right hand stays above the left hand and few black keys are needed.
+// Tunes move to C if they can, because the path teaches the chords C, G7 and F, and otherwise to the key
+// with the fewest black keys. The right hand always stays above the left hand. Finger numbers for the
+// right hand are worked out by the rules in fingering.mjs.
 // Songs that have only chords there (still under copyright) come over as chord charts, in an easy key.
 // The result is docs/mockup/library.js. --words also prints the lyrics, to check the hyphens by eye.
 //
@@ -12,6 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fingers, printed } from './fingering.mjs';
 
 const [file, flag] = process.argv.slice(2);
 if (!file) { console.error('Give the path to songs.txt'); process.exit(1); }
@@ -20,6 +23,12 @@ const OUT = path.join(import.meta.dirname, '../../docs/mockup/library.js');
 // Songs that the piano app writes out by hand, with fingers, or that are guitar parts rather than tunes.
 const BY_HAND = new Set(['sn', 'jb', 'oj', 'tw', 'os', 'jw']);
 const CHORDS_ONLY = new Set(['bl', 'hr']);
+// Chords that are swapped for one the player has learned, where it fits the tune just as well.
+const SIMPLER = { ot: { Dm: 'G7' } };
+// Bars where another chord fits the tune better, in the key of the guitar file.
+const BETTER = { an: { 13: 'G', 19: 'G' }, dh: { 11: 'G' }, ot: { 5: 'G C' } };
+const TITLE = { bl: '12-bar blues' };
+const BY = { am: 'James R. Murray, 1887', bl: 'Traditional' };
 
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const OPEN = { 6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64 };
@@ -60,6 +69,7 @@ for (const raw of fs.readFileSync(file, 'utf8').split('\n')) {
 // ---- Choose a key ----
 
 const SIGNATURE = { 0: 0, 7: 1, 5: 1, 2: 2, 10: 2 }; // how many sharps or flats C, G, F, D and Bb have
+const KNOWN = new Set(['C', 'G7', 'F', 'G', 'Am', 'Dm']); // chords that lie under the hand in C
 function tonicOf(s) {
   const m = s.meta.match(/\b([A-G][#b]?) (major|minor)\b/);
   if (m) return { pc: pitchClass(m[1]), minor: m[2] === 'minor' };
@@ -71,16 +81,21 @@ const rootOf = (chord) => chord.match(/^[A-G][#b]?/)[0];
 function keyForTune(s) {
   const { pc, minor } = tonicOf(s);
   const all = [...s.pickup, ...s.bars.flat()].filter((n) => !n.rest).map((n) => n.midi);
+  // Old minor tunes with a raised sixth note (Dorian) have the signature of the key a whole step below.
+  const has = (step) => all.some((m) => (m - pc + 120) % 12 === step);
+  const dorian = minor && has(9) && !has(8);
   let best;
   for (let move = -12; move <= 30; move++) {
-    const major = (pc + move + (minor ? 3 : 0) + 120) % 12;
+    const major = (pc + move + (dorian ? 10 : minor ? 3 : 0) + 120) % 12;
     if (!(major in SIGNATURE)) continue;
     const low = Math.min(...all) + move;
     const high = Math.max(...all) + move;
     if (low < 60) continue; // the left hand lives below middle C
     const black = all.filter((m) => [1, 3, 6, 8, 10].includes((m + move) % 12)).length / all.length;
-    const cost = SIGNATURE[major] * 2.2 + black * 14 + Math.max(0, high - 76) * 1.5 + (low - 60) * 0.45;
-    if (!best || cost < best.cost) best = { move, cost, major, minor };
+    // Up to the A above the staff is fine. Chords that the path does not teach count a little.
+    const strange = [...new Set(s.chords.flat())].filter((c) => !KNOWN.has(moveChord(c, move, major))).length;
+    const cost = SIGNATURE[major] * 3 + black * 14 + strange * 0.5 + Math.max(0, high - 79) * 0.6 + Math.max(0, high - 81) * 6 + (low - 60) * 0.12;
+    if (!best || cost < best.cost) best = { move, cost, major, minor, dorian };
   }
   return best;
 }
@@ -103,7 +118,7 @@ function keyForChords(s) {
 }
 
 const spell = (pc, major) => ([5, 10, 3].includes(major) ? FLAT : major === 0 ? FLAT : SHARP)[(pc + 120) % 12];
-const keyName = ({ major, minor }) => (minor ? `${spell(major + 9, major)}m` : spell(major, major));
+const keyName = ({ major, minor, dorian }) => (dorian ? `${spell(major + 2, major)}dor` : minor ? `${spell(major + 9, major)}m` : spell(major, major));
 const moveChord = (chord, move, major) => spell(pitchClass(rootOf(chord)) + move, major) + chord.slice(rootOf(chord).length).replace(/\/([A-G][#b]?)$/, '');
 
 // ---- Put the hyphens back ----
@@ -121,7 +136,7 @@ function wordList() {
 const EXTRA = new Set(['bethlehem', 'gloria', 'excelsis', 'hosanna', 'rosemary', 'scarborough', 'dormez', 'jacques', 'frère', 'sonnez', 'matines', 'everlasting', 'christmas']);
 // Short words that the list would leave apart, because their parts are words too.
 const ALWAYS = new Set(['going', 'also', 'away', 'asleep', 'adore', 'upon', 'santa', "satan's", 'afar', 'reply', 'angel', 'deo', 'manger', "summer's", "wouldn't", 'shineth']);
-const NEVER = new Set(['truelove', 'whenwe']);
+const NEVER = new Set(['truelove', 'whenwe', 'outjumps', 'langsyne']);
 const clean = (s) => s.toLowerCase().replace(/[^a-zà-ÿ']/g, '');
 
 function hyphens(notes, words, apart = new Set()) {
@@ -150,28 +165,46 @@ function hyphens(notes, words, apart = new Set()) {
 
 const NOTE = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const pitch = (midi) => NOTE[midi % 12] + (Math.floor(midi / 12) - 1);
-const token = (n, move) => (n.rest ? `r,${n.beats}` : `${pitch(n.midi + move)},${n.beats},,${n.word}`);
+const token = (n, move) => (n.rest ? `r,${n.beats}` : `${pitch(n.midi + move)},${n.beats},${n.finger ?? ''},${n.word}`);
+
+/** Adds the printed finger numbers to the notes of a tune. */
+function addFingers(s, move, unit, flats) {
+  const beat = unit === 8 ? 3 : 1;
+  const notes = [];
+  let last = null;
+  let rested = false;
+  for (const n of [...s.pickup, ...s.bars.flat()]) {
+    if (n.rest) { rested = true; continue; }
+    const ends = last && /[,.!?;:]$/.test(last.word) && last.beats >= beat;
+    notes.push({ note: n, midi: n.midi + move, quick: n.beats < beat, breath: Boolean(rested || ends || (last && last.beats >= 2 * beat)) });
+    last = n;
+    rested = false;
+  }
+  printed(notes, fingers(notes, flats), flats).forEach((f, i) => { notes[i].note.finger = f; });
+}
 const whites = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i).filter((m) => ![1, 3, 6, 8, 10].includes(m % 12)).length;
 
 const words = wordList();
 const out = [];
 for (const s of songs) {
   if (BY_HAND.has(s.id)) continue;
+  for (const [bar, names] of Object.entries(BETTER[s.id] ?? {})) s.chords[bar - 1] = names.split(' ');
   const tune = s.bars.length > 0 && !CHORDS_ONLY.has(s.id);
   const key = tune ? keyForTune(s) : keyForChords(s);
   const from = tonicOf(s);
   const entry = {
-    id: s.id, title: s.title, by: s.meta.split('·')[0].trim(), shelf: s.shelf, beats: s.beats, unit: s.beats === 6 ? 8 : 4, tempo: s.tempo,
+    id: s.id, title: TITLE[s.id] ?? s.title, by: BY[s.id] ?? s.meta.split('·')[0].trim(), shelf: s.shelf, beats: s.beats, unit: s.beats === 6 ? 8 : 4, tempo: s.tempo,
     key: keyName(key), was: spell(from.pc, from.pc) + (from.minor ? 'm' : ''),
-    chords: s.chords.map((bar) => bar.map((c) => moveChord(c, key.move, key.major)).join(' ')).join(' | '),
+    chords: s.chords.map((bar) => bar.map((c) => moveChord(c, key.move, key.major)).map((c) => (tune && SIMPLER[s.id]?.[c]) || (tune && key.major === 0 && !key.minor && c === 'G' ? 'G7' : c)).filter((c, i, all) => c !== all[i - 1]).join(' ')).join(' | '),
   };
-  const kinds = new Set(s.chords.flat()).size;
+  const kinds = new Set(entry.chords.split(/[ |]+/)).size;
   if (tune) {
     hyphens([...s.pickup, ...s.bars.flat()], words, new Set(s.id === 'uh' ? ['upon'] : []));
     const all = [...s.pickup, ...s.bars.flat()].filter((n) => !n.rest);
     const low = Math.min(...all.map((n) => n.midi)) + key.move;
     const high = Math.max(...all.map((n) => n.midi)) + key.move;
     entry.range = [low, high];
+    addFingers(s, key.move, entry.unit, [5, 10].includes(key.major));
     if (s.pickup.length) entry.pickup = s.pickup.map((n) => token(n, key.move)).join(' ');
     entry.bars = s.bars.map((bar) => bar.map((n) => token(n, key.move)).join(' '));
     const quick = all.some((n) => n.beats < (entry.unit === 8 ? 1 : 0.5)) ? 1 : 0;

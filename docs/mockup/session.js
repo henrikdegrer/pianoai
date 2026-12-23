@@ -1,68 +1,85 @@
 // The first session: five parts, played step by step. Each step is an ordinary async function that
 // draws the screen, waits for a tap, and returns 'next', 'back' or nothing when the player has left.
-import { $, $$, actions, begin, drawNotes, ear, follow, lightKeys, piano, playable, playOrTap, save, soundReady, state, wait } from './ui.js';
+import { $, $$, actions, begin, buttons, countUp, drawNotes, ear, follow, lightKeys, piano, playable, playOrTap, save, soundReady, state, stayAwake, wait } from './ui.js';
 import * as D from './draw.js';
 import * as M from './music.js';
-import { PARTS } from './content.js';
+import { PARTS, STEPS } from './content.js';
 import { fixBar } from './player.js';
 import { year } from './year.js';
 
 const song = M.songById('jingle');
 const LINE = 3; // the first line is bars 1 to 4
 const tune = M.events(song, 1, 0, LINE);
+const FINGER = { 60: 1, 62: 2, 64: 3, 65: 4, 67: 5 };
 const NAMES = ['C', 'C sharp', 'D', 'E flat', 'E', 'F', 'F sharp', 'G', 'A flat', 'A', 'B flat', 'B'];
+const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five'];
 const say = (midi) => (midi === null ? 'something unclear' : NAMES[midi % 12]);
+const hears = () => Boolean(state.listen && ear.mic);
+const pace = (normal, slow) => (state.slow ? slow : normal);
+const GAP = 0.3; // stage 1 has separate notes, so the iPad plays its examples that way too
 
 let left = () => true; // true when the player has gone to another screen
 let answer = null;
 actions.step = (arg) => answer?.(arg);
 const choice = () => new Promise((done) => { answer = done; });
 actions.end = () => { piano.stop(); location.hash = 'today'; };
+actions.jump = (part) => { state.part = Number(part); state.only = false; save(); sessionScreen($('#main')); };
+actions.hearing = async () => {
+  if (hears()) { ear.stop(); state.listen = false; } else if (await ear.start()) state.listen = true; else return;
+  save();
+  sessionScreen($('#main'));
+};
 
-function page({ ask = '', sub = '', body = '', foot = '' }) {
-  $('.stage .body').innerHTML = `${ask ? `<div><p class="ask" id="ask">${ask}</p><p class="sub" id="sub">${sub}</p></div>` : ''}${body}`;
-  $('.stage .foot').innerHTML = foot;
-}
 const button = (arg, label, kind = '') => `<button class="${kind}" data-do="step ${arg}">${label}</button>`;
 const setAsk = (ask, sub = '') => { $('#ask').innerHTML = ask; $('#sub').innerHTML = sub; };
-const foot = (html) => { $('.stage .foot').innerHTML = html; };
-const listening = () => foot('<p class="soft" style="font-size:23px">Listen…</p>');
+/** Draws a step: what to do on top, always in the same place, the work below it, and the buttons. */
+function page({ ask, sub = '', body = '', row = {} }) {
+  $('.stage .body').innerHTML = `<div class="say" aria-live="polite"><h1 class="ask" id="ask">${ask}</h1><p class="sub" id="sub">${sub}</p></div><div class="work">${body}</div>`;
+  buttons(row);
+}
+/** The count-in as a heading, and then whose turn it is. */
+const countIn = (beats, then, start = `You start after ${beats}.`) => (b) => { if (b < 0) setAsk(countUp(b + beats + 1, beats), start); else if (b === 0) setAsk(...then); };
 
 function header(part) {
-  const marks = PARTS.map((p, i) => `<i class="${i === part ? 'on' : state.done.includes(i) ? 'done' : ''}">${i + 1}</i>`).join('');
-  return `<header class="top"><button class="pill" data-do="end">Leave</button><div class="steps" role="img" aria-label="Part ${part + 1} of 5">${marks}</div><span class="soft" style="min-width:104px;text-align:right">${PARTS[part].name}</span></header>`;
+  const keys = PARTS.map((p, i) => `<button class="${i === part ? 'on' : state.done.includes(i) ? 'done' : ''}" data-do="jump ${i}" aria-label="Part ${i + 1}, ${p.name}"${i === part ? ' aria-current="step"' : ''}>${i + 1}${i === part ? ` ${p.name}` : ''}</button>`).join('');
+  return `<header class="top"><button class="pill" data-do="end">Leave</button><nav class="steps" aria-label="The five parts">${keys}</nav><button class="pill" data-do="hearing" aria-pressed="${hears()}">${hears() ? 'Microphone on' : 'Microphone off'}</button></header>`;
 }
 
 export async function sessionScreen(main) {
   left = begin();
   const gone = left;
-  navigator.wakeLock?.request('screen').catch(() => {});
-  const flow = [[sit, 0], [oneNote, 0], [echo, 0], [copy, 1], [read, 2], [ownSong, 3], [play, 4]];
-  let at = Math.max(0, flow.findIndex(([, part]) => part === (state.part ?? 0)));
+  stayAwake();
+  // The short version is the bit that matters most: the new bit by ear, and the same once more at the end.
+  const flow = state.only
+    ? [[sit, 0], [hand, 0], [oneNote, 0], [copy, 1], [onceMore, 1]]
+    : [[sit, 0], [hand, 0], [oneNote, 0], [echo, 0], [copy, 1], [read, 2], [ownSong, 3], [blackKeys, 4], [onceMore, 4]];
+  let at = Math.max(0, flow.findIndex(([, part]) => part === state.part));
   while (at < flow.length) {
     const [step, part] = flow[at];
+    state.part = part;
+    save();
     main.innerHTML = `${header(part)}<div class="stage"><section class="body"></section><section class="foot"></section></div>`;
     main.style.minHeight = '100dvh';
     const result = await step();
     if (gone()) return;
     piano.stop();
     if (result === 'back') { at = Math.max(0, at - 1); continue; }
-    if (flow[at + 1]?.[1] !== part && !state.done.includes(part)) { state.done.push(part); state.part = Math.min(4, part + 1); save(); }
+    if (flow[at + 1]?.[1] !== part && !state.done.includes(part)) state.done.push(part);
     at++;
   }
-  await finish(main);
+  if (state.only) enough(main); else finish(main);
 }
 
 // ---- 1. Get ready ----
 
 const SEATS = {
   good: [{}, 'Elbows level with the white keys, or a little higher.'],
-  low: [{ seat: -46 }, 'Too low: the forearm climbs and the wrist sinks.'],
-  high: [{ seat: 44 }, 'Much too high: you lean on the keys.'],
+  low: [{ seat: -62 }, 'Too low: the forearm climbs and the wrist sinks.'],
+  high: [{ seat: 34 }, 'Much too high: you lean on the keys.'],
   up: [{ shoulders: 22 }, 'Shoulders up: breathe out and let them drop.'],
 };
 actions.seat = (id) => {
-  $('#seat').innerHTML = D.player(SEATS[id][0]);
+  $('#seat').innerHTML = D.player({ ...SEATS[id][0], label: SEATS[id][1] });
   $('#seat-text').textContent = SEATS[id][1];
   $$('[data-do^="seat "]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.do === `seat ${id}`));
 };
@@ -70,49 +87,61 @@ actions.check = (_, el) => el.setAttribute('aria-pressed', el.getAttribute('aria
 
 async function sit() {
   const look = [['good', 'Good'], ['low', 'Too low'], ['high', 'Too high'], ['up', 'Shoulders up']];
-  page({
-    body: `<div class="two"><div><div id="seat">${D.player({ label: 'A player at an upright piano, elbows level with the keys' })}</div>
-        <p id="seat-text" class="small soft" style="text-align:center;min-height:1.5em;margin:4px 0 10px">${SEATS.good[1]}</p>
+  $('.stage .body').innerHTML = `<div class="two" style="margin:auto 0"><div><div id="seat">${D.player({ label: SEATS.good[1] })}</div>
+        <p id="seat-text" class="soft" style="text-align:center;min-height:1.5em;margin:4px 0 10px" aria-live="polite">${SEATS.good[1]}</p>
         <div class="chips" style="justify-content:center">${look.map(([id, name]) => `<button data-do="seat ${id}" aria-pressed="${id === 'good'}">${name}</button>`).join('')}</div></div>
-      <div><h1 style="margin-bottom:22px">First, sit well</h1><div class="checks">
-        ${['Front half of the bench, feet flat', 'Upper arms hang from the shoulders', 'Elbows level with the white keys', 'Wrist level, fingertip firm'].map((t) => `<button data-do="check" aria-pressed="false">${t}</button>`).join('')}
-      </div></div></div>`,
-    foot: button('next', 'I sit well', 'go big'),
+      <div><h1 style="margin-bottom:20px">First, sit well</h1><div class="checks">
+        ${['Front half of the bench, feet flat', 'Upper arms hang from the shoulders', 'Elbows as high as the white keys. If they are lower, raise the bench', 'Wrist level, fingertip firm'].map((t) => `<button data-do="check" aria-pressed="false">${t}</button>`).join('')}
+      </div><p class="soft" style="margin-top:18px">To check alone, slide your forearms straight towards the keys. If they meet the wood below the keys, you sit too low. No knob on the bench? Use a firm cushion.</p></div></div>`;
+  buttons({ main: button('next', 'I sit well', 'go big') });
+  return choice();
+}
+
+async function hand() {
+  page({
+    ask: 'Your right hand first', sub: 'The thumb is 1, the long finger is 3 and the little finger is 5.',
+    body: `<div style="width:min(660px, 58vh);margin:0 auto">${D.fingerMap()}</div>
+      <p class="sub" style="color:var(--ink)">On the guitar, 1 is the index finger. Here it is the thumb.<br><b style="color:var(--r)">Blue</b> always means the right hand, <b style="color:var(--l)">orange</b> the left.</p>`,
+    row: { left: button('back', 'Back', 'quiet'), main: button('next', 'Next', 'go big') },
   });
   return choice();
 }
 
 async function oneNote() {
-  const pics = [['lift', 'Lift', 'The arm lifts, the hand hangs.'], ['drop', 'Drop', 'Finger 3 lands and stays firm.'], ['rest', 'Rest', 'Stop pressing. Wrist level.'], ['float', 'Float', 'The wrist floats up and takes the finger along.']];
+  const pics = [['lift', 'Lift', 'The arm lifts, the hand hangs.'], ['drop', 'Drop', 'Let the arm fall. Do not hit. Finger 3 lands and stays firm.'], ['rest', 'Rest', 'Keep the key down, but stop pushing. The note rings on.'], ['float', 'Float', 'The wrist floats up and takes the finger along.']];
   page({
-    ask: 'One good sound', sub: 'Finger 3, the long one, on D: the white key between two black ones. Five times, slowly.',
+    ask: 'One good sound', sub: 'Right hand, finger 3, on D: the white key in the middle of a pair of black keys. Take the one nearest the middle of your piano.',
     body: `<div class="pics">${pics.map(([kind, name, text]) => `<figure>${D.sideHand(kind, { label: `${name}: ${text}` })}<figcaption><b>${name}</b>${text}</figcaption></figure>`).join('')}</div>
-      <div class="strip">${D.keyboard({ from: 53, to: 74, height: 120, tap: true, names: [60], lit: { 62: { hand: 'r', finger: 3 } }, label: 'D, between two black keys, with finger 3' })}</div>`,
-    foot: `${button('back', 'Back', 'quiet')}${button('hear', 'Hear it')}${button('next', 'Next', 'go big')}`,
+      <div class="row" style="flex-wrap:nowrap;gap:32px"><div class="strip" style="flex:1.2">${D.keyboard({ from: 48, to: 67, height: 100, tap: true, names: [60], lit: { 50: { hand: 'l', finger: 3, soft: true }, 62: { hand: 'r', finger: 3 } }, label: 'D for the right hand, and one octave lower D for the left hand, both with finger 3' })}</div>
+      <p style="flex:1">Five times, slowly, with a breath in between. Then three times with the left hand, on the D one octave lower. <b>Nothing should hurt. If it does, stop.</b></p></div>`,
+    row: { left: button('back', 'Back', 'quiet') + button('hear', 'Hear it'), main: button('next', 'Next', 'go big') },
   });
   playable($('.strip'));
   for (;;) {
     const c = await choice();
     if (c !== 'hear') return c;
     soundReady().then((ok) => { if (ok && !left() && $('.pics')) piano.play([{ at: 0, beats: 2.6, midi: 62, hand: 'r' }], { tempo: 60, length: 3 }); });
+    $('#sub').innerHTML = 'No sound? Swipe down from the top right corner of the iPad, turn off Silent Mode and raise the volume.';
   }
 }
 
 const RHYTHM = [0, 1, 2, 4, 5, 6]; // short short long, short short long
 async function echo() {
   const long = (i) => (i % 3 === 2 ? 2 : 1);
-  const blocks = () => `<div class="blocks" id="blocks">${RHYTHM.map((_, i) => `<i style="flex:${long(i)}">${long(i) === 2 ? 'long' : 'short'}</i>`).join('')}</div>`;
+  const title = ['Echo the rhythm', 'Keep your toes on the floor and lift your heels on every beat. Listen once, then play it back with finger 3 on G.'];
   page({
-    ask: 'Echo the rhythm', sub: 'Rock your heels to the beat. Listen once, then play it back on one key.',
-    body: `${blocks()}<p id="told" class="sub" style="margin-top:46px;min-height:1.5em"></p><div class="strip">${D.keyboard({ from: 60, to: 72, height: 110, tap: true, names: [], lit: { 67: { hand: 'r', finger: 3 } }, label: 'G, with finger 3' })}</div>`,
-    foot: `${button('back', 'Back', 'quiet')}${button('go', 'Start', 'go big')}${button('next', 'Next')}`,
+    ask: title[0], sub: title[1],
+    body: `<div class="blocks" id="blocks">${RHYTHM.map((_, i) => `<i style="flex:${long(i)}">${long(i) === 2 ? 'long' : 'short'}</i>`).join('')}</div>
+      <p id="told" class="sub" style="margin-top:34px;min-height:1.5em" role="status"></p><div class="strip narrow">${D.keyboard({ from: 60, to: 71, height: 120, tap: true, names: [60], lit: { 67: { hand: 'r', finger: 3 } }, label: 'G, with finger 3' })}</div>`,
+    row: { left: button('back', 'Back', 'quiet'), main: button('go', 'Start', 'go big'), right: button('next', 'Next') },
   });
   const taps = [];
   let open = false;
-  const heard = (_, at) => { if (open) taps.push(at); };
-  playable($('.strip'), heard);
+  const heard = (midi, at) => { if (open && midi !== null && midi % 12 === 7) taps.push(at); }; // only G counts, not the clicks
+  playable($('.strip'), (_, at) => heard(67, at));
   for (;;) {
     const c = await choice();
+    if (left()) return null;
     if (c !== 'go') return c;
     if (!(await soundReady())) continue;
     taps.length = 0;
@@ -121,33 +150,41 @@ async function echo() {
     const notes = RHYTHM.map((at, i) => ({ at, beats: long(i) * 0.9, midi: 67, hand: 'r', i }));
     const marks = $$('#blocks i');
     marks.forEach((m) => { m.classList.remove('now'); $('b', m)?.remove(); });
-    $('#told').textContent = 'Listen';
+    $('#told').textContent = '';
+    buttons({ main: button('stop', 'Stop', 'big') });
     let zero = 0;
-    const done = piano.play(notes, {
+    const listening = hears() ? (async () => { while (!left() && zero === 0) await wait(30); while (open && !left()) { const n = await ear.note(() => !open || left()); if (n) heard(n.midi, n.at); } })() : null;
+    const stopped = await playOrTap(choice(), notes, {
       tempo, countIn: 4, length: 16, clicks: true,
       onNotes: ([n]) => { marks.forEach((m) => m.classList.remove('now')); marks[n.i].classList.add('now'); },
       onBeat: (b) => {
-        if (b === 7) $('#told').textContent = 'Your turn…';
-        if (b === 8) { zero = performance.now(); open = true; marks.forEach((m) => m.classList.remove('now')); $('#told').textContent = 'You play'; }
+        if (b < 0) setAsk(countUp(b + 5, 4), 'First you listen.');
+        if (b === 0) setAsk('Listen', 'Your turn comes right after.');
+        if (b === 4) setAsk('Your turn after this', 'Finger 3 on G.');
+        if (b === 8) { zero = performance.now(); open = true; marks.forEach((m) => m.classList.remove('now')); setAsk('You play', 'Play it back, with the clicks.'); }
       },
     });
-    const listening = state.listen && ear.mic ? (async () => { while (!left() && zero === 0) await wait(30); while (open && !left()) { const n = await ear.note(() => !open || left()); if (n) heard(n.midi, n.at); } })() : null;
-    if (!(await done)) { open = false; continue; }
     open = false;
+    if (zero === 0) zero = -1;
     await listening;
     if (left()) return null;
-    if (!taps.length) { $('#told').textContent = 'Did it sound the same? If not, once more.'; foot(`${button('back', 'Back', 'quiet')}${button('go', 'Once more')}${button('next', 'It did, go on', 'go big')}`); continue; }
+    marks.forEach((m) => m.classList.remove('now'));
+    if (stopped !== null) { setAsk(...title); buttons({ left: button('back', 'Back', 'quiet'), main: button('go', 'Start', 'go big'), right: button('next', 'Next') }); continue; }
+    if (!taps.length) {
+      setAsk('Did it sound the same?', 'If not, once more. It comes slowly for most people, so there is a short echo in every session.');
+      buttons({ left: button('back', 'Back', 'quiet') + button('go', 'Once more'), main: button('next', 'Next', 'go big') });
+      continue;
+    }
     // Show where each tap came, against where it should be.
     let good = 0;
     RHYTHM.forEach((at, i) => {
       const near = taps.map((t) => t - zero - at * beat).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
       if (Math.abs(near) > beat * 0.6) return;
       if (Math.abs(near) < 130) good++;
-      const box = marks[i];
-      box.insertAdjacentHTML('beforeend', `<b style="left:${Math.max(-6, (near / beat / long(i)) * 100)}%"></b>`);
+      marks[i].insertAdjacentHTML('beforeend', `<b style="left:${Math.max(-6, (near / beat / long(i)) * 100)}%"></b>`);
     });
-    $('#told').textContent = good === 6 ? 'All six on the beat. The marks show where you played.' : `${good} of 6 on the beat. The marks show where you played.`;
-    foot(`${button('back', 'Back', 'quiet')}${button('go', 'Once more')}${button('next', 'Next', 'go big')}`);
+    setAsk(good === 6 ? 'All six on the beat' : `${COUNT[good] ?? good} of six on the beat`, 'The small marks show where you played.');
+    buttons({ left: button('back', 'Back', 'quiet') + button('go', 'Once more'), main: button('next', 'Next', 'go big') });
   }
 }
 
@@ -155,138 +192,168 @@ async function echo() {
 
 // Which notes of the line each bit holds, and how many notes are on paper afterwards.
 const BITS = [
-  { notes: [0, 1, 2], shows: 6, title: 'Three of the same' },
-  { notes: [6, 7, 8], shows: 9, title: 'Up, then down' },
-  { notes: [8, 9, 10], shows: 11, title: 'Back up' },
-  { notes: [6, 7, 8, 9, 10], shows: 11, title: 'The two joined' },
+  { notes: [0, 1, 2], shows: 6, title: 'Three of the same', hint: 'One small drop of the arm for each note.', seen: 'The same three notes. They come twice in the line. Play them again while you look at them.' },
+  { notes: [6, 7, 8], shows: 9, title: 'Up, then down', hint: 'The little finger takes the high note, the thumb the low one.' },
+  { notes: [8, 9, 10], shows: 11, title: 'Back up', hint: 'The thumb first, and then the next two fingers.' },
+  { notes: [6, 7, 8, 9, 10], shows: 11, title: 'The two joined', hint: 'The last two bits, one after the other.' },
 ];
+const middle = (lit = {}) => D.keyboard({ from: 55, to: 76, height: 130, tap: true, names: [60], lit, label: Object.keys(lit).length ? 'The keys to play' : 'The middle of the keyboard' });
 
 async function copy() {
-  const words = song.tune.slice(0, LINE + 1).flat().map((n) => n.word.replace(/[-,!]/g, ''));
-  let shown = 0;
-  let i = 0;
-  let tries = 0;
+  let i = Math.min(state.bit, BITS.length - 1);
+  let waits = true; // the first sound after opening this part waits for a tap
   while (i < BITS.length) {
+    state.bit = i;
+    save();
     const bit = BITS[i];
     const notes = bit.notes.map((k) => tune[k]);
-    const t0 = notes[0].at;
-    const played = notes.map((n) => ({ ...n, at: n.at - t0 }));
-    const length = Math.ceil(Math.max(...played.map((n) => n.at + n.beats)) / 2) * 2;
+    const played = notes.map((n) => ({ ...n, at: n.at - notes[0].at }));
+    const before = i ? BITS[i - 1].shows : 0;
+    const title = `${i + 1} of ${BITS.length}: ${bit.title}`;
     page({
-      ask: 'Listen', sub: 'Hands in your lap. You hear it three times. Hum along the last time.',
-      body: `<div id="paper" class="board" style="min-height:150px"></div><div class="dots" id="dots">${notes.map((_, k) => `<i title="${words[bit.notes[k]]}"></i>`).join('')}</div>
-        <div class="strip" id="strip">${D.keyboard({ from: 55, to: 76, height: 150, tap: true, names: [60], label: 'The middle of the keyboard' })}</div>`,
+      ask: 'Listen', sub: `${title}. Hands in your lap. You hear it three times.`,
+      body: `<div id="paper" class="board"></div><div class="dots" id="dots" aria-hidden="true">${notes.map(() => '<i></i>').join('')}</div><div class="strip" id="strip">${middle()}</div>`,
     });
-    const paper = drawNotes($('#paper'), (perLine) => M.toAbc(song, 1, { last: LINE, chords: false, fingers: 'none', words: false, perLine }), { height: Math.max(170, innerHeight - 800), max: 2.4, min: 0.9 });
-    paper.r.forEach((el, k) => el.classList.toggle('veil', k >= shown));
+    const paper = drawNotes($('#paper'), (perLine) => M.toAbc(song, 1, { last: LINE, chords: false, fingers: 'none', words: false, perLine }), { height: Math.max(130, innerHeight - 640), max: 3, min: 0.9, label: 'The first line of Jingle Bells, as far as you have played it' });
+    paper.r.forEach((el, k) => el.classList.toggle('veil', k >= before));
     const strip = $('#strip');
     const dots = $$('#dots i');
-    let heard = [];
-    let waiting = null;
-    playable(strip, (midi) => waiting?.(midi));
+    const rings = (show) => { $('#dots').style.visibility = show ? 'visible' : 'hidden'; };
+    rings(false);
+    let onKey = null;
+    playable(strip, (midi) => onKey?.(midi));
 
-    const listen = async (times, help = true, tempo = song.tempo) => {
-      if (!(await soundReady())) return false;
-      for (let round = 0; round < times; round++) {
-        const ok = await piano.play(played, {
-          tempo, length,
-          onNotes: (list) => { const k = played.indexOf(list[0]); dots.forEach((d, j) => d.classList.toggle('sing', j === k)); if (help) { lightKeys(strip, list); } },
-        });
-        if (!ok) return false; // someone else has moved on and cleans up
+    /** Plays the bit, or only its first notes. Returns what was tapped meanwhile, or null. */
+    const hear = async ({ times = 1, help = false, tempo = song.tempo, count = played.length, tap = new Promise(() => {}) } = {}) => {
+      if (!(await soundReady())) return 'nosound';
+      const list = played.slice(0, count);
+      const length = Math.ceil(Math.max(...list.map((n) => n.at + n.beats)) / 2) * 2;
+      rings(true);
+      for (let round = 1; round <= times; round++) {
+        if (times > 1) $('#sub').textContent = `${title}. ${COUNT[count]} notes, time ${round} of ${times}.${round === times ? ' Hum along.' : ''}`;
+        const tapped = await playOrTap(tap, list, { tempo, length, gap: GAP, onNotes: ([n]) => { dots.forEach((d, j) => d.classList.toggle('sing', j === list.indexOf(n))); if (help) lightKeys(strip, [n]); } });
         dots.forEach((d) => d.classList.remove('sing'));
-        lightKeys(strip, []);
+        if (help) lightKeys(strip, []);
+        if (tapped !== null || left()) return tapped;
       }
-      return true;
+      return null;
     };
-    const startKey = () => { const k = $(`[data-key="${notes[0].midi}"]`, strip); k.classList.add('on', 'r', 'soft'); };
 
-    foot(`${button('back', 'Back', 'quiet')}${button('listen', 'Listen', 'go big')}`);
-    const first = await choice();
-    if (first === 'back') { if (i === 0) return 'back'; i--; shown = i ? BITS[i - 1].shows : 0; continue; }
-    if (left()) return null;
-    foot(button('turn', 'I have it, my turn'));
-    // The first time the keys light up. After that the ear has to do it.
-    const over = await Promise.race([listen(3, i === 0).then(() => 'turn'), choice()]);
-    if (left()) return null;
-    if (over === 'turn') piano.stop();
-
-    let help = 0;
-    let bitDone = false;
-    while (!bitDone) {
-      heard = [];
-      dots.forEach((d) => { d.className = ''; d.textContent = ''; });
-      lightKeys(strip, []);
-      startKey();
-      const finger = notes[0].finger ?? { 60: 1, 62: 2, 64: 3, 65: 4, 67: 5 }[notes[0].midi];
-      setAsk('Your turn', help === 0 ? `Play it on the piano. Start on ${say(notes[0].midi)} with finger ${finger}.` : help === 1 ? 'The keys show you the way this time. Slower is fine.' : 'Only the first two notes. Small bits are how good players work too.');
-      if (help === 1) lightAll(strip, notes);
-      if (help >= 2) lightAll(strip, notes.slice(0, 2));
-      const want = help >= 2 ? 2 : notes.length;
-      foot(`${button('again', 'Hear it again')}${button('keys', 'Show the keys')}${button('played', 'I played it', 'go big')}`);
-      let result;
-      // Notes come from the piano, if listening is on, or from taps on the drawn keys.
-      let stopEar = false;
-      if (state.listen && ear.mic) (async () => { while (!stopEar && !left()) { const n = await ear.note(() => stopEar || left()); if (n && !stopEar) waiting?.(n.midi); } })();
-      waiting = (midi) => {
-        if (heard.length >= want) return;
-        heard.push(midi);
-        dots[heard.length - 1].classList.add('heard');
-        if (heard.length === want) setTimeout(() => actions.step('played'), 700);
-      };
-      for (;;) {
-        result = await choice();
-        if (left()) { stopEar = true; return null; }
-        if (result === 'again') { waiting = null; listening(); await listen(1, help > 0); startKey(); heard = []; dots.forEach((d) => { d.className = ''; }); break; }
-        if (result === 'keys') { lightAll(strip, notes); continue; }
-        break;
-      }
-      stopEar = true;
-      waiting = null;
-      if (result === 'again') continue;
-      // First your own judgement, then what the iPad heard.
-      setAsk('How was it?', 'Trust your ear first.');
-      foot(`${button('miss', 'Not quite')}${button('right', 'Right', 'go big')}`);
-      const own = await choice();
+    if (waits) {
+      buttons({ left: button('back', 'Back', 'quiet'), main: button('listen', 'Listen', 'go big') });
+      const c = await choice();
       if (left()) return null;
+      if (c === 'back') { if (i === 0) return 'back'; i--; continue; }
+      waits = false;
+    } else { await wait(700); if (left()) return null; }
+    buttons({ left: i ? button('back', 'Back', 'quiet') : '', main: button('turn', 'I have it, my turn', 'big') });
+    // The first time the keys light up. After that the ear has to do it.
+    const early = await hear({ times: 3, help: i === 0, tap: choice() });
+    if (left()) return null;
+    if (early === 'nosound') { waits = true; continue; }
+    if (early === 'back') { i--; continue; }
+
+    let misses = 0;
+    let small = false; // only the first notes
+    let on = false;
+    while (!on) {
+      const want = small ? Math.ceil(notes.length / 2) : notes.length;
+      const part = notes.slice(0, want);
+      const names = part.map((n) => say(n.midi));
+      const shown = misses > 0;
+      const heard = [];
+      dots.forEach((d, k) => { d.className = ''; d.hidden = k >= want; d.textContent = shown && k < want ? names[k] : ''; });
+      rings(shown || hears());
+      strip.innerHTML = middle(shown ? Object.fromEntries(part.map((n) => [n.midi, { hand: 'r', finger: FINGER[n.midi] }])) : { [notes[0].midi]: { hand: 'r', finger: FINGER[notes[0].midi], soft: true } });
+      const judge = i === 0 && !hears() && !shown ? ' The iPad cannot hear you now, so you are the judge.' : '';
+      setAsk('Your turn', shown ? `Play ${names.join(', ')}. Slower is fine.` : `Right hand. Start on ${names[0]} with finger ${FINGER[notes[0].midi]}. ${bit.hint}${judge}`);
+      buttons({
+        left: button('again', 'Hear it again') + (shown ? '' : button('keys', 'Show the keys')),
+        main: button('miss', 'Not yet', 'big') + button('right', 'Yes, that was it', 'big'),
+        right: misses ? button('skip', 'Go on anyway') : '',
+      });
+      // Notes come from the piano, if listening is on, or from taps on the drawn keys.
+      let open = true;
+      let timer = 0;
+      onKey = (midi) => {
+        if (heard.length >= want) { heard.length = 0; dots.forEach((d) => d.classList.remove('heard')); }
+        heard.push(midi);
+        rings(true);
+        dots[heard.length - 1].classList.add('heard');
+        clearTimeout(timer);
+        if (heard.length === want) timer = setTimeout(() => { if (open && !left()) setAsk('How was it?', 'Trust your ear first. Then I tell you what I heard.'); }, 600);
+      };
+      if (hears()) (async () => { while (open && !left()) { const n = await ear.note(() => !open || left()); if (n && open && n.midi !== null) onKey?.(n.midi); } })();
+      let own = await choice();
+      open = false;
+      onKey = null;
+      clearTimeout(timer);
+      if (left()) return null;
+      if (own === 'again') { buttons({ main: button('turn', 'My turn', 'big') }); setAsk('Listen', title); await hear({ help: shown, count: want, tempo: shown ? 60 : song.tempo, tap: choice() }); if (left()) return null; continue; }
+      if (own === 'keys') { misses = Math.max(1, misses); continue; }
+      if (own === 'skip') break;
+
       if (heard.length) {
-        const wanted = notes.slice(0, want).map((n) => n.midi);
+        const wanted = part.map((n) => n.midi);
         const wrong = heard.findIndex((m, k) => m !== wanted[k]);
         const same = wrong === -1 && heard.length === want;
-        const names = heard.map(say).join(', ');
-        const verdict = same ? `I heard ${names}. That is it.` : heard[wrong] === undefined || heard.length < want ? `I heard ${names}, and then nothing.` : `I heard ${names}. Note ${wrong + 1} should be ${say(wanted[wrong])}.`;
+        const shift = heard[0] - wanted[0];
+        const octave = !same && heard.length === want && shift % 12 === 0 && heard.every((m, k) => m - wanted[k] === shift);
         dots.forEach((d, k) => { if (heard[k] !== undefined) d.textContent = say(heard[k])[0]; });
-        setAsk(same === (own === 'right') ? (same ? 'Your ear was right' : 'Your ear was right: not quite') : same ? 'It was better than you thought' : 'Listen once more', verdict);
-        foot(same ? button('ok', 'Go on', 'go big') : `${button('retry', 'Try again', 'go big')}${button('ok', 'Go on anyway')}`);
+        const told = `I heard ${heard.map(say).join(', ')}`;
+        const verdict = same ? `${told}. That is it.` : octave ? `The right notes, but too ${shift > 0 ? 'high' : 'low'} on the piano. Start on the ${names[0]} just to the right of middle C.`
+          : heard.length < want ? `${told}, and then nothing.` : `${told}. Note ${wrong + 1} should be ${names[wrong]}.`;
+        setAsk(same ? (own === 'right' ? 'Your ear was right' : 'It was better than you thought') : own === 'miss' ? 'Your ear was right: not yet' : 'Listen once more', verdict);
+        buttons(same ? { main: button('ok', 'Go on', 'go big') } : { left: '', main: button('retry', 'Try again', 'go big'), right: button('skip', 'Go on anyway') });
         const c = await choice();
         if (left()) return null;
-        if (c === 'retry') { tries++; help = Math.min(2, help + 1); listening(); await listen(1, true); if (left()) return null; continue; }
-      } else if (own === 'miss') {
-        tries++;
-        help = Math.min(2, help + 1);
-        setAsk(help === 1 ? 'That is normal' : 'We make it smaller', help === 1 ? 'Listen once more. This time the keys light up.' : 'Two notes first, then the rest.');
-        listening();
-        await listen(1, true);
+        if (c === 'skip') break;
+        own = same ? 'right' : 'miss';
+      }
+      if (own === 'right') {
+        if (!small) { on = true; continue; }
+        small = false;
+        setAsk('Good. Now all of it', `${names.join(', ')}, and then the rest.`);
+        buttons({ main: button('turn', 'My turn', 'big') });
+        await hear({ help: true, tempo: 60, tap: choice() });
         if (left()) return null;
         continue;
       }
-      if (help >= 2) { help = 1; continue; }
-      bitDone = true;
+      misses++;
+      if (misses >= 4) {
+        setAsk('Leave this bit for today', 'It often goes better tomorrow.');
+        buttons({ left: button('retry', 'Once more'), main: button('skip', 'Go on', 'go big') });
+        const c = await choice();
+        if (left()) return null;
+        if (c === 'skip') break;
+        misses = 1;
+        small = false;
+        continue;
+      }
+      small = misses > 1;
+      const less = Math.ceil(notes.length / 2);
+      setAsk(small ? 'We make it smaller' : 'That is normal', small ? `Only the first ${COUNT[less].toLowerCase()} notes.` : 'Listen once more, slowly. The keys light up.');
+      buttons({ main: button('turn', 'My turn', 'big') });
+      dots.forEach((d, k) => { d.className = ''; d.textContent = ''; d.hidden = small && k >= less; });
+      await hear({ help: true, tempo: 60, count: small ? less : notes.length, tap: choice() });
+      if (left()) return null;
     }
 
-    // Only now the same notes on paper.
-    strip.hidden = true;
-    $('#dots').hidden = true;
-    paper.r.forEach((el, k) => { el.classList.toggle('veil', k >= bit.shows); el.classList.toggle('fresh', k >= shown && k < bit.shows); });
-    shown = Math.max(shown, bit.shows);
-    setAsk(i === BITS.length - 1 ? 'That is the whole first line' : 'Now you see it', i === 0 ? 'The same three notes, and the line says them twice. Play them again while you look at the paper.' : 'The same notes on paper. Play them again while you look at them.');
-    foot(`${button('hear', 'Hear the line so far')}${button('next', i === BITS.length - 1 ? 'Done, go on' : 'Next bit', 'go big')}`);
+    // Only now the same notes on paper. The keyboard stays, so that nothing jumps.
+    const last = i === BITS.length - 1;
+    const shows = Math.max(before, bit.shows);
+    rings(false);
+    strip.innerHTML = middle();
+    paper.r.forEach((el, k) => { el.classList.toggle('veil', k >= shows); el.classList.toggle('fresh', k >= before && k < shows); });
+    setAsk(last ? 'That is the whole first line' : 'Now you see it', last ? 'Now play all of it, from the first E. Slowly, while you look at the notes.' : bit.seen ?? 'The same notes, written. Play them again while you look at them.');
+    buttons({ left: button('hear', last ? 'Hear the line' : 'Hear the line so far'), main: button('next', last ? 'Done, go on' : 'Next bit', 'go big') });
     for (;;) {
       const c = await choice();
       if (left()) return null;
       if (c !== 'hear') break;
-      const so = tune.slice(0, shown);
+      const so = tune.slice(0, shows);
       const light = follow(paper, so);
-      piano.play(so, { tempo: song.tempo, onNotes: (n) => light.now(n) }).then(() => light.clear());
+      soundReady().then((ok) => { if (ok && !left() && paper.r[0].isConnected) piano.play(so, { tempo: 72, gap: GAP, onNotes: (n) => light.now(n) }).then(() => light.clear()); });
     }
     piano.stop();
     i++;
@@ -294,40 +361,34 @@ async function copy() {
   return 'next';
 }
 
-/** Shows which keys a bit uses, each with its finger. */
-function lightAll(strip, notes) {
-  const fingers = { 60: 1, 62: 2, 64: 3, 65: 4, 67: 5 };
-  const lit = Object.fromEntries(notes.map((n) => [n.midi, { hand: 'r', finger: fingers[n.midi] }]));
-  const fresh = document.createElement('div');
-  fresh.innerHTML = D.keyboard({ from: 55, to: 76, height: 150, tap: true, names: [60], lit, label: 'The keys to play' });
-  strip.replaceChildren(fresh.firstChild);
-}
-
 // ---- 3. Read ----
 
 let lineSeed = 1;
+const slower = () => button('pace', state.slow ? 'Faster' : 'Slower');
+
 async function read() {
   for (;;) {
     const line = M.readingLine(song, lineSeed);
     const notes = M.events(line, 1);
-    page({ ask: 'Which note does it start on?', sub: 'A new line, with the rhythm you just played.', body: '<div id="paper" class="board"></div><p id="told" class="sub" style="min-height:1.5em"></p>' });
-    const room = { height: Math.max(230, innerHeight - 560), max: 2.7, min: 0.9 };
+    page({ ask: 'Which note does it start on?', sub: 'A new line, with the rhythm you just played.', body: '<div id="paper" class="board"></div><p id="told" class="sub" style="min-height:2.9em" role="status"></p>' });
+    const room = { height: Math.max(200, innerHeight - 560), max: 3, min: 0.9, label: 'A new line to read' };
     let paper = drawNotes($('#paper'), (perLine) => M.toAbc(line, 1, { chords: false, words: false, perLine }), room);
     const firstMidi = notes[0].midi;
-    const options = [...new Set([60, 64, 67, firstMidi])].sort((a, b) => a - b).slice(0, 4);
-    foot(`${button('back', 'Back', 'quiet')}${options.map((m) => button(`is ${m}`, NAMES[m % 12], 'big')).join('')}`);
-    let known = false;
-    while (!known) {
+    const options = [...new Set([60, 64, 67, firstMidi])].sort((a, b) => a - b);
+    buttons({ left: button('back', 'Back', 'quiet'), main: options.map((m) => button(`is ${m}`, NAMES[m % 12], 'big')).join('') });
+    for (let known = false; !known;) {
       const c = await choice();
       if (left()) return null;
       if (c === 'back') return 'back';
       known = c === `is ${firstMidi}`;
-      $('#told').textContent = known ? '' : 'Look again. Middle C sits on its own short line below the staff, and the curl of the clef circles G.';
+      $('#told').textContent = known ? '' : 'Look again. Middle C has a short line of its own below the staff. G sits on the second line from below, where the clef curls around it.';
     }
     paper.r[0].classList.add('now');
     const steps = notes.map((n, i) => (i === 0 ? NAMES[n.midi % 12] : n.midi === notes[i - 1].midi ? 'same' : n.midi > notes[i - 1].midi ? 'up' : 'down'));
-    setAsk('Say it: up, down or same', `Start on ${NAMES[firstMidi % 12]} with finger ${line.start.finger}. Then play it in time.`);
-    foot(`${button('steps', 'Show me')}${button('go', 'Count me in', 'go big')}${button('skip', 'Next part')}`);
+    const start = `Start on ${NAMES[firstMidi % 12]} with finger ${line.start.finger}.`;
+    setAsk('Say it: up, down or same', `${start} Then play it in time.`);
+    let row = () => buttons({ left: button('steps', 'Show me') + slower(), main: button('go', 'Count me in', 'go big'), right: button('skip', 'Next part') });
+    row();
     let tapped = null;
     for (;;) {
       const c = tapped ?? await choice();
@@ -335,37 +396,38 @@ async function read() {
       if (left()) return null;
       if (c === 'skip') return 'next';
       if (c === 'other') { lineSeed++; break; }
+      if (c === 'pace') { state.slow = !state.slow; save(); row(); continue; }
       if (c === 'steps') {
         // The words go right under their notes.
         line.tune.flat().forEach((n, i) => { n.word = steps[i]; });
         paper = drawNotes($('#paper'), (perLine) => M.toAbc(line, 1, { chords: false, perLine }), room);
         continue;
       }
+      if (c !== 'go' && c !== 'hear') { row(); continue; }
       if (!(await soundReady())) continue;
       paper.r.forEach((el) => el.classList.remove('now'));
+      const tempo = pace(72, 54);
       if (c === 'go') {
         // No help on the screen while you read. Only the beat.
         const got = [];
-        let over = false;
-        if (state.listen && ear.mic) (async () => { while (!over && !left()) { const n = await ear.note(() => over || left()); if (n && !over) got.push(n.midi); } })();
-        foot(button('stop', 'Stop'));
-        const stopped = choice().then(() => { piano.stop(); });
-        await piano.play([], { tempo: line.tempo, countIn: 4, length: 16, clicks: true, onBeat: (b) => { $('#told').textContent = b < 0 ? String(b + 5) : 'Keep going, also after a slip'; } });
-        void stopped;
+        let open = true;
+        if (hears()) (async () => { while (open && !left()) { const n = await ear.note(() => !open || left()); if (n && open && n.midi !== null && n.midi < 80) got.push(n.midi); } })();
+        buttons({ main: button('stop', 'Stop', 'big') });
+        await playOrTap(choice(), [], { tempo, countIn: 4, length: 16, clicks: true, onBeat: countIn(4, ['You play', 'Keep going, also after a mistake.'], start) });
         await wait(got.length ? 500 : 0);
-        over = true;
+        open = false;
         if (left()) return null;
         const right = got.filter((m, i) => m === notes[i]?.midi).length;
         $('#told').textContent = got.length ? `I heard ${right} of ${notes.length} notes in the right place.` : '';
         setAsk('Was that the line?', 'Hear it and compare.');
-      }
-      if (c === 'hear') {
+      } else {
         const light = follow(paper, notes);
-        tapped = await playOrTap(choice(), notes, { tempo: line.tempo, length: 16, onNotes: (n) => light.now(n) });
+        tapped = await playOrTap(choice(), notes, { tempo, length: 16, gap: GAP, onNotes: (n) => light.now(n) });
         light.clear();
         if (left()) return null;
       }
-      foot(`${button('go', 'Once more')}${button('hear', 'Hear it')}${button('other', 'Another line')}${button('skip', 'Next part', 'go big')}`);
+      row = () => buttons({ left: button('hear', 'Hear it') + slower() + button('go', 'Once more'), main: button('skip', 'Next part', 'go big'), right: button('other', 'Another line') });
+      if (tapped === null) row();
     }
   }
 }
@@ -373,96 +435,139 @@ async function read() {
 // ---- 4. Your song ----
 
 async function ownSong() {
-  let round = 0;
+  let quick = false; // everything went well, and now a little faster
+  let go = false; // start counting at once
   for (;;) {
-    page({ ask: 'Play the line you learned', sub: 'You play the tune. The iPad plays one low note under each bar.', body: '<div id="paper" class="board"></div>', foot: `${button('back', 'Back', 'quiet')}${button('hear', 'Hear it first')}${button('go', 'Count me in', 'go big')}` });
-    const paper = drawNotes($('#paper'), (perLine) => M.toAbc(song, 2, { last: LINE, perLine }), { height: Math.max(260, innerHeight - 430), max: 2.6, min: 0.85 });
+    const intro = ['Play the line you learned', 'You play the tune with your right hand. The iPad plays one low note under each bar.'];
+    page({ ask: intro[0], sub: intro[1], body: '<div id="paper" class="board"></div>' });
+    const paper = drawNotes($('#paper'), (perLine) => M.toAbc(song, 2, { last: LINE, chords: false, perLine }), { height: Math.max(260, innerHeight - 400), max: 2.8, min: 0.85, label: 'The first line of Jingle Bells' });
     const notes = M.events(song, 2, 0, LINE);
     const light = follow(paper, notes);
-    let c;
+    let c = go ? 'go' : null;
+    go = false;
     for (;;) {
-      c = await choice();
+      if (c === null) {
+        buttons({ left: button('back', 'Back', 'quiet') + button('hear', 'Hear it first') + slower(), main: button('go', 'Count me in', 'go big'), right: button('skip', 'Next part') });
+        c = await choice();
+      }
       if (left()) return null;
       if (c === 'back') return 'back';
       if (c === 'skip') return 'next';
-      if (!(await soundReady())) continue;
-      foot(button('stop', 'Stop'));
-      choice().then(() => piano.stop());
+      if (c === 'pace') { state.slow = !state.slow; save(); c = null; continue; }
+      if ((c !== 'go' && c !== 'hear') || !(await soundReady())) { c = null; continue; }
       const me = c === 'go';
-      setAsk(me ? 'You play' : 'Listen', me ? 'Keep going, also after a slip.' : 'This is how it sounds with both hands.');
-      await piano.play(notes, { tempo: 72, countIn: 4, length: 16, mute: { r: me }, onNotes: (n) => light.now(n.filter((x) => !me || x.hand === 'l')) });
+      buttons({ main: button('stop', 'Stop', 'big') });
+      if (!me) setAsk('Listen', 'This is how it sounds with both hands.');
+      const tempo = quick ? 88 : pace(72, 56);
+      const cut = await playOrTap(choice(), notes, { tempo, countIn: me ? 4 : 0, length: 16, mute: { r: me }, onNotes: (n) => light.now(n, (x) => !me || x.hand === 'l'), onBeat: me ? countIn(4, ['You play', 'Keep going, also after a mistake.'], 'Finger 3 on E. You start after 4.') : null });
       light.clear();
       if (left()) return null;
-      if (me) break;
-      setAsk('Play the line you learned', 'You play the tune. The iPad plays one low note under each bar.');
-      foot(`${button('hear', 'Hear it again')}${button('go', 'Count me in', 'go big')}`);
+      c = null;
+      if (me && cut === null) break;
+      setAsk(...intro);
     }
-    round++;
-    setAsk('Where did it slip?', 'Tap the bar, or go on if it did not.');
-    foot(`${button('go', 'Play it again')}${button('skip', 'Nowhere, go on', 'go big')}`);
-    const boxes = paper.bars();
-    $('#paper').insertAdjacentHTML('beforeend', boxes.map((b, i) => `<button class="barhit" data-do="step bar ${i}" aria-label="Bar ${i + 1}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"></button>`).join(''));
+    setAsk('Where did it go wrong?', 'Tap that bar. A bar (takt) is the space between two upright lines.');
+    $('#paper').insertAdjacentHTML('beforeend', paper.bars().map((at, i) => `<button class="barhit pick" data-do="step bar ${i}" aria-label="Bar ${i + 1}" style="${at}"></button>`).join(''));
+    buttons({ left: button('go', 'Play it again'), main: button('fine', 'Nowhere, go on', 'go big') });
     c = await choice();
     if (left()) return null;
-    if (c === 'skip') return 'next';
+    if (c === 'go') { go = true; continue; }
     if (c?.startsWith('bar')) {
-      await fixBar(song, Number(c.split(' ')[1]), 1, { left, tempo: 72 });
+      await fixBar(song, Number(c.split(' ')[1]), 1, { left, tempo: pace(72, 56) });
       if (left()) return null;
-      if (round > 0) continue;
+      $('#main').innerHTML = `${header(3)}<div class="stage"><section class="body"></section><section class="foot"></section></div>`;
+      continue;
     }
+    if (quick || state.slow) return 'next';
+    // Nothing went wrong: there is time for one round a little faster.
+    quick = true;
+    $$('.barhit').forEach((b) => b.remove());
+    setAsk('Good. Once more, a little faster?', 'At the speed of the song.');
+    buttons({ main: button('go', 'Count me in', 'go big'), right: button('skip', 'Next part') });
+    c = await choice();
+    if (left()) return null;
+    if (c !== 'go') return 'next';
+    go = true;
   }
 }
 
 // ---- 5. Play ----
 
-const BACKING = (() => {
-  // Two soft chords that fit every black key.
-  const out = [];
-  [[42, 49, 58, 61], [39, 46, 58, 61], [42, 49, 58, 61], [47, 54, 58, 63]].forEach((c, bar) => [0, 1, 2, 3, 2, 1].forEach((k, i) => out.push({ at: bar * 6 + i, beats: 1, midi: c[k], hand: 'l' })));
-  return out;
-})();
-async function play() {
+// Two soft chords that fit every black key.
+const BACKING = [[42, 49, 58, 61], [39, 46, 58, 61], [42, 49, 58, 61], [47, 54, 58, 63]]
+  .flatMap((c, bar) => [0, 1, 2, 3, 2, 1].map((k, i) => ({ at: bar * 6 + i, beats: 1, midi: c[k], hand: 'l' })));
+
+async function blackKeys() {
   page({
-    ask: 'Black keys only', sub: 'Hold the right pedal down. Every black key fits, so play a few, slowly, and listen to them ring.',
-    body: `<div class="board" id="strip" data-ring="1">${D.keyboard({ from: 60, to: 88, height: 250, tap: true, names: [], label: 'The black keys' })}</div>`,
-    foot: `${button('back', 'Back', 'quiet')}${button('go', 'Start the music', 'go big')}${button('next', 'Last step')}`,
+    ask: 'Black keys only', sub: 'Press the pedal furthest to the right with your right foot, and keep it down. Every black key fits, so play a few, slowly, and listen to them ring.',
+    body: `<div class="board" id="strip" data-ring="1">${D.keyboard({ from: 60, to: 83, height: 170, tap: true, names: [60], label: 'The black keys' })}</div>`,
   });
   playable($('#strip'));
   let on = false;
+  const row = () => buttons({ left: button('back', 'Back', 'quiet') + (on ? button('go', 'Stop the music') : ''), main: on ? button('next', 'Last step', 'go big') : button('go', 'Start the music', 'go big'), right: on ? '' : button('next', 'Last step') });
+  row();
   for (;;) {
     const c = await choice();
     if (left()) return null;
-    if (c === 'back') return c;
-    if (c === 'next') break;
-    if (on) { on = false; piano.stop(); } else if (await soundReady()) {
-      on = true;
-      (async () => { while (on && !left() && (await piano.play(BACKING, { tempo: 118, length: 24, beatsPerBar: 6, ring: true, loud: { l: 0.8 } })));  })();
-    }
-    foot(`${button('go', on ? 'Stop the music' : 'Start the music', on ? '' : 'go big')}${button('next', 'Last step', on ? 'go big' : '')}`);
+    if (c === 'back' || c === 'next') { on = false; piano.stop(); return c; }
+    if (on) { on = false; piano.stop(); row(); continue; }
+    if (!(await soundReady()) || left()) continue;
+    on = true;
+    row();
+    (async () => { while (on && !left() && (await piano.play(BACKING, { tempo: 118, length: 24, beatsPerBar: 6, ring: true, loud: { l: 0.8 } })));  })();
   }
-  on = false;
-  piano.stop();
-  // The new bit comes last, so that it is what you sleep on.
-  page({ ask: 'And the new line, once more', sub: 'Slowly and calmly, without the notes. It is the last thing you play today.', body: `<div class="board">${D.keyboard({ from: 55, to: 76, height: 170, tap: true, names: [60], lit: { 64: { hand: 'r', finger: 3 } }, label: 'Start on E with finger 3' })}</div>`, foot: `${button('hear', 'Hear it')}${button('next', 'Finish', 'go big')}` });
-  playable($('.board'));
+}
+
+/** The new bit comes last, so that it is what you sleep on. */
+async function onceMore() {
+  page({
+    ask: 'And the new line, once more', sub: 'Slowly and calmly, without the notes. It is the last thing you play today. Start on E with finger 3.',
+    body: `<div class="strip" id="strip">${middle({ 64: { hand: 'r', finger: 3 } })}</div>`,
+    row: { left: button('back', 'Back', 'quiet') + button('hear', 'Hear it'), main: button('next', 'Finish', 'go big') },
+  });
+  playable($('#strip'));
   for (;;) {
     const c = await choice();
     if (left()) return null;
-    if (c !== 'hear') return 'next';
-    soundReady().then((ok) => { if (ok && !left() && $('.board')) piano.play(tune, { tempo: 76 }); });
+    if (c !== 'hear') return c;
+    soundReady().then((ok) => { if (ok && !left() && $('#strip')) piano.play(tune, { tempo: 72, gap: GAP }); });
   }
 }
 
 // ---- The end ----
 
-async function finish(main) {
-  main.innerHTML = `<div class="stage" style="grid-template-rows:1fr auto auto"><section class="body" style="max-width:1060px;margin:0 auto;width:100%"><div><p class="ask">Session 1 is done</p><p class="sub">You learned the first line of Jingle Bells by ear, and then you read it. Your first black key is in place.</p></div>
-      <div class="two" style="align-items:start;margin-top:20px"><div><h2 style="margin-bottom:12px">How do your hands feel?</h2><div class="chips">${['Fine', 'Tired', 'Pain or tingling'].map((t) => `<button data-do="body ${t}" aria-pressed="false" style="min-height:56px;font-size:20px;padding:8px 22px">${t}</button>`).join('')}</div><p id="body" class="soft" style="margin-top:12px;min-height:4.2em"></p></div>
-      <div><h2 style="margin-bottom:12px">Until next time</h2><p style="margin-bottom:14px">Listen to Jingle Bells once or twice. Sit still while you do. Next time you start with this line, before any help.</p><button data-do="hear">Listen to the song</button></div></div></section>
-      <section class="foot"><button class="go big" data-do="go today">To Today</button></section>
-      <section class="year">${year({ week: 1, passed: 1 })}<div class="foot"><span><b>●</b> You are here: week 1.</span><span><b>1 of 36</b> steps passed</span></div></section></div>`;
-}
+const HANDS = {
+  Fine: 'Good. Same length next time.',
+  Tired: 'Stop here and rest. A shorter session tomorrow is just as good.',
+  'Pain or tingling': 'Stop for today. If it comes back or lasts, see a doctor or a physiotherapist. The app will not suggest exercises against pain.',
+};
 actions.body = (text, el) => {
   $$('[data-do^="body "]').forEach((b) => b.setAttribute('aria-pressed', b === el));
-  $('#body').textContent = { Fine: 'Good. Same length next time.', Tired: 'Stop here and rest. A shorter session tomorrow is just as good.', 'Pain or tingling': 'Stop for today. If it comes back or lasts, see a doctor or a physiotherapist. The app will not suggest exercises against pain.' }[text];
+  $('#body').textContent = HANDS[text];
 };
+/** The first step of the path: the player decides whether it is passed. */
+actions.key = (yes) => { state.key = yes === 'yes'; save(); $('#year').innerHTML = ending(); $$('[data-do^="key "]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.do === `key ${yes}`)); };
+const ending = () => `${year({ week: 1, passed: state.key ? 1 : 0 })}<div class="foot2"><span><b>●</b> You are here: week 1.</span><span>${state.key ? `<b>${STEPS[0].text}:</b> your first black key is in place.` : `<b>0 of ${STEPS.length}</b> steps passed`}</span></div>`;
+
+function finish(main) {
+  Object.assign(state, { ended: true, part: 0, bit: 0, key: null, slow: false });
+  save();
+  // Opening the page again leads to Today and not back into the last step.
+  history.replaceState(null, '', '#today');
+  const pick = (name, list) => list.map(([arg, text]) => `<button data-do="${name} ${arg}" aria-pressed="false">${text}</button>`).join('');
+  main.innerHTML = `<div class="stage" style="grid-template-rows:1fr auto auto"><section class="body" style="max-width:1120px;margin:0 auto;width:100%;padding-top:7vh"><div class="say"><h1 class="ask">Session 1 is done</h1><p class="sub">You learned the first line of Jingle Bells by ear, and then you read it.</p></div>
+      <div class="work"><div class="set">
+        <div><h2>Did you sit well, with a free arm?</h2><p class="soft">That is the first step on the path. You decide.</p><div class="row">${pick('key', [['yes', 'Yes, put the key in place'], ['no', 'Not yet']])}</div></div>
+        <div><h2>How do your hands feel?</h2><div class="row">${pick('body', Object.keys(HANDS).map((t) => [t, t]))}</div><p id="body" class="soft" style="min-height:4.2em" role="status"></p></div>
+        <div style="grid-column:1/-1"><h2>Until next time</h2><p>Listen to Jingle Bells once or twice, and sit still while you do. Next time you start with this line, before any help.</p></div></div></div></section>
+      <section class="foot"></section><section class="year" id="year">${ending()}</section></div>`;
+  buttons({ left: '<button data-do="hear">Listen to the song</button>', main: '<button class="go big" data-do="go today">To Today</button>' });
+}
+
+function enough(main) {
+  Object.assign(state, { only: false, part: 2 });
+  save();
+  history.replaceState(null, '', '#today');
+  main.innerHTML = '<div class="stage"><section class="body"><div class="say" style="margin-top:22vh"><h1 class="ask">That is enough for today</h1><p class="sub">Five minutes count too. You know the first line of Jingle Bells by ear. Listen to it once more tonight, and sit still while you do.</p></div></section><section class="foot"></section></div>';
+  buttons({ main: '<button class="go big" data-do="go today">Stop here</button>', right: '<button data-do="start 2">Go on with Read</button>' });
+}

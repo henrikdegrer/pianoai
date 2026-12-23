@@ -23,6 +23,7 @@ export function year({ week, passed }, { height = 92, labels = true, current = n
       black += `<rect class="y-b${b <= passed ? ' on' : b === passed + 1 ? ' next' : ''}" x="${w * W - 5.6}" y="0" width="11.2" height="${height * 0.6}" rx="1.6"/>`;
     }
   }
+  // The black keys that are still to come are drawn in grey, so that the strip looks like a piano from day one.
   const tags = STAGES.map((s, i) => `<button data-do="stage ${i}" style="left:${((s.from - 1) / 52) * 100}%;width:${((s.to - s.from + 1) / 52) * 100}%"${i === (current ?? STAGES.findIndex((x) => week <= x.to)) ? ' aria-current="step"' : ''}>${s.name}<span>${s.months}</span></button>`).join('');
   return `${labels ? `<div class="labels">${tags}</div>` : ''}<div class="wrap"><svg viewBox="0 0 ${52 * W} ${height}" role="img" aria-label="The year as a keyboard. Week ${week} of 52, ${passed} of 36 steps passed. Christmas is in week ${CHRISTMAS_WEEK}.">${white}${black}</svg></div>`;
 }

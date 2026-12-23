@@ -50,8 +50,8 @@ export class Piano {
     return this.loading;
   }
 
-  /** One note. when: in seconds on the audio clock, or 0 for now. */
-  note(midi, when = 0, length = 0.8, loud = 0.7, ring = false) {
+  /** One note. when: in seconds on the audio clock, or 0 for now. fade: how long it takes to die away. */
+  note(midi, when = 0, length = 0.8, loud = 0.7, ring = false, fade = 0.22) {
     const { ctx } = this;
     if (!ctx) return;
     const from = RECORDED.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a));
@@ -65,7 +65,7 @@ export class Piano {
     const end = at + (ring ? Math.max(length, 2.6) : length);
     gain.gain.setValueAtTime(loud, at);
     gain.gain.setValueAtTime(loud, end);
-    gain.gain.exponentialRampToValueAtTime(0.001, end + (ring ? 0.9 : 0.22));
+    gain.gain.exponentialRampToValueAtTime(0.001, end + (ring ? 0.9 : fade));
     source.connect(gain).connect(this.out);
     source.start(at);
     source.stop(end + 1);
@@ -98,10 +98,12 @@ export class Piano {
   /**
    * Plays notes and reports back in time with the sound.
    * notes: [{ at, beats, midi, hand }] in beats. mute: { r, l }. countIn: beats to count first.
-   * onBeat(i) during the count-in (negative) and the music, onNotes(list) when notes start, onEnd() at the end.
+   * barAt: the beat of the first bar line, which comes later when the tune starts with a pickup.
+   * gap: beats of silence before the next note, for separate notes.
+   * onBeat(i, count) during the count-in (i is negative) and the music, onNotes(list) when notes start.
    * Resolves true when it reached the end and false when it was stopped.
    */
-  async play(notes, { tempo = 80, length, countIn = 0, beatsPerBar = 4, mute = {}, loud = {}, clicks = false, ring = false, onBeat, onNotes } = {}) {
+  async play(notes, { tempo = 80, length, countIn = 0, beatsPerBar = 4, barAt = 0, gap = 0, mute = {}, loud = {}, clicks = false, ring = false, onBeat, onNotes } = {}) {
     await this.load();
     this.stop();
     const mine = this.run;
@@ -110,13 +112,14 @@ export class Piano {
     const start = ctx.currentTime + AHEAD + countIn * beat;
     const total = length ?? Math.max(0, ...notes.map((n) => n.at + n.beats));
     const marks = [];
-    for (let i = -countIn; i < total; i++) {
-      if (i < 0 || clicks) this.click(start + i * beat, (((i % beatsPerBar) + beatsPerBar) % beatsPerBar) === 0);
-      marks.push({ t: start + i * beat, beat: i });
+    for (let i = -countIn; i < total - 1e-9; i++) {
+      const count = Math.round((((i - barAt) % beatsPerBar) + beatsPerBar) % beatsPerBar) % beatsPerBar;
+      if (i < 0 || clicks) this.click(start + i * beat, count === 0);
+      marks.push({ t: start + i * beat, beat: i, count: count + 1 });
     }
     const groups = new Map();
     for (const n of notes) {
-      if (!mute[n.hand]) this.note(n.midi, start + n.at * beat, Math.max(0.12, n.beats * beat * 0.96), (n.hand === 'l' ? 0.42 : 0.85) * (loud[n.hand] ?? 1), ring);
+      if (!mute[n.hand]) this.note(n.midi, start + n.at * beat, Math.max(0.12, (gap ? n.beats - gap : n.beats * 0.96) * beat), (n.hand === 'l' ? 0.42 : 0.85) * (loud[n.hand] ?? 1), ring, gap ? 0.12 : 0.22);
       if (!groups.has(n.at)) groups.set(n.at, []);
       groups.get(n.at).push(n);
     }
@@ -129,7 +132,7 @@ export class Piano {
         while (i < marks.length && marks[i].t <= ctx.currentTime + 0.01) {
           const m = marks[i++];
           if (m.notes) onNotes?.(m.notes);
-          else onBeat?.(m.beat);
+          else onBeat?.(m.beat, m.count);
         }
         if (ctx.currentTime >= start + total * beat) { done(true); return; }
         setTimeout(tick, 16);

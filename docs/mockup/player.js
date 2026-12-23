@@ -1,150 +1,194 @@
 // The song player, and the exercise that fixes one bar.
-import { $, $$, actions, begin, drawNotes, follow, lightKeys, piano, playOrTap, save, soundReady, state, wait } from './ui.js';
+import { $, $$, actions, begin, buttons, countUp, drawNotes, follow, lightKeys, piano, playOrTap, save, soundReady, state, stayAwake, wait, wholeLines } from './ui.js';
 import * as D from './draw.js';
 import * as M from './music.js';
 
-const esc = D.esc;
+const { esc } = D;
 const tempos = {};
 let who = { r: 'ipad', l: 'ipad' };
 let words = true;
 
+/** A song opens at a tempo for learning. The tempo it is sung at is one tap away. */
+const learning = (song) => (song.chart || song.unit === 8 ? song.tempo : Math.min(song.tempo, 80));
+/** How many beats to count first. A pickup eats the end of the count, as a conductor does it. */
+const countBeats = (song, lead) => { const bar = song.beats === 2 ? 4 : song.beats; const n = bar - lead; return n >= 3 ? n : bar + n; };
+
 export function playerScreen(main) {
   const left = begin();
-  navigator.wakeLock?.request('screen').catch(() => {});
+  stayAwake();
   const song = M.songById(state.song);
-  const levels = song.chart ? M.CHART_LEVELS : M.LEVELS;
+  const chart = Boolean(song.chart);
+  const levels = chart ? M.CHART_LEVELS : M.LEVELS;
   let level = state.level;
-  let tempo = tempos[song.id] ?? song.tempo;
+  let tempo = tempos[song.id] ?? learning(song);
   let from = null; // the chosen bars, or null for the whole song
   let to = null;
   let playing = false;
+  let run = 0; // which start of the music counts
+  let here = 0; // the bar that sounds
+  let moved = false; // tempo or hands changed while it played
+  let picking = false; // "Fix a bar" waits for a bar
   let drawn = null;
+  let more = null;
 
   main.classList.add('fixed');
   main.innerHTML = `<header class="top"><button class="pill" data-do="go songs">Songs</button>
-      <div style="line-height:1.15;margin-left:10px"><b style="font-size:23px">${esc(song.title)}</b><div class="small soft">${song.chart ? `Chords, in ${song.key}` : esc(song.by)}</div></div>
-      <div class="end"><div class="group" role="group" aria-label="Level">${levels.map((l) => `<button data-do="plevel ${l.n}" aria-label="Level ${l.n}, ${l.name}" aria-pressed="${l.n === level}" style="min-width:54px;padding:4px 10px">${l.n}</button>`).join('')}</div>
-      ${song.chart ? '' : `<button class="pill" data-do="words" aria-pressed="${words}">Words</button>`}</div></header>
-    <div class="player"><section class="music" id="music"></section><section id="under" style="padding:0 30px 10px"></section>
+      <div class="title"><h1>${esc(song.title)}</h1><p class="soft">${chart ? `Chords, in ${song.key}` : esc(song.by)}</p></div>
+      <p id="count" class="topcount" hidden></p>
+      <div class="end"><span class="soft">${chart ? 'Hands' : 'Left hand'}</span><div class="group levels5${chart ? '' : ' lefthand'}" role="group" aria-label="${chart ? 'What your hands do' : 'What your left hand does'}">${levels.map((l) => `<button data-do="plevel ${l.n}" aria-label="Level ${l.n}, ${l.name}">${l.n}</button>`).join('')}</div><b id="levelname"></b>
+      ${chart ? '' : `<button class="pill" data-do="words" aria-pressed="${words}">Words</button>`}</div></header>
+    <div class="player"><div class="sheet-frame"><section class="music" id="music"></section><button class="more" data-do="more" hidden>More below ↓</button></div><section id="under"></section>
       <section class="deck">
         <button class="go big" id="playbutton" data-do="play">Play</button>
         <div class="group" role="group" aria-label="Tempo"><button data-do="tempo -4" aria-label="Slower">−</button><span class="num" id="tempo"></span><button data-do="tempo 4" aria-label="Faster">+</button></div>
+        <button data-do="sung" id="sung">Singing tempo</button>
         <div class="who" role="group" aria-label="Who plays which hand">${[['l', 'Left hand'], ['r', 'Right hand']].map(([h, name]) => `<button class="${h}" data-do="who ${h}">${name}<span></span></button>`).join('')}</div>
         <button data-do="fix" id="fixbutton">Fix a bar</button>
       </section></div>`;
 
   const chosen = () => from !== null;
   const range = () => (chosen() ? [Math.min(from, to), Math.max(from, to)] : [0, song.tune.length - 1]);
+  const say = (text) => { $('#count').hidden = !text; $('#count').innerHTML = text; $('.title').hidden = Boolean(text); };
 
   function draw() {
     const music = $('#music');
     const under = $('#under');
-    if (song.chart) {
-      music.innerHTML = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:1180px;margin:0 auto;width:100%">${song.harmony.map((bar, i) => `<button class="chordbar" data-do="bar ${i}" style="min-height:${Math.max(58, Math.min(150, Math.round(560 / Math.ceil(song.harmony.length / 4)) - 12))}px;font-size:min(${song.harmony.length > 16 ? 26 : 40}px, 5.5vw);padding:6px;justify-content:space-around">${bar.map((c) => `<span>${esc(c)}</span>`).join('')}</button>`).join('')}</div>`;
+    under.hidden = false;
+    $$('[data-do^="plevel"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.do === `plevel ${level}`));
+    $('#levelname').textContent = levels[level - 1].name;
+    if (chart) {
+      const rows = Math.ceil(song.harmony.length / 4);
+      music.innerHTML = `<div class="chart">${song.harmony.map((bar, i) => `<button class="chordbar" data-do="bar ${i}" style="min-height:${Math.max(58, Math.min(250, Math.round((innerHeight - 470) / rows) - 12))}px;font-size:min(${rows > 4 ? 26 : rows > 2 ? 40 : 68}px, 5.5vw)">${bar.map((c) => `<span>${esc(c)}</span>`).join('')}</button>`).join('')}</div>`;
       under.innerHTML = `<div style="max-width:1180px;margin:0 auto">${D.keyboard({ from: 36, to: 74, height: 170, tap: true, names: [60], label: 'The keys of the chord that sounds' })}</div>`;
-      showChord(0);
+      showChord(M.events(song, Math.min(3, level), 0, 0));
     } else {
-      // The keyboard only shows where the hands start, and goes away while the music runs.
-      const first = M.events(song, level, range()[0], range()[1]).filter((n, _, all) => n.at === all.find((x) => x.hand === n.hand).at);
+      // The keyboard only shows where the hands start. It goes away for good when the music starts.
+      const first = M.events(song, level, ...range()).filter((n, _, all) => n.at === all.find((x) => x.hand === n.hand).at);
       const lit = Object.fromEntries(first.map((n) => [n.midi, { hand: n.hand, finger: n.finger }]));
       const low = Math.min(...first.map((n) => n.midi));
-      under.innerHTML = `<div class="row" style="flex-wrap:nowrap;max-width:1000px;margin:0 auto;gap:22px"><p class="small soft" style="flex:none;width:7.5em">Your hands start here</p>${D.keyboard({ from: low < 60 ? 45 : 57, to: 79, height: 96, names: [60], lit, label: 'Where the hands start' })}</div>`;
-      const space = innerHeight - $('.top').offsetHeight - $('.deck').offsetHeight - under.offsetHeight - 24;
+      const high = Math.max(...first.map((n) => n.midi));
+      under.innerHTML = `<div class="row" style="flex-wrap:nowrap;max-width:1000px;margin:0 auto;gap:22px"><p class="soft" style="flex:none;width:7em">Your hands start here</p>${D.keyboard({ from: low < 60 ? 45 : 57, to: high > 76 ? 84 : 79, height: 96, names: [60], lit, label: 'Where the hands start' })}</div>`;
       music.innerHTML = '<div id="paper"></div>';
       const paper = $('#paper');
-      drawn = drawNotes(paper, (perLine) => M.toAbc(song, level, { words, perLine }), { height: Math.max(space, 300), max: 2.2, min: innerWidth > 1000 ? 1.25 : 1 });
-      const boxes = drawn.bars();
+      const letters = level > 2; // the chord names belong to the chords of the left hand
+      drawn = drawNotes(paper, (perLine) => M.toAbc(song, level, { words, perLine, chords: letters }), { height: music.clientHeight - 12, lines: 2, max: 1.95, min: innerWidth > 1000 ? 1.5 : 1.15, label: `${song.title}, written notes` });
       const shift = song.lead.length ? -1 : 0; // the first box is the pickup
-      paper.insertAdjacentHTML('beforeend', boxes.map((b, i) => (i + shift < 0 ? '' : `<button class="barhit" data-do="bar ${i + shift}" aria-label="Bar ${i + shift + 1}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"></button>`)).join(''));
+      paper.insertAdjacentHTML('beforeend', drawn.bars().map((at, i) => (i + shift < 0 ? '' : `<button class="barhit" data-do="bar ${i + shift}" aria-label="Bar ${i + shift + 1}" style="${at}"></button>`)).join(''));
+      music.scrollTop = 0;
+      more = wholeLines(music, (yes) => { $('.more').hidden = !yes || playing; });
     }
     marks();
   }
 
-  function showChord(bar, notes) {
-    const board = $('#under svg');
-    const list = notes ?? M.events(song, Math.max(3, level), bar, bar).filter((n) => n.at < song.beats / song.harmony[bar].length);
-    lightKeys(board, list);
-  }
+  const showChord = (list) => lightKeys($('#under svg'), list.filter((n) => n.at < 1e-9 || n.first));
 
   function marks() {
     const [a, b] = range();
-    $$('[data-do^="bar "]').forEach((el) => { const i = Number(el.dataset.do.slice(4)); el.setAttribute('aria-pressed', chosen() && i >= a && i <= b); });
-    $('#tempo').innerHTML = `${tempo}<br>${song.unit === 8 ? 'eighths' : 'beats'}`;
+    $$('[data-do^="bar "]').forEach((el) => { const i = Number(el.dataset.do.slice(4)); el.setAttribute('aria-pressed', chosen() && i >= a && i <= b); el.classList.toggle('pick', picking); });
+    $('#tempo').innerHTML = `${tempo}<br>${song.unit === 8 ? 'eighths' : 'beats'} a minute`;
+    $('#sung').hidden = tempo === song.tempo;
     $$('.who button').forEach((el) => { const h = el.classList[0]; el.setAttribute('aria-pressed', who[h] === 'me'); $('span', el).textContent = who[h] === 'me' ? 'I play' : 'iPad plays'; });
     $('#playbutton').textContent = playing ? 'Stop' : chosen() ? `Play ${a === b ? `bar ${a + 1}` : `bars ${a + 1}–${b + 1}`}` : 'Play';
-    $('#fixbutton').textContent = chosen() ? `Fix bar ${a + 1}` : 'Fix a bar';
-    $('#fixbutton').hidden = Boolean(song.chart);
+    const fix = $('#fixbutton');
+    fix.hidden = chart;
+    fix.textContent = picking ? 'Tap the bar' : chosen() ? `Fix bar ${a + 1}` : 'Fix a bar';
+    fix.setAttribute('aria-pressed', picking);
   }
 
-  async function run() {
+  async function start() {
     if (!(await soundReady()) || left()) return;
+    const mine = ++run;
     playing = true;
+    picking = false;
     marks();
-    const stage = $('#music');
-    const tall = stage.scrollHeight > stage.clientHeight + 4;
-    // The picture of the hands goes away while the music runs. A long song gets its room as well.
-    if (!song.chart) $('#under').style[tall ? 'display' : 'visibility'] = tall ? 'none' : 'hidden';
+    $('.more').hidden = true;
+    if (!chart) { $('#under').hidden = true; $('#music').dispatchEvent(new Event('scroll')); }
     const cells = $$('.chordbar');
-    let again = true;
-    let count = song.beats === 2 ? 4 : song.beats;
-    while (again && playing && !left()) {
+    let [at] = range();
+    let count = true;
+    let finished = false;
+    while (playing && mine === run && !left()) {
       const [a, b] = range();
-      const notes = M.events(song, level, a, b);
-      const light = song.chart ? null : follow(drawnFrom(a), notes);
-      // A pickup eats the end of the count, as a conductor would do it.
+      const lead = at === 0 ? song.leadBeats : 0;
+      const notes = M.events(song, level, at, b);
+      const light = chart ? null : follow(drawnFrom(at), notes);
+      const me = who.r === 'me' && (who.l === 'me' || (level === 1 && !chart)); // nothing else would sound
+      here = at;
+      moved = false;
       const done = await piano.play(notes, {
-        tempo, countIn: count, beatsPerBar: song.beats, length: M.lengthOf(song, a, b), mute: { r: who.r === 'me', l: who.l === 'me' },
+        tempo, countIn: count ? countBeats(song, lead) : 0, beatsPerBar: song.beats, barAt: lead, length: M.lengthOf(song, at, b), mute: { r: who.r === 'me', l: who.l === 'me' }, clicks: me,
+        onBeat: (beat, n) => { if (beat < 0) say(countUp(n, song.beats)); else if (beat < 1) say(''); },
         onNotes: (list) => {
-          if (song.chart) { cells.forEach((c, i) => c.classList.toggle('go', i === list[0].bar)); const step = song.beats / song.harmony[list[0].bar].length; const inBar = (list[0].at - (list[0].bar - a) * song.beats); if (inBar % step === 0) showChord(0, M.events(song, Math.max(3, level === 5 ? 3 : level), list[0].bar, list[0].bar).filter((n) => Math.floor(n.at / step) === Math.floor(inBar / step))); } else light.now(list);
+          here = Math.max(0, list[0].bar);
+          if (!chart) {
+            // The notes you play yourself are not shown to you, only the bar they are in.
+            light.now(list, (n) => who[n.hand] !== 'me');
+            $$('.barhit').forEach((b) => b.classList.toggle('here', b.dataset.do === `bar ${here}`));
+            return;
+          }
+          cells.forEach((c, i) => c.classList.toggle('go', i === here));
+          // The keys of the chord that starts now, whatever pattern the level plays them in.
+          const inBar = list[0].at - (here - at) * song.beats;
+          const step = song.beats / song.harmony[here].length;
+          if (inBar % step < 1e-9) showChord(M.events(song, Math.min(3, level), here, here).filter((n) => Math.abs(n.at - inBar) < 1e-9).map((n) => ({ ...n, first: true })));
         },
       });
       light?.clear();
-      count = 0;
-      again = done && chosen();
+      count = false;
+      if (left() || mine !== run) return;
+      if (!done) { if (moved) { at = here; continue; } break; }
+      if (chosen()) { at = a; continue; } // the chosen bars go round and round
+      finished = true;
+      break;
     }
-    if (left()) return;
-    const finished = playing;
     playing = false;
+    say('');
     cells.forEach((c) => c.classList.remove('go'));
-    $('#under').removeAttribute('style');
-    $('#under').style.padding = '0 30px 10px';
+    $$('.barhit').forEach((b) => b.classList.remove('here'));
+    if (!chart) $('#music').dispatchEvent(new Event('scroll'));
     marks();
-    if (finished && !chosen() && !song.chart && (who.r === 'me' || who.l === 'me')) ask();
+    if (finished && !chart && (who.r === 'me' || who.l === 'me')) ask();
   }
 
   /** The drawn notes from bar a on, so that the lights start at the right place. */
   function drawnFrom(a) {
-    const count = (hand, x, y) => new Set(M.events(song, level, x, y, x === 0).filter((n) => n.hand === hand).map((n) => n.at)).size;
-    const skip = { r: a ? count('r', 0, a - 1) : 0, l: a ? count('l', 0, a - 1) : 0 };
-    return { r: drawn.r.filter((el) => !rest(el)).slice(skip.r), l: drawn.l.filter((el) => !rest(el)).slice(skip.l) };
+    const rest = (el) => el.classList.contains('abcjs-rest');
+    const count = (hand) => (a ? new Set(M.events(song, level, 0, a - 1).filter((n) => n.hand === hand).map((n) => n.at)).size : 0);
+    return { r: drawn.r.filter((el) => !rest(el)).slice(count('r')), l: drawn.l.filter((el) => !rest(el)).slice(count('l')) };
   }
-  const rest = (el) => el.classList.contains('abcjs-rest');
+
+  function halt() { playing = false; moved = false; piano.stop(); }
 
   function ask() {
     const box = $('#about');
-    box.innerHTML = '<h2 id="about-title">Is this song passed?</h2><p style="margin:12px 0 22px">Right after playing, most of us judge ourselves too kindly or too strictly. Listen to it again tomorrow and decide then.</p><div class="row"><button class="go" data-do="close">Decide tomorrow</button><button data-do="close">I want to fix a bar</button></div>';
+    box.innerHTML = '<h2 id="about-title">Do you know this song now?</h2><p style="margin:12px 0 22px">Right after playing, most of us judge ourselves too kindly or too strictly. Listen to it again tomorrow and decide then.</p><div class="row"><button class="go" data-do="close">Decide tomorrow</button><button data-do="fixask">I want to fix a bar</button></div>';
     box.showModal();
   }
 
-  actions.play = () => { if (playing) { playing = false; piano.stop(); marks(); } else run(); };
-  actions.tempo = (d) => { tempo = Math.max(40, Math.min(200, tempo + Number(d))); tempos[song.id] = tempo; marks(); };
-  actions.who = (h) => { who = { ...who, [h]: who[h] === 'me' ? 'ipad' : 'me' }; marks(); };
-  actions.words = () => { words = !words; stopAnd(draw); $('[data-do="words"]').setAttribute('aria-pressed', words); };
-  actions.plevel = (n) => { level = state.level = Number(n); save(); $$('[data-do^="plevel"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.do === `plevel ${n}`)); stopAnd(draw); };
+  actions.play = () => { if (playing) halt(); else start(); };
+  const live = () => { marks(); if (playing) { moved = true; piano.stop(); } }; // goes on from the bar that sounds
+  const setTempo = (t) => { tempo = Math.max(40, Math.min(200, t)); tempos[song.id] = tempo; live(); };
+  actions.tempo = (d) => setTempo(tempo + Number(d));
+  actions.sung = () => setTempo(song.tempo);
+  actions.who = (h) => { who = { ...who, [h]: who[h] === 'me' ? 'ipad' : 'me' }; live(); };
+  actions.words = () => { words = !words; halt(); draw(); $('[data-do="words"]').setAttribute('aria-pressed', words); };
+  actions.plevel = (n) => { level = state.level = Number(n); save(); halt(); draw(); };
+  actions.more = () => more?.();
   actions.bar = (i) => {
     const n = Number(i);
+    if (picking) { fix(n); return; }
     if (!chosen()) { from = to = n; } else if (from === to && n !== from) { to = n; } else { from = to = null; }
-    stopAnd(marks);
-    if (song.chart && chosen()) showChord(n);
+    halt();
+    marks();
+    if (chart) showChord(M.events(song, Math.min(3, level), n, n));
   };
-  actions.fix = async () => {
-    if (!chosen()) { $('#fixbutton').textContent = 'Tap the bar first'; return; }
-    const bar = range()[0];
-    stopAnd(() => {});
+  actions.fix = () => { if (chosen()) { fix(range()[0]); return; } halt(); picking = !picking; marks(); };
+  actions.fixask = () => { $('#about').close(); picking = true; marks(); };
+  async function fix(bar) {
+    halt();
     await fixBar(song, bar, level, { left, tempo: Math.min(tempo, song.tempo) });
     if (!left()) playerScreen(main);
-  };
-  function stopAnd(next) { playing = false; piano.stop(); next(); }
+  }
 
   draw();
 }
@@ -153,108 +197,162 @@ export function playerScreen(main) {
 
 let answer = null;
 actions.fixstep = (arg) => answer?.(arg);
+const choice = () => new Promise((done) => { answer = done; });
+const button = (arg, label, kind = '') => `<button class="${kind}" data-do="fixstep ${arg}">${label}</button>`;
 
 /**
- * Fixes one bar: hear it, try it, judge it yourself. Two misses in a row make it easier, and three
- * good ones in a row are enough for today. Three is a rule of thumb; the real test is the next session.
+ * Fixes one bar: hear it, play it, judge it yourself. Two misses make it easier, and two good ones make it a step
+ * harder again. Only the whole bar, as written, counts: three good ones in a row are enough for today. Three is
+ * a rule of thumb; the real test is the next session. After that the bar is joined to the one before it.
  */
 export async function fixBar(song, bar, level, { left, tempo }) {
   const main = $('#main');
-  const choice = () => new Promise((done) => { answer = done; });
-  const button = (arg, label, kind = '') => `<button class="${kind}" data-do="fixstep ${arg}">${label}</button>`;
-  const EASIER = [['whole', 'The whole bar'], ['half', 'Fewer notes'], ...(level > 1 ? [['hand', 'Right hand only']] : []), ['slow', 'Slower']];
-  let way = 'whole';
+  const two = level > 1 && M.events(song, level, bar, bar, false).some((n) => n.hand === 'l');
+  const starts = [...new Set(M.events(song, 1, bar, bar, false).filter((n) => n.hand === 'r').map((n) => n.at))];
+  const halves = starts.length >= 3;
+  const cut = starts[Math.ceil(starts.length / 2)]; // the first note of the second half
+  const seam = starts[Math.ceil(starts.length / 2) - 1]; // the last note of the first half, where the second one starts
+  let part = 'whole'; // 'first', 'second' or 'whole'
+  let alone = false; // only the right hand
+  let slow = false;
   let good = 0;
   let misses = 0;
   let tries = 0;
-
-  const notesNow = (first = bar) => {
-    const all = M.events(song, way === 'hand' ? 1 : level, first, bar, false);
-    return way === 'half' && first === bar ? all.filter((n) => n.at < Math.max(1, song.beats / 2)) : all;
+  const easy = () => part !== 'whole' || alone || slow;
+  const how = () => {
+    const text = [two ? (alone ? 'Only the right hand' : 'Both hands') : '', { first: 'the first half', second: 'the second half', whole: 'the whole bar' }[part], slow ? 'slowly' : 'in tempo'].filter(Boolean).join(', ');
+    return `${text[0].toUpperCase()}${text.slice(1)}.`;
   };
-  const speed = () => (way === 'slow' ? Math.round(tempo * 0.6) : tempo);
+  const wanted = (n) => part === 'whole' || (part === 'first' ? n.at < cut : n.at >= seam);
+  const notesNow = (first) => {
+    const all = M.events(song, alone ? 1 : level, first, bar, false);
+    if (first !== bar || part === 'whole') return all;
+    const from = part === 'second' ? seam : 0;
+    return all.filter(wanted).map((n) => ({ ...n, at: n.at - from }));
+  };
+  const speed = () => (slow ? Math.round(tempo * 0.6) : tempo);
+  const say = (ask, sub) => { $('#ask').innerHTML = ask; $('#sub').innerHTML = sub; };
 
-  const show = (ask, sub, foot, first = bar) => {
+  function show(ask, sub, row, first = bar) {
+    const chip = (arg, on, name) => `<button data-do="fixstep ${arg}" aria-pressed="${on}">${name}</button>`;
     main.innerHTML = `<header class="top"><button class="pill" data-do="fixstep leave">Back to the song</button><span class="end soft">${esc(song.title)}, bar ${bar + 1}</span></header>
-      <div class="stage"><section class="body"><div><p class="ask">${ask}</p><p class="sub">${sub}</p></div><div id="paper" class="board" style="max-width:760px"></div>
-      <div class="dots" role="img" aria-label="${good} of 3 right in a row">${[0, 1, 2].map((i) => `<i class="${i < good ? 'heard' : ''}">${i < good ? '✓' : ''}</i>`).join('')}</div>
-      <div class="chips" style="justify-content:center">${EASIER.map(([id, name]) => `<button data-do="fixstep way ${id}" aria-pressed="${way === id}">${name}</button>`).join('')}</div></section>
-      <section class="foot">${foot}</section></div>`;
-    const paper = drawNotes($('#paper'), M.toAbc(song, way === 'hand' ? 1 : level, { first, last: bar, perLine: 2, chords: false }), { height: 300, max: 2.6 });
-    if (way === 'half' && first === bar) { const n = new Set(notesNow().filter((x) => x.hand === 'r').map((x) => x.at)).size; paper.r.slice(n).forEach((el) => { el.style.opacity = 0.18; }); }
-    return paper;
-  };
+      <div class="stage"><section class="body"><div class="say" aria-live="polite"><h1 class="ask" id="ask">${ask}</h1><p class="sub" id="sub">${sub}</p></div><div class="work"><div id="paper" class="board fixing"></div>
+      ${first === bar ? `<div class="dots" role="img" aria-label="${easy() ? how() : `${good} of 3 right in a row`}">${easy() ? `<p class="soft">Twice like this, and then a step harder.</p>` : [0, 1, 2].map((i) => `<i class="${i < good ? 'heard' : ''}">${i < good ? '✓' : ''}</i>`).join('')}</div>
+      <div class="chips" style="justify-content:center">${halves ? chip('part whole', part === 'whole', 'The whole bar') + chip('part first', part === 'first', 'First half') + chip('part second', part === 'second', 'Second half') : ''}${two ? chip('alone', alone, 'Right hand only') : ''}${chip('slow', slow, 'Slower')}</div>` : ''}</div></section>
+      <section class="foot"></section></div>`;
+    buttons(row);
+    const paper = drawNotes($('#paper'), M.toAbc(song, alone ? 1 : level, { first, last: bar, perLine: 2, chords: false, pickup: false }), { height: Math.max(200, innerHeight - 520), max: 3.3, min: 1, label: `Bar ${bar + 1} of ${song.title}` });
+    const rest = (el) => el.classList.contains('abcjs-rest');
+    let r = paper.r.filter((el) => !rest(el));
+    let l = paper.l.filter((el) => !rest(el));
+    if (first === bar && part !== 'whole') {
+      // The notes that wait turn pale, and stay in their place.
+      const all = M.events(song, alone ? 1 : level, bar, bar, false);
+      const keep = (list, hand) => { const times = [...new Set(all.filter((n) => n.hand === hand).map((n) => n.at))]; return list.filter((el, i) => { const on = wanted({ at: times[i] }); if (!on) el.style.opacity = 0.2; return on; }); };
+      r = keep(r, 'r');
+      l = keep(l, 'l');
+    }
+    return { r, l };
+  }
+
   /** Plays it. Returns what was tapped meanwhile, or null when it reached the end. */
-  const play = async (paper, me, first = bar) => {
-    if (!(await soundReady())) return 'stopped';
+  async function play(paper, me, first = bar) {
+    if (!(await soundReady())) return 'nosound';
     const notes = notesNow(first);
     const light = follow(paper, notes);
-    const tapped = await playOrTap(choice(), notes, { tempo: speed(), countIn: me ? song.beats : 0, beatsPerBar: song.beats, length: M.lengthOf(song, first + 1, bar + 1), mute: { r: me, l: me }, clicks: me, onNotes: (n) => { if (!me) light.now(n); } });
+    const beats = song.beats === 2 ? 4 : song.beats;
+    const length = first === bar && part !== 'whole' ? (part === 'first' ? cut : song.beats - seam) : M.lengthOf(song, first + 1, bar + 1);
+    const tapped = await playOrTap(choice(), notes, {
+      tempo: speed(), countIn: me ? beats : 0, beatsPerBar: song.beats, length, mute: { r: me, l: me }, clicks: me,
+      onBeat: (b) => { if (me && b < 0) say(countUp(b + beats + 1, beats), how()); if (me && b === 0) say('You play', how()); },
+      onNotes: (n) => { if (!me) light.now(n); },
+    });
     light.clear();
     return tapped;
-  };
-  const pause = async () => {
-    // A short rest between tries: hands in the lap, nothing to tap.
-    $('.stage .foot').innerHTML = `<div style="text-align:center"><svg class="ring" viewBox="0 0 118 118" aria-hidden="true"><circle cx="59" cy="59" r="50"/><circle class="run" cx="59" cy="59" r="50"/></svg></div><p class="soft">Hands in your lap. One breath.</p>${button('go', 'Go on')}`;
-    const run = $('.ring .run');
-    run.style.transition = 'stroke-dashoffset 6s linear';
-    requestAnimationFrame(() => requestAnimationFrame(() => { run.style.strokeDashoffset = 0; }));
-    await Promise.race([wait(6000), choice()]);
-  };
+  }
+
+  /** A short rest between tries: hands in the lap, nothing to tap. */
+  function pause() {
+    buttons({ main: '<svg class="ring" viewBox="0 0 118 118" aria-hidden="true"><circle cx="59" cy="59" r="50"/><circle class="run" cx="59" cy="59" r="50"/></svg><p class="soft">Hands in your lap. One breath.</p>', right: button('on', 'Go on') });
+    const ring = $('.ring .run');
+    ring.style.transition = 'stroke-dashoffset 5s linear';
+    requestAnimationFrame(() => requestAnimationFrame(() => { ring.style.strokeDashoffset = 0; }));
+    return Promise.race([wait(5000), choice()]);
+  }
 
   let ask = `Only bar ${bar + 1}`;
   let sub = 'Hear it, then play it. You are the judge.';
   let tapped = null;
-  for (;;) {
-    let paper = show(ask, sub, `${button('hear', 'Hear it')}${button('try', 'Count me in', 'go big')}`);
+  while (good < 3) {
+    const tired = tries >= 9;
+    const paper = show(tired ? 'Leave it for today' : ask, tired ? 'It often goes better tomorrow.' : sub, tired
+      ? { left: button('try', 'Once more'), main: button('leave', 'Leave it for today', 'go big') }
+      : { left: button('hear', 'Hear it'), main: button('try', 'Count me in', 'go big') });
     const c = tapped ?? await choice();
     tapped = null;
     if (left() || c === 'leave') { piano.stop(); return; }
-    if (c?.startsWith('way')) { [, way] = c.split(' '); good = 0; misses = 0; ask = `Only bar ${bar + 1}`; sub = { whole: 'The whole bar, in tempo.', half: 'Only the first notes. The rest comes later.', hand: 'The left hand rests.', slow: 'Slowly this time. Then once in tempo again.' }[way]; continue; }
-    if (c === 'hear') { tapped = await play(paper, false); if (left()) return; ask = 'Now you'; sub = 'One bar of counting, then you play.'; continue; }
+    if (/^(part|alone|slow)/.test(c ?? '')) {
+      if (c === 'alone') alone = !alone; else if (c === 'slow') slow = !slow; else [, part] = c.split(' ');
+      good = 0;
+      misses = 0;
+      ask = `Only bar ${bar + 1}`;
+      sub = how();
+      continue;
+    }
+    if (c === 'hear') { tapped = await play(paper, false); if (left()) return; if (tapped === 'nosound') tapped = null; ask = 'Now you'; sub = `${how()} The count comes first.`; continue; }
     if (c !== 'try') continue;
-    $('.stage .foot').innerHTML = button('stop', 'Stop');
-    const cut = await play(paper, true);
-    if (left()) return;
-    if (cut === 'leave') return;
-    if (cut !== null) { ask = `Only bar ${bar + 1}`; sub = 'Hear it, then play it. You are the judge.'; continue; }
+    buttons({ main: button('stop', 'Stop', 'big') });
+    const stopped = await play(paper, true);
+    if (left() || stopped === 'leave') return;
+    if (stopped !== null) { tapped = /^(part|alone|slow)/.test(stopped) ? stopped : null; ask = `Only bar ${bar + 1}`; sub = how(); continue; }
     tries++;
-    paper = show('How was it?', 'Trust your ear.', `${button('miss', 'Not quite')}${button('right', 'Right', 'go big')}`);
+    say('How was it?', 'Trust your ear.');
+    buttons({ main: button('miss', 'Not yet', 'big') + button('right', 'Yes, that was it', 'big') });
     const own = await choice();
     if (left() || own === 'leave') return;
     if (own === 'right') {
-      good++;
       misses = 0;
-      if (good >= 3) break;
-      ask = good === 1 ? 'Good. Twice more' : 'Good. Once more';
-      sub = 'A few right ones in a row make it stay.';
+      good++;
+      if (easy() && good >= 2) {
+        // One step harder again: first the speed, then the other half, then all of it, and last the other hand.
+        good = 0;
+        if (slow) slow = false; else if (part === 'first') part = 'second'; else if (part === 'second') part = 'whole'; else alone = false;
+        ask = easy() ? 'Good. A step harder' : 'Now the whole bar again';
+      } else if (easy()) ask = 'Good. Once more like this';
+      else { if (good >= 3) break; ask = good === 1 ? 'Good. Twice more' : 'Good. Once more'; }
+      sub = good && !easy() ? 'A few right ones in a row help. The real test is next time.' : how();
     } else if (own === 'miss') {
       good = 0;
       misses++;
       if (misses >= 2) {
         misses = 0;
-        const order = level > 1 ? ['whole', 'hand', 'half', 'slow'] : ['whole', 'half', 'slow'];
-        way = order[Math.min(order.length - 1, order.indexOf(way) + 1)];
-        ask = 'This spot is hard for most beginners';
-        sub = { hand: 'So we make it easier: only the right hand.', half: 'So we make it easier: only the first notes.', slow: 'So we slow it down.' }[way];
-      } else { ask = 'Once more'; sub = 'Listen for the note that slips.'; }
-    } else continue;
-    show(ask, sub, '');
-    await pause();
-    if (left()) return;
-    if (tries >= 9 && good === 0) { ask = 'Leave it for today'; sub = 'It often sits better tomorrow. You can also go on.'; }
+        if (two && !alone) alone = true; else if (halves && part === 'whole') part = 'first'; else slow = true;
+        ask = 'This happens to everyone. So we make it easier';
+        sub = how();
+      } else { ask = 'Once more'; sub = 'Listen for the note that goes wrong.'; }
+    } else { tapped = own; continue; }
+    if (tries >= 9) continue;
+    show(ask, sub, {});
+    const meanwhile = await pause();
+    if (left() || meanwhile === 'leave') { piano.stop(); return; }
+    if (/^(part|alone|slow)/.test(meanwhile ?? '')) tapped = meanwhile;
   }
-  // Join it to the bar before, because that is where it usually breaks.
+  // Join it to the bar before, because it often goes wrong where two bars meet.
   const first = Math.max(0, bar - 1);
-  way = 'whole';
+  part = 'whole';
+  let joined = bar === 0;
   tapped = null;
   for (;;) {
-    const paper = show(bar > 0 ? 'Now with the bar before' : 'That is it', bar > 0 ? 'The joint is where it usually breaks.' : 'Three in a row. The real test is your first try next time.', `${bar > 0 ? button('hear', 'Hear it') + button('try', 'Count me in') : ''}${button('leave', 'Back to the song', 'go big')}`, first);
+    const paper = show(bar > 0 ? 'Now with the bar before' : 'That is it', bar > 0 ? 'It often goes wrong where two bars meet.' : 'Three in a row. The real test is your first try next time.',
+      joined ? { left: bar > 0 ? button('hear', 'Hear it') + button('try', 'Count me in') : '', main: button('leave', 'Back to the song', 'go big') } : { left: button('hear', 'Hear it'), main: button('try', 'Count me in', 'go big'), right: button('leave', 'Back to the song') }, first);
     const c = tapped ?? await choice();
     tapped = null;
     if (left() || c === 'leave') { piano.stop(); return; }
-    if (c?.startsWith('way')) { [, way] = c.split(' '); if (way === 'half') way = 'whole'; continue; }
+    if (c !== 'hear' && c !== 'try') continue;
+    if (c === 'try') buttons({ main: button('stop', 'Stop', 'big') });
     tapped = await play(paper, c === 'try', first);
     if (left()) return;
+    if (c === 'try' && tapped === null) joined = true;
+    if (tapped === 'nosound') tapped = null;
   }
 }

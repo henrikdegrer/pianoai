@@ -9,9 +9,16 @@ export const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 // ---- What the mockup remembers, on this device only ----
 
 const KEY = 'pianoai-mockup';
-const START = { logo: 'hands', look: 'auto', listen: false, moment: 'start', song: 'jingle', level: 1, shelf: 'all', done: [], ended: false };
+// done: finished parts of the first session. part, bit: where it was left. ended: it was finished. key: whether
+// the first step was passed. only: the short version. slow: the player asked for a slower tempo.
+const START = { logo: 'note', look: 'auto', listen: false, moment: 'start', song: 'jingle', level: 1, shelf: 'all', done: [], part: 0, bit: 0, ended: false, key: null, only: false, slow: false };
 export const state = { ...START };
-try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { /* start fresh */ }
+try {
+  const kept = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+  // Only known fields of the right kind, so that an old or damaged memory cannot break anything.
+  for (const k of Object.keys(START)) if (kept && typeof kept[k] === typeof START[k] && Array.isArray(kept[k]) === Array.isArray(START[k])) state[k] = kept[k];
+  if (kept?.key === true || kept?.key === false) state.key = kept.key;
+} catch { /* start fresh */ }
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private window: nothing is kept */ } }
 export function forget() { Object.assign(state, START, { done: [] }); save(); }
 
@@ -21,12 +28,38 @@ export const piano = new Piano('sound');
 
 /** Every button names its action in data-do, for example data-do="level 3". */
 export const actions = {};
+let changed = -1e9;
 document.addEventListener('click', (event) => {
   const el = event.target.closest('[data-do]');
   if (!el || el.disabled) return;
+  // A double tap must not press the button that has just come in the place of the first one.
+  if (el.closest('.foot') && performance.now() - changed < 350) return;
   const [name, ...rest] = el.dataset.do.split(' ');
   actions[name]?.(rest.join(' '), el, event);
 });
+// A page-turning pedal acts as a keyboard, so it can press the main button while both hands play.
+document.addEventListener('keydown', (event) => {
+  if (!['PageDown', 'ArrowRight'].includes(event.key) || event.target.closest('input')) return;
+  const go = $('.foot .go, .deck .go');
+  if (go) { event.preventDefault(); go.click(); }
+});
+
+/** The buttons under a lesson: quiet ones on the left, the main one always in the middle, a way on at the right. */
+export function buttons({ left = '', main = '', right = '' }) {
+  const row = $('.stage .foot');
+  row.innerHTML = `<div>${left}</div><div>${main}</div><div>${right}</div>`;
+  changed = performance.now();
+  $('.go', row)?.focus({ preventScroll: true });
+}
+
+/** The count before you play, large: the number that sounds is black and the others are grey. */
+export const countUp = (now, beats) => `<span class="count" role="img" aria-label="${now}">${Array.from({ length: beats }, (_, i) => `<b class="${i + 1 === now ? 'on' : ''}">${i + 1}</b>`).join('')}</span>`;
+
+/** Keeps the screen on while there is something to play. The iPad forgets it when you look at another app. */
+export function stayAwake() {
+  if (document.visibilityState === 'visible' && /^#(session|play)$/.test(location.hash)) navigator.wakeLock?.request('screen').catch(() => {});
+}
+document.addEventListener('visibilitychange', stayAwake);
 
 let turn = 0;
 /** Marks the start of something that should stop when the player goes elsewhere. */
@@ -63,9 +96,11 @@ export async function playOrTap(tap, notes, options) {
 
 /**
  * Draws ABC as large as fits. abc: the text, or a function that makes it for a number of bars per line.
- * height: the most it may take, in pixels. Returns the notes of each hand in playing order, so that they can be lit.
+ * height: the most it may take, in pixels. lines: if all of it does not fit at the smallest size, it is enough
+ * that this many whole lines fit. label: its name for a screen reader.
+ * Returns the notes of each hand in playing order, so that they can be lit.
  */
-export function drawNotes(el, abc, { height = Infinity, max = 2.3, min = 0.95 } = {}) {
+export function drawNotes(el, abc, { height = Infinity, max = 2.3, min = 0.95, lines = 0, label = 'Written notes' } = {}) {
   el.classList.add('notes');
   el.innerHTML = '<div></div>';
   const box = el.firstChild;
@@ -76,7 +111,7 @@ export function drawNotes(el, abc, { height = Infinity, max = 2.3, min = 0.95 } 
   const draw = (perLine, scale) => {
     window.ABCJS.renderAbc(box, make(perLine), {
       add_classes: true, staffwidth: width - 3, scale, paddingleft: 0, paddingright: 0, paddingtop: 0, paddingbottom: 0,
-      format: { vocalfont: '"Instrument Sans" 13', gchordfont: '"Instrument Sans" 13 bold', annotationfont: '"Instrument Sans" 10 bold', stretchlast: 1, vocalspace: 12, staffsep: 46, sysstaffsep: 40 },
+      format: { vocalfont: '"Instrument Sans" 13', gchordfont: '"Instrument Sans" 12', annotationfont: '"Instrument Sans" 13 bold', stretchlast: 1, vocalspace: 12, staffsep: 46, sysstaffsep: 40 },
     });
     // abcjs enlarges the finished drawing with a transform. The same size set through the viewBox
     // also takes away the empty edges above and below the music, and keeps every measure true.
@@ -87,12 +122,15 @@ export function drawNotes(el, abc, { height = Infinity, max = 2.3, min = 0.95 } 
     svg.setAttribute('viewBox', `0 ${(ink.y - 4).toFixed(1)} ${(width / scale).toFixed(1)} ${(ink.height + 8).toFixed(1)}`);
     svg.setAttribute('width', width);
     svg.setAttribute('height', tall);
+    svg.setAttribute('aria-label', label);
     box.style.height = `${tall}px`;
+    const top = svg.getBoundingClientRect().top;
+    const ends = $$('.abcjs-staff-wrapper', svg).map((line) => line.getBoundingClientRect().bottom - top);
     // Words that nearly touch are first set in the narrow width of the same typeface.
     el.classList.remove('tight');
     if (crowded(box)) el.classList.add('tight');
     const wide = (ink.x + ink.width) * scale > width + 2 || crowded(box);
-    return { tall, wide };
+    return { tall, wide, few: lines && ends.length > lines ? ends[lines - 1] + 8 : tall };
   };
 
   // As many bars per line as the width allows, then as large as the height allows.
@@ -100,8 +138,18 @@ export function drawNotes(el, abc, { height = Infinity, max = 2.3, min = 0.95 } 
   const top = Math.min(max, width / 330);
   let perLine = 4;
   if (typeof abc === 'function') while (perLine > 1 && draw(perLine, min).wide) perLine = perLine === 4 ? 2 : 1;
-  let scale = top;
-  for (let now = draw(perLine, scale); (now.wide || now.tall > height) && scale > min; now = draw(perLine, scale)) scale = Math.max(min, scale - 0.09);
+  const fit = (which) => {
+    let scale = top;
+    let now = draw(perLine, scale);
+    while ((now.wide || now[which] > height) && scale > min) { scale = Math.max(min, scale - 0.09); now = draw(perLine, scale); }
+    return now;
+  };
+  if (fit('tall').tall > height && lines) fit('few');
+  // From here on the drawing follows the width, so that turning the iPad does no harm.
+  const svg = $('svg', box);
+  box.style.height = 'auto';
+  svg.style.height = 'auto';
+  svg.style.width = '100%';
 
   const of = (voice) => $$(`.abcjs-note.abcjs-v${voice}`, el);
   return { r: of(0), l: of(1), bars: () => barBoxes(el) };
@@ -113,44 +161,69 @@ function crowded(box) {
   return words.some((r, i) => { const n = words[i + 1]; return n && Math.abs(n.top - r.top) < 4 && n.left > r.left && n.left - r.right < 5; });
 }
 
-/** The place of every bar on the screen, from the bar lines: [{ x, y, w, h }]. */
+/** The place of every bar, from the bar lines, as styles in percent of the drawing. */
 function barBoxes(el) {
   const frame = el.getBoundingClientRect();
   const boxes = [];
+  const pct = (part, whole) => `${((100 * part) / whole).toFixed(3)}%`;
   const staffs = $$('.abcjs-staff-wrapper', el);
   for (const wrap of staffs) {
     const staves = $$('.abcjs-staff', wrap).map((s) => s.getBoundingClientRect());
     if (!staves.length) continue;
-    const top = Math.min(...staves.map((s) => s.top));
-    const bottom = Math.max(...staves.map((s) => s.bottom));
+    // The frame covers all that belongs to the line: staves, words, finger numbers and chord names.
+    const { top, bottom } = wrap.getBoundingClientRect();
     const left = Math.min(...staves.map((s) => s.left));
     const lines = [...new Set($$('.abcjs-bar', wrap).map((b) => Math.round(b.getBoundingClientRect().left)))].sort((a, b) => a - b).filter((x, i, all) => i === 0 || x - all[i - 1] > 14);
     let from = left;
     for (const x of lines) {
-      if (x - from > 30) boxes.push({ x: from - frame.left, y: top - frame.top - 26, w: x - from, h: bottom - top + 52 });
+      if (x - from > 30) boxes.push(`left:${pct(from - frame.left, frame.width)};top:${pct(top - frame.top - 5, frame.height)};width:${pct(x - from, frame.width)};height:${pct(bottom - top + 10, frame.height)}`);
       from = x;
     }
   }
   return boxes;
 }
 
+const glide = (frame, top) => frame.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+const lineOf = (el) => el?.closest('.abcjs-staff-wrapper');
+
 /**
- * Turns the page for you: when the line that starts now has no full line below it on the screen,
- * it moves to the top, so that you always see what comes next.
+ * Turns the page for you: when a line has no whole line below it on the screen, it moves to the top,
+ * so that you always see what comes next.
  */
 function keepInView(el) {
   const frame = el.closest('.music');
   if (!frame || frame.scrollHeight <= frame.clientHeight + 4) return;
-  const line = el.closest('.abcjs-staff-wrapper');
   const lines = $$('.abcjs-staff-wrapper', frame);
-  const now = line.getBoundingClientRect();
-  const next = lines[lines.indexOf(line) + 1]?.getBoundingClientRect();
+  const now = lineOf(el).getBoundingClientRect();
+  const next = lines[lines.indexOf(lineOf(el)) + 1]?.getBoundingClientRect();
   const view = frame.getBoundingClientRect();
   if (now.top >= view.top - 2 && (next ?? now).bottom <= view.bottom + 2) return;
-  frame.scrollTo({ top: frame.scrollTop + now.top - view.top - 8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  glide(frame, frame.scrollTop + now.top - view.top - 8);
 }
 
-/** Lights the notes that sound now. order: how many notes of each hand have started before. */
+/**
+ * Lets a frame show whole lines of notes only, and tells when there is more below. onMore(true or false).
+ * Returns what to do when the player asks for more: the next line moves to the top.
+ */
+export function wholeLines(frame, onMore) {
+  const measure = () => {
+    const view = frame.getBoundingClientRect();
+    const lines = $$('.abcjs-staff-wrapper', frame).map((l) => l.getBoundingClientRect());
+    const cut = lines.find((l) => l.bottom > view.bottom + 2);
+    const last = lines.filter((l) => l.bottom <= view.bottom + 2 && l.top >= view.top - 12).pop();
+    return { view, cut, last };
+  };
+  const trim = () => {
+    const { view, cut, last } = measure();
+    frame.style.clipPath = cut && last ? `inset(0 0 ${Math.max(0, view.bottom - last.bottom - 6)}px 0)` : 'none';
+    onMore(Boolean(cut));
+  };
+  frame.addEventListener('scroll', trim, { passive: true });
+  trim();
+  return () => { const { view, cut } = measure(); if (cut) glide(frame, frame.scrollTop + cut.top - view.top - 8); };
+}
+
+/** Lights the notes that sound now. The page turns while the last note of a line still sounds. */
 export function follow(drawn, list) {
   const seen = { r: 0, l: 0 };
   const index = new Map();
@@ -161,15 +234,21 @@ export function follow(drawn, list) {
     index.set(n, groups.get(key));
   }
   const clear = (hand) => drawn[hand].forEach((e) => e.classList.remove('now', 'left'));
+  const of = (n) => n && drawn[n.hand][index.get(n)];
   return {
-    now(notes) {
+    /** notes: the ones that start now. shown: which of them may be lit. */
+    now(notes, shown = () => true) {
+      if (!notes.length) return;
       for (const hand of new Set(notes.map((n) => n.hand))) {
         clear(hand);
-        const el = drawn[hand][index.get(notes.find((n) => n.hand === hand))];
+        const el = of(notes.find((n) => n.hand === hand && shown(n)));
         el?.classList.add('now');
         if (hand === 'l') el?.classList.add('left');
-        else if (el) keepInView(el);
       }
+      const here = of(notes[0]);
+      const next = of(list[list.indexOf(notes[notes.length - 1]) + 1]);
+      const goal = next && lineOf(next) !== lineOf(here) ? next : here;
+      if (goal) keepInView(goal);
     },
     clear() { clear('r'); clear('l'); },
   };

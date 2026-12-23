@@ -1,5 +1,5 @@
 // Learn: the technique guides, the weekly video, and adding a song with the camera.
-import { $, $$, actions, begin, drawNotes, follow, piano, soundReady, toast, wait } from './ui.js';
+import { $, $$, actions, begin, drawNotes, follow, piano, save, soundReady, state, toast, wait } from './ui.js';
 import * as D from './draw.js';
 import * as M from './music.js';
 import { GUIDES, HARDEST, MISTAKES } from './content.js';
@@ -16,19 +16,19 @@ const button = (arg, label, kind = '') => `<button class="${kind}" data-do="pick
 
 const picture = (kind, option, label) => (kind === 'player' ? D.player({ ...option, label }) : kind === 'hand' ? D.sideHand(option, { label }) : D.fingerMap());
 
-/** Pedal and notes on one line of time: the pedal goes down just after each note. */
-const pedalPicture = () => {
+/** Pedal and notes on one line of time, drawn the way the foot moves: down just after each note. */
+const pedalPicture = (words = true) => {
   const notes = ['C', 'F', 'G', 'C'];
   const step = 250;
   return `<svg class="scene" viewBox="0 0 1056 250" role="img" aria-label="The pedal is pressed just after each note and lifted when the next note sounds">
-    ${notes.map((n, i) => `<rect x="${40 + i * step}" y="24" width="${step - 16}" height="54" rx="10" fill="var(--l)"/><text x="${66 + i * step}" y="60" style="fill:#fff;text-anchor:start;font-size:28px">${n}</text>`).join('')}
-    <path d="M40 200 ${notes.map((_, i) => `H${52 + i * step} L${88 + i * step} 140 H${40 + (i + 1) * step - 14} L${40 + (i + 1) * step + 2} 200`).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
-    <text x="40" y="238" style="text-anchor:start;font-weight:500;fill:var(--ink)">Pedal up</text><text x="150" y="126" style="text-anchor:start;font-weight:500;fill:var(--ink)">Pedal down: the notes ring</text></svg>`;
+    ${notes.map((n, i) => `<rect x="${40 + i * step}" y="24" width="${step - 16}" height="54" rx="10" fill="var(--l)"/><text x="${66 + i * step}" y="60" style="fill:var(--paper);text-anchor:start;font-size:28px">${n}</text>`).join('')}
+    <path d="M40 132 ${notes.map((_, i) => `H${54 + i * step} L${82 + i * step} 190 H${40 + (i + 1) * step} L${48 + (i + 1) * step} 132`).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    ${words ? '<text x="40" y="114" style="text-anchor:start;font-weight:500;fill:var(--ink)">Foot up</text><text x="100" y="230" style="text-anchor:start;font-weight:500;fill:var(--ink)">Pedal down: the notes ring</text>' : ''}</svg>`;
 };
 /** The four steps of ghosting: how much each hand sounds. */
-const ghostPicture = () => `<div class="pics">${[['Move only', 0, 0], ['With the tune', 0, 1], ['Barely speak', 0.35, 1], ['Play', 0.55, 1]].map(([name, l, r], i) => `<figure><svg class="scene" viewBox="0 0 300 200" aria-hidden="true">${[['l', l, 60], ['r', r, 170]].map(([h, v, x]) => `<rect x="${x}" y="30" width="70" height="150" rx="12" fill="none" stroke="var(--${h})" stroke-width="4" stroke-dasharray="${v ? '0' : '8 8'}"/><rect x="${x}" y="${180 - 150 * v}" width="70" height="${150 * v}" rx="12" fill="var(--${h})"/>`).join('')}</svg><figcaption><b>${i + 1}. ${name}</b>${['The left hand moves without a sound.', 'The right hand plays the tune over it.', 'A little weight, so that the keys just sound.', 'The right hand clearly louder than the left.'][i]}</figcaption></figure>`).join('')}</div>`;
+const ghostPicture = () => `<div class="pics">${[['Move only', 0, null], ['With the tune', 0, 1], ['Barely speak', 0.35, 1], ['Play', 0.55, 1]].map(([name, l, r], i) => `<figure><svg class="scene" viewBox="0 0 300 200" aria-hidden="true">${[['l', l, 60], ['r', r, 170]].map(([h, v, x]) => v === null ? `<text x="${x + 35}" y="112" style="fill:var(--soft);font-weight:500;font-size:24px">rests</text>` : `<rect x="${x}" y="30" width="70" height="150" rx="12" fill="none" stroke="var(--${h})" stroke-width="4" stroke-dasharray="${v ? '0' : '8 8'}"/><rect x="${x}" y="${180 - 150 * v}" width="70" height="${150 * v}" rx="12" fill="var(--${h})"/>`).join('')}</svg><figcaption><b>${i + 1}. ${name}</b>${['The left hand moves without a sound.', 'The right hand plays the tune over it.', 'A little weight, so that the keys just sound.', 'The right hand clearly louder than the left.'][i]}</figcaption></figure>`).join('')}</div>`;
 
-const cover = { sit: () => D.player({}), arm: () => D.sideHand('float'), hand: () => D.sideHand('good'), soft: () => D.sideHand('good', { hand: 'l' }), pedal: pedalPicture, fingers: D.fingerMap };
+const cover = { sit: () => D.player({}), arm: () => D.sideHand('float'), hand: () => D.sideHand('good'), soft: () => D.sideHand('good', { hand: 'l' }), pedal: () => pedalPicture(false), fingers: D.fingerMap };
 
 // ---- Learn ----
 
@@ -36,7 +36,7 @@ export function learnScreen(main) {
   main.innerHTML = `<div class="page"><div class="row between"><h1>Learn</h1><div class="row"><a class="button" href="${LISTEN}" target="_blank" rel="noopener">Listening test</a><a class="button" href="${VIDEO}" target="_blank" rel="noopener">Video test</a></div></div>
     <button class="card" data-do="go video" style="flex-direction:row;border-color:var(--ink);border-width:2.5px"><div class="art" style="width:36%;height:auto;min-height:210px">${D.sideHand('good')}</div><div style="align-self:center;padding:24px 32px;font-size:21px"><b style="font-size:32px">This week’s video</b>Film your hands for 20 seconds. You look first, then Claude answers one question about what it sees.</div></button>
     <h2>Technique, one small thing at a time</h2>
-    <div class="cards" style="grid-template-columns:repeat(3,1fr)">${GUIDES.map((g) => `<button class="card" data-do="go guide-${g.id}"><div class="art">${cover[g.id]()}</div><div><b>${g.title}</b>${g.text}</div></button>`).join('')}</div>
+    <div class="cards">${GUIDES.map((g) => `<button class="card" data-do="go guide-${g.id}"><div class="art">${cover[g.id]()}</div><div><b>${g.title}</b>${g.text}</div></button>`).join('')}</div>
     <div class="two" style="align-items:start"><section><h2 style="margin-bottom:10px">Common mistakes, and what helps</h2><table><tbody>${MISTAKES.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table></section>
     <section><h2 style="margin-bottom:10px">What adults find hardest</h2><table><tbody>${HARDEST.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>
       <h2 style="margin:28px 0 10px">A real teacher, now and then</h2><p>The app hears notes, but it cannot feel whether your arm is tense. One lesson in the first month and one or two more during the year are worth it.</p></section></div></div>`;
@@ -44,13 +44,15 @@ export function learnScreen(main) {
 
 export function guideScreen(main, id) {
   const g = GUIDES.find((x) => x.id === id) ?? GUIDES[0];
-  const figures = (list, wrongFrom) => `<div class="pics${list.length < 4 ? ' few' : ''}" style="--n:${list.length}">${list.map(([kind, option, name, text], i) => `<figure>${picture(kind, option, name)}<figcaption>${wrongFrom === undefined ? '' : `<span class="tag${i >= wrongFrom ? ' no' : ''}">${i >= wrongFrom ? 'Not like this' : 'Like this'}</span>`}<b>${name}</b>${text}</figcaption></figure>`).join('')}</div>`;
+  const figures = (list, wrongFrom) => `<div class="pics${list.length === 1 ? ' one' : list.length < 4 ? ' few' : ''}" style="--n:${list.length}">${list.map(([kind, option, name, text], i) => `<figure>${picture(kind, option, name)}<figcaption>${wrongFrom === undefined ? '' : `<span class="tag${i >= wrongFrom ? ' no' : ''}">${i >= wrongFrom ? 'Not like this' : 'Like this'}</span>`}<b>${name}</b>${text}</figcaption></figure>`).join('')}</div>`;
   const pics = g.pedal ? pedalPicture() : g.ghost ? ghostPicture() : figures(g.pics, ['sit', 'hand'].includes(g.id) ? 1 : undefined);
   main.innerHTML = `<div class="page"><div><button class="pill" data-do="go learn" style="margin-bottom:18px">All guides</button><h1>${g.title}</h1><p class="soft" style="font-size:23px;margin-top:8px;max-width:40em">${g.lede}</p></div>
     ${pics}
-    <div class="${g.wrong ? 'two' : ''}" style="align-items:start"><section><h2 style="margin-bottom:14px">Two minutes, now</h2><ol class="answer">${g.steps.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join('')}</ol></section>
+    <div class="${g.wrong ? 'two' : ''}" style="align-items:start"><section><h2 style="margin-bottom:14px">Two minutes, now</h2><ol class="answer">${g.steps.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join('')}</ol>${g.song ? `<button data-do="practise ${g.song}" style="margin-top:22px">Open Jingle Bells on level 2</button>` : ''}</section>
       ${g.wrong ? `<section><h2 style="margin-bottom:14px">Watch out for</h2>${figures(g.wrong, 0)}</section>` : ''}</div></div>`;
 }
+
+actions.practise = (arg) => { const [id, level] = arg.split(' '); state.song = id; state.level = Number(level); save(); soundReady(); location.hash = 'play'; };
 
 // ---- The weekly video (made-up results) ----
 
@@ -118,12 +120,12 @@ export async function addScreen(main) {
 
   main.innerHTML = `<div class="page"><div class="row between"><div><h1>Is this right?</h1><p class="soft" style="font-size:23px;margin-top:8px">Claude is sure of 7 bars and asks about one.</p></div>${example}</div>
     <div id="paper"></div>
-    <div class="two" style="align-items:start"><div><h2 style="margin-bottom:12px">Bar 6: is the second note an A or a B?</h2><div class="row">${button('note a', 'A', 'big')}${button('note b', 'B', 'big')}${button('hear', 'Hear the song')}</div></div>
+    <div class="two" style="align-items:start"><div><h2 style="margin-bottom:12px">Bar 6: is the second note a G or an A?</h2><div class="row">${button('note g', 'G', 'big')}${button('note a', 'A', 'big')}${button('hear', 'Hear the song')}</div></div>
     <div><h2 style="margin-bottom:12px">Can you play it now?</h2><p>The right hand, yes: five keys. The left hand has chords you have not learned, so start on level 2 with one low note.</p></div></div>
     <div class="row">${button('save', 'Save to my songs', 'go big')}</div></div>`;
   const drawn = drawNotes($('#paper'), (perLine) => M.toAbc(song, 2, { fingers: 'none', perLine }), { max: 1.6, min: 0.85, height: 380 });
   const box = drawn.bars()[5];
-  if (box) $('#paper').insertAdjacentHTML('beforeend', `<span class="barhit" aria-hidden="true" style="box-shadow:inset 0 0 0 4px var(--ink);left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px"></span>`);
+  if (box) $('#paper').insertAdjacentHTML('beforeend', `<span class="barhit" aria-hidden="true" style="box-shadow:inset 0 0 0 4px var(--ink);${box}"></span>`);
   const save = $('[data-do="pick save"]');
   save.disabled = true;
   for (;;) {

@@ -103,14 +103,15 @@ const shaded = (points, widths, cls) => body(cls, [points, widths]);
 
 // ---- A hand on the keys, seen from the side ----
 
+// Wrist, elbow, and the joints of the finger that plays. The knuckle is the highest point of a good hand.
 const HANDS = {
-  good: { wrist: [392, 164], elbow: [560, 170], knuckle: [306, 150], pip: [256, 142], dip: [224, 178], tip: [212, 238] },
-  sunk: { wrist: [388, 232], elbow: [560, 196], knuckle: [308, 184], pip: [256, 166], dip: [226, 192], tip: [212, 238] },
-  high: { wrist: [388, 104], elbow: [560, 150], knuckle: [312, 134], pip: [262, 142], dip: [230, 182], tip: [214, 238] },
-  claw: { wrist: [392, 160], elbow: [560, 168], knuckle: [310, 138], pip: [256, 126], dip: [236, 176], tip: [264, 234] },
-  flat: { wrist: [392, 176], elbow: [560, 178], knuckle: [310, 196], pip: [252, 192], dip: [214, 212], tip: [176, 236] },
-  lifted: { wrist: [388, 118], elbow: [560, 158], knuckle: [310, 128], pip: [262, 126], dip: [236, 160], tip: [226, 206] },
-  floating: { wrist: [386, 132], elbow: [560, 162], knuckle: [308, 140], pip: [258, 142], dip: [226, 182], tip: [212, 238] },
+  good: { wrist: [402, 162], elbow: [560, 170], knuckle: [298, 148], pip: [246, 170], dip: [222, 204], tip: [212, 238] },
+  sunk: { wrist: [402, 228], elbow: [560, 196], knuckle: [302, 176], pip: [248, 180], dip: [222, 210], tip: [212, 238] },
+  high: { wrist: [396, 100], elbow: [560, 150], knuckle: [300, 134], pip: [250, 162], dip: [226, 200], tip: [214, 238] },
+  claw: { wrist: [402, 158], elbow: [560, 168], knuckle: [302, 138], pip: [248, 142], dip: [238, 188], tip: [268, 236] },
+  flat: { wrist: [402, 178], elbow: [560, 178], knuckle: [306, 206], pip: [248, 210], dip: [210, 224], tip: [178, 237] },
+  lifted: { wrist: [396, 114], elbow: [560, 158], knuckle: [298, 124], pip: [252, 150], dip: [232, 182], tip: [226, 212] },
+  floating: { wrist: [396, 126], elbow: [560, 162], knuckle: [298, 140], pip: [247, 168], dip: [222, 204], tip: [212, 238] },
 };
 
 /** The four movements of one good sound: the shape of the hand, and the arrow that shows where the arm goes. */
@@ -129,10 +130,14 @@ export function sideHand(kind, { hand = 'r', down = MOVES[kind]?.[2] ?? true, gu
   const move = (pt, dx, dy) => [pt[0] + dx, pt[1] + dy];
   const touching = shape !== 'lifted';
   const yTip = (pt) => (touching ? [pt[0], pt[1] - 8 + press] : pt);
-  const finger = (dx, dy, w) => [[move(p.knuckle, dx + 12, dy + 5), move(p.knuckle, dx, dy), move(p.pip, dx, dy), move(p.dip, dx, dy * 0.6), move(yTip(p.tip), dx, 0)], [w + 15, w + 12, w + 2, w - 1, w - 5]];
+  // The finger behind the playing one stays just above its key.
+  const second = [[move(p.knuckle, 37, -2), move(p.knuckle, 25, -7), move(p.pip, 25, -7), move(p.dip, 25, -10), move(yTip(p.tip), 25, touching ? -15 : -4)], [40, 37, 27, 24, 20]];
   const thumb = [[move(p.wrist, -20, 14), [(p.wrist[0] + p.tip[0]) / 2 + 10, (p.wrist[1] + 224) / 2 + 4], [p.tip[0] + 46, touching ? 222 : p.tip[1] - 4]], [34, 26, 19]];
-  const far = body(`arm ${hand} far`, thumb, [[move(p.wrist, 0, -2), move(p.knuckle, 36, -4)], [46, 44]], finger(25, -7, 25));
-  const near = body(`arm ${hand}`, [[p.elbow, move(p.wrist, 60, (p.elbow[1] - p.wrist[1]) * 0.28), p.wrist, p.knuckle, p.pip, p.dip, yTip(p.tip)], [86, 66, 50, 42, 31, 27, 23]]);
+  const palm = [[move(p.wrist, 0, -2), move(p.knuckle, 36, -4)], [46, 50]];
+  const main = [[p.elbow, move(p.wrist, 60, (p.elbow[1] - p.wrist[1]) * 0.28), p.wrist, p.knuckle, p.pip, p.dip, yTip(p.tip)], [84, 66, 48, 54, 32, 26, 21]];
+  // From this side the right hand turns its thumb away, and the left hand turns it towards you.
+  const far = hand === 'r' ? body(`arm ${hand} far`, thumb, palm, second) : body(`arm ${hand} far`, palm, second);
+  const near = body(`arm ${hand}`, main) + (hand === 'l' ? body(`arm ${hand}`, thumb) : '');
   return `<svg class="scene" viewBox="0 0 480 320" role="img" aria-label="${esc(label)}">
     <rect class="bed" x="-10" y="262" width="330" height="70"/>
     <path class="wkey side" d="M-10 ${238 + press} H300 q10 0 10 10 V${262 + press} H-10 Z"/>
@@ -140,18 +145,18 @@ export function sideHand(kind, { hand = 'r', down = MOVES[kind]?.[2] ?? true, gu
     <path class="bkey" d="M-10 238 V206 H132 q12 0 16 12 L154 238 Z"/><path class="bkey hi" d="M-10 211 H130 q8 0 11 8 H-10 Z"/>
     ${far}
     ${near}
-    ${guide ? `<path class="guide" d="M474 ${p.wrist[1] - 44} H${p.knuckle[0] - 46}"/>` : ''}
+    ${guide ? `<path class="guide" d="M474 ${p.wrist[1] - 50} H${p.knuckle[0] - 52}"/>` : ''}
     ${arrow ? `<path class="arrow" d="${arrow}"/>` : ''}
   </svg>`;
 }
 
 // ---- The player at the piano, seen from the right ----
 
-/** seat: how much too high (+) or too low (-) the bench is, in drawing units. */
+/** seat: how much too high (+) or too low (-) the bench is, in drawing units. At 0 the elbow is level with the keys. */
 export function player({ seat = 0, shoulders = 0, label = '', notes = true } = {}) {
-  const y = -seat;
-  const hip = [470, 402 + y];
-  const shoulder = [452, 238 + y - shoulders];
+  const y = -seat - 20;
+  const hip = [494, 402 + y];
+  const shoulder = [476, 238 + y - shoulders];
   const hand = [296, 330];
   const wrist = [330, 322];
   // The elbow is where the upper arm and the forearm meet.
@@ -161,8 +166,8 @@ export function player({ seat = 0, shoulders = 0, label = '', notes = true } = {
   const a = Math.atan2(wrist[1] - shoulder[1], wrist[0] - shoulder[0]);
   const b = Math.acos((up * up + d * d - low * low) / (2 * up * d));
   const elbow = [shoulder[0] + up * Math.cos(a - b), shoulder[1] + up * Math.sin(a - b)];
-  const knee = [352, 414 + y * 0.6];
-  const foot = [338, 540];
+  const knee = [364, 414 + y * 0.6];
+  const foot = [346, 536];
   const arm = (dx, dy, cls) => body(cls,
     [[[shoulder[0] + dx, shoulder[1] + dy + 6], [elbow[0] + dx, elbow[1] + dy]], [48, 38]],
     [[[elbow[0] + dx, elbow[1] + dy], [wrist[0] + dx, wrist[1] + dy], [hand[0] + dx + 6, hand[1] + dy - 2]], [38, 24, 17]]);
@@ -176,15 +181,15 @@ export function player({ seat = 0, shoulders = 0, label = '', notes = true } = {
     <path class="wkey face" d="M206 326 H302 q5 0 5 5 V339 H206 Z"/><path class="bkey" d="M206 326 V315 H262 q6 0 8 11 Z"/>
     <path class="pad" d="M212 312 L232 176 q1 -6 6 -5 l4 1 q5 1 4 6 L226 313 Z"/>
     <path class="lac" d="M206 520 h44 q8 0 8 7 h-52 Z"/>
-    <path class="lac" d="M${412} ${440 + y} h132 q8 0 8 8 v12 h-148 v-12 q0 -8 8 -8 Z"/>
-    <path class="lac" d="M424 ${460 + y} h12 V552 h-12 Z M524 ${460 + y} h12 V552 h-12 Z"/>
+    <path class="lac" d="M${436} ${440 + y} h132 q8 0 8 8 v12 h-148 v-12 q0 -8 8 -8 Z"/>
+    <path class="lac" d="M448 ${460 + y} h12 V552 h-12 Z M548 ${460 + y} h12 V552 h-12 Z"/>
     ${arm(-10, 3, 'arm l far')}
     ${shaded([[hip[0] + 4, hip[1] + 6], knee], [66, 48], 'body')}
     ${shaded([knee, foot], [46, 28], 'body')}
     ${shaded([[foot[0] + 4, foot[1]], [foot[0] - 52, foot[1] + 2]], [24, 18], 'shoe')}
-    ${shaded([[hip[0], hip[1] + 4], [462, 320 + y], [shoulder[0] + 4, shoulder[1] + 14]], [88, 84, 74], 'body')}
-    ${shaded([[446, 206 + y], [450, 236 + y]], [30, 36], 'skin')}
-    <circle class="skin low" cx="438" cy="${172 + y}" r="37"/><path class="hair" d="M${402} ${166 + y} q2 -38 40 -38 q38 0 36 42 q-1 22 -14 32 q2 -30 -10 -42 q-24 14 -52 6 Z"/>
+    ${shaded([[hip[0], hip[1] + 4], [486, 320 + y], [shoulder[0] + 4, shoulder[1] + 14]], [88, 84, 74], 'body')}
+    ${shaded([[470, 206 + y], [474, 236 + y]], [30, 36], 'skin')}
+    <circle class="skin low" cx="462" cy="${172 + y}" r="37"/><path class="hair" d="M${426} ${166 + y} q2 -38 40 -38 q38 0 36 42 q-1 22 -14 32 q2 -30 -10 -42 q-24 14 -52 6 Z"/>
     ${arm(0, 0, 'arm r')}
     ${notes ? `<path class="guide" d="M200 326 H${Math.max(560, elbow[0] + 90)}"/>` : ''}
   </svg>`;
@@ -204,7 +209,7 @@ export function fingerMap() {
     const tips = f.map((p) => p[2]);
     const nums = tips.map(([x, y], i) => `<circle class="num" cx="${x}" cy="${y + 4}" r="17"/><text ${hand === 'l' ? `transform="translate(${2 * x} 0) scale(-1 1)"` : ''} x="${x}" y="${y + 11}">${i + 1}</text>`).join('');
     const limbs = f.map((p, i) => [p, i === 0 ? [50, 40, 34] : [42, 38, 34]]);
-    return body(`arm ${hand}`, [[[130, 430], [131, 330]], [76, 84]], [[[132, 330], [136, 262], [136, 222]], [92, 120, 112]], ...limbs) + nums;
+    return body(`arm ${hand}`, [[[130, 430], [131, 352], [133, 300], [135, 250], [136, 214]], [78, 80, 104, 126, 128]], ...limbs) + nums;
   };
   return `<svg class="scene" viewBox="0 0 560 400" role="img" aria-label="Finger numbers: thumbs are 1, little fingers are 5"><g transform="translate(250 10) scale(-1 1)">${one('l')}</g><g transform="translate(310 10)">${one('r')}</g></svg>`;
 }
@@ -217,7 +222,7 @@ export const LOGOS = {
   note: {
     name: 'The note that is a P',
     why: 'A half note with its stem down already looks like a P. It works very small, and in one colour.',
-    svg: '<rect width="120" height="120" class="k-ink"/><rect x="34" y="36" width="10" height="66" rx="5" class="k-w"/><ellipse cx="62" cy="42" rx="30" ry="22" transform="rotate(-24 62 42)" class="k-w"/><ellipse cx="62" cy="42" rx="20" ry="10.5" transform="rotate(-38 62 42)" class="k-r"/>',
+    svg: '<rect width="120" height="120" class="k-ink"/><rect x="33" y="46" width="10" height="56" rx="5" class="k-w"/><ellipse cx="60" cy="43" rx="29" ry="21.5" transform="rotate(-24 60 43)" class="k-w"/><ellipse cx="60" cy="43" rx="19" ry="10" transform="rotate(-38 60 43)" class="k-r"/>',
   },
   key: {
     name: 'One key lit',
@@ -237,4 +242,6 @@ export const LOGOS = {
 };
 
 export const logoIcon = (id, size = 40) => `<svg class="icon" viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true">${LOGOS[id].svg}</svg>`;
-export const wordmark = () => '<span class="word">Piano<b>AI</b></span>';
+/** The name beside the logo. The logo with the two hands is itself the AI of the name. */
+export const wordmark = () => '<span class="word">Piano<b><i>A</i><i>I</i></b></span>';
+export const lockup = (id, size = 42) => (id === 'hands' ? `<span class="word">Piano</span>${logoIcon(id, size)}` : `${logoIcon(id, size)}${wordmark()}`);
