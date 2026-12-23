@@ -74,13 +74,16 @@ export function toast(text) {
   Object.assign(el.style, { position: 'fixed', left: '50%', bottom: '120px', transform: 'translateX(-50%)', background: 'var(--ink)', color: 'var(--paper)', padding: '16px 26px', borderRadius: '16px', zIndex: 20, maxWidth: 'min(720px, 90vw)', fontSize: '20px', textAlign: 'center', pointerEvents: 'none' });
   document.body.append(el);
   setTimeout(() => el.remove(), 3600);
+  return el;
 }
 
 /** Loads the piano sound. Says so if it takes a while or if it cannot. ahead: nobody waits for it yet. */
 export async function soundReady({ ahead = false } = {}) {
-  const slow = ahead ? 0 : setTimeout(() => toast('Loading the piano sound…'), 400);
+  let note = null;
+  const slow = ahead ? 0 : setTimeout(() => { note = toast('Loading the piano sound…'); }, 400);
   const ok = await piano.load().then(() => true, () => false);
   clearTimeout(slow);
+  note?.remove();
   if (!ok && !ahead) toast('The sound could not be loaded. Check the internet connection and try again.');
   return ok;
 }
