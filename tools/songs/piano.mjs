@@ -95,11 +95,12 @@ export const PIANO = {
     fingers: `${HT1} | ${HT1} 2 | 3 5 4 2 | 3 5 4 2 | 3 5 4 5 4 | 3 2 1 | ${HT1}`,
   },
   // The thumb stays on A through bars 1 to 8, and finger 2 goes over it to G sharp. So it stays off the black key, and
-  // the hand does not have to jump into bar 5, where there is no time for it.
+  // the hand does not have to jump into bar 5, where there is no time for it. The numbers are the ones to print: the last
+  // note of bar 6 has its own, because the Fingers tool shows only the first finger of a key in a bar.
   st: {
     swedish: 'Staffan var en stalledräng',
     words: 'Staf- fan var en | stal- le- dräng, | håll dig väl, | få- lan min! Han | vatt- na- de de | få- lar fem, allt | vid den lju- sa | stjär- nan. | So- len ly- ser | in- te än, | in- te än, men | stjär- nor- na på | him- me- len de | blän- ka.',
-    fingers: '1 1 4 4 | 3 2 1 | 3 4 5 | 4 4 5 5 | 1 1 4 4 | 3 2 1 2 | 3 4 5 3 | 2 1 | 5 2 1 2 | 2 2 5 | 3 3 4 5 | 4 3 2 1 | 3 4 5 3 | 2 1',
+    fingers: '1 . 4 . | . 2 1 | . . . | . . . . | . . 4 . | . 2 1 2 | . . . . | . . | 5 . 1 2 | . . . | 3 . . . | . . . . | 3 . . . | . .',
   },
   // Bars 1, 5, 13 and 17 have no left hand, as Beethoven wrote it.
   fe: {

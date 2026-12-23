@@ -24,7 +24,7 @@ After the patches three small things went over by hand, because `part4.ts` was b
 - In its first card, "Choose your four", Nu tändas is named instead of O Christmas Tree.
 - `factsOf` in `stand.ts` shows the Swedish name of a song only when it is another one. Before, "About" said it twice.
 
-MusicAI 0.5.0 (`46edb43`) has all of this. `staffan.patch` is made on top of it: Staffan var en stalledräng, for guitar and piano, and a calmer tempo for Nu tändas.
+MusicAI 0.5.0 (`46edb43`) has all of this. `staffan.patch` is made on top of it: Staffan var en stalledräng, for guitar and piano, and a calmer tempo for Nu tändas. **MusicAI 0.5.1 (`28b0749`) has that too, so the app's own repository is the newer copy from here on.**
 
 If a patch stops at `library.json`, because a guitar song has changed in the meantime:
 

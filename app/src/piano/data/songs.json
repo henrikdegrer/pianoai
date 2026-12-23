@@ -1102,7 +1102,7 @@
     [{"keys":[72],"beats":0.5,"word":"håll"},{"keys":[74],"beats":0.5,"word":"dig"},{"keys":[76],"beats":1,"word":"väl,"}],
     [{"keys":[74],"beats":0.5,"word":"få-"},{"keys":[74],"beats":0.5,"word":"lan"},{"keys":[76],"beats":0.75,"word":"min!"},{"keys":[76],"beats":0.25,"word":"Han"}],
     [{"keys":[69],"beats":0.5,"word":"vatt-"},{"keys":[69],"beats":0.5,"word":"na-"},{"keys":[72],"beats":0.5,"word":"de","fingers":[4]},{"keys":[72],"beats":0.5,"word":"de"}],
-    [{"keys":[71],"beats":0.5,"word":"få-"},{"keys":[68],"beats":0.5,"word":"lar","fingers":[2]},{"keys":[69],"beats":0.75,"word":"fem,","fingers":[1]},{"keys":[71],"beats":0.25,"word":"allt"}],
+    [{"keys":[71],"beats":0.5,"word":"få-"},{"keys":[68],"beats":0.5,"word":"lar","fingers":[2]},{"keys":[69],"beats":0.75,"word":"fem,","fingers":[1]},{"keys":[71],"beats":0.25,"word":"allt","fingers":[2]}],
     [{"keys":[72],"beats":0.5,"word":"vid"},{"keys":[74],"beats":0.5,"word":"den"},{"keys":[76],"beats":0.5,"word":"lju-"},{"keys":[72],"beats":0.5,"word":"sa"}],
     [{"keys":[71],"beats":1,"word":"stjär-"},{"keys":[69],"beats":1,"word":"nan."}],
     [{"keys":[72],"beats":0.5,"word":"So-","fingers":[5]},{"keys":[67],"beats":0.5,"word":"len"},{"keys":[64],"beats":0.5,"word":"ly-","fingers":[1]},{"keys":[67],"beats":0.5,"word":"ser","fingers":[2]}],
