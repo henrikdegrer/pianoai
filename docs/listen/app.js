@@ -1,4 +1,5 @@
 import * as D from './detect.js';
+import { Mic } from './mic.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -30,70 +31,16 @@ const ROUNDS = [
 
 // ---- Microphone ----
 
-let audio;
-let analyser;
-let buffer;
-let noise = 0.0005;
-let loudest = 0;
-
-async function openMic() {
-  audio = new (window.AudioContext || window.webkitAudioContext)();
-  const resumed = audio.resume();
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
-  });
-  await resumed;
-  analyser = audio.createAnalyser();
-  analyser.fftSize = 32768;
-  audio.createMediaStreamSource(stream).connect(analyser);
-  buffer = new Float32Array(analyser.fftSize);
-  navigator.wakeLock?.request('screen').catch(() => {});
-}
-
-function rmsNow() {
-  analyser.getFloatTimeDomainData(buffer);
-  let sum = 0;
-  for (let i = buffer.length - 1024; i < buffer.length; i++) sum += buffer[i] * buffer[i];
-  return Math.sqrt(sum / 1024);
-}
-
-async function measureRoom() {
-  await wait(800);
-  const seen = [];
-  for (let i = 0; i < 60; i++) { seen.push(rmsNow()); await wait(25); }
-  seen.sort((a, b) => a - b);
-  noise = Math.max(0.0002, seen[Math.floor(seen.length * 0.8)]);
-}
-
-// Waits for a new sound, lets it settle, and returns the sound just after the hammer hits.
-async function nextSound(cancelled) {
-  const recent = [];
-  let quietSince = performance.now();
-  for (;;) {
-    if (cancelled()) return null;
-    if (audio.state !== 'running') { $('heard').textContent = 'The microphone is paused. Tap the screen.'; await wait(200); continue; }
-    const level = rmsNow();
-    $('level').style.width = `${Math.min(100, Math.max(0, (20 * Math.log10(level + 1e-6) + 70) * 1.6))}%`;
-    recent.push(level);
-    if (recent.length > 16) recent.shift();
-    if (level > Math.max(noise * 4, 0.0012) && level > 2 * Math.min(...recent)) {
-      const at = audio.currentTime;
-      while (audio.currentTime < at + 0.43) {
-        await wait(10);
-        if (cancelled()) return null;
-      }
-      analyser.getFloatTimeDomainData(buffer);
-      for (const v of buffer) loudest = Math.max(loudest, Math.abs(v));
-      return buffer.slice(buffer.length - 16384);
-    }
-    if (performance.now() - quietSince > 12000) {
-      $('heard').className = 'heard no';
-      $('heard').textContent = 'I hear nothing. Play a little louder, or skip this one.';
-      quietSince = Infinity;
-    }
-    await wait(15);
-  }
-}
+const mic = new Mic();
+const nextSound = (cancelled) => mic.next({
+  cancelled,
+  onLevel: (level) => { $('level').style.width = `${level}%`; },
+  onPaused: () => { $('heard').textContent = 'The microphone is paused. Tap the screen.'; },
+  onSilence: () => {
+    $('heard').className = 'heard no';
+    $('heard').textContent = 'I hear nothing. Play a little louder, or skip this one.';
+  },
+});
 
 // ---- Judging ----
 
@@ -103,7 +50,7 @@ let results = {};
 const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1] ?? 0;
 
 function judge(round, item, sound) {
-  const rate = audio.sampleRate;
+  const { rate } = mic;
   if (round.id === 'single') {
     const want = item.right[0] ?? item.left[0];
     const got = D.singleNote(sound, rate);
@@ -167,7 +114,7 @@ function showItem(round, item, i) {
 let run = 0;
 let action = null; // 'redo', 'skip' or 'stop', set by the buttons
 for (const id of ['redo', 'skip', 'stop']) $(id).addEventListener('click', () => { action = id; });
-document.addEventListener('click', () => audio?.state !== 'running' && audio?.resume());
+document.addEventListener('click', () => { if (mic.audio && mic.audio.state !== 'running') mic.audio.resume(); });
 
 function tap(button) {
   return new Promise((done) => button.addEventListener('click', done, { once: true }));
@@ -178,7 +125,7 @@ async function test() {
   cents = [];
   profiles = [];
   results = {};
-  loudest = 0;
+  mic.loudest = 0;
   rounds: for (const [r, round] of ROUNDS.entries()) {
     $('btSmall').textContent = `Part ${r + 1} of ${ROUNDS.length}`;
     $('btTitle').textContent = round.name;
@@ -247,14 +194,14 @@ function finish() {
   const skipped = Object.values(results).flat().filter((a) => a?.skipped).length;
   const tuning = cents.length ? middle(cents) : null;
   const notes = [];
-  if (loudest > 0.98) notes.push('Some sounds were too loud for the microphone and were cut off. Try again a little softer.');
+  if (mic.loudest > 0.98) notes.push('Some sounds were too loud for the microphone and were cut off. Try again a little softer.');
   if (tuning !== null) notes.push(Math.abs(tuning) <= 10 ? 'Your piano is close to standard pitch.' : `Your piano is about ${Math.abs(tuning)} hundredths of a semitone ${tuning < 0 ? 'below' : 'above'} standard pitch. The app can adapt to that.`);
   $('extra').textContent = notes.join(' ');
   $('report').value = [
     'PianoAI listening test',
     ...rows.map((r) => `${r.name}: ${r.score}. Mistakes: ${r.wrong}`),
     `Skipped: ${skipped}`,
-    `Pitch: ${tuning === null ? 'not measured' : `${tuning} cents`}. Loudest: ${loudest.toFixed(2)}. Room noise: ${noise.toFixed(5)}. Sample rate: ${audio.sampleRate}.`,
+    `Pitch: ${tuning === null ? 'not measured' : `${tuning} cents`}. Loudest: ${mic.loudest.toFixed(2)}. Room noise: ${mic.noise.toFixed(5)}. Sample rate: ${mic.rate}.`,
   ].join('\n');
   $('copied').textContent = '';
   show('done');
@@ -265,9 +212,10 @@ $('go').addEventListener('click', async () => {
   $('problem').hidden = true;
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('unsupported');
-    await openMic();
+    await mic.open();
+    navigator.wakeLock?.request('screen').catch(() => {});
     $('go').textContent = 'Listening to the room…';
-    await measureRoom();
+    await mic.measureRoom();
     test();
   } catch (error) {
     $('problem').textContent = error.name === 'NotAllowedError'

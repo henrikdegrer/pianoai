@@ -1,0 +1,134 @@
+// The piano sound: recorded notes from a grand piano, a count-in, and a schedule that tells the
+// screen which notes are sounding. The recordings are three semitones apart; the notes between
+// them are the nearest recording played slightly faster or slower.
+
+const RECORDED = [36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84];
+const AHEAD = 0.12; // seconds between pressing play and the first sound
+
+export class Piano {
+  constructor(folder) {
+    this.folder = folder;
+    this.ctx = null;
+    this.buffers = new Map();
+    this.loading = null;
+    this.live = new Set();
+    this.run = 0;
+    this.volume = 1;
+  }
+
+  /** Must be called from a tap, because the iPad only lets sound start then. */
+  wake() {
+    if (!this.ctx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      this.ctx = new Ctx();
+      this.out = this.ctx.createGain();
+      this.out.gain.value = this.volume;
+      const soft = this.ctx.createDynamicsCompressor();
+      this.out.connect(soft).connect(this.ctx.destination);
+    }
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    return this.ctx;
+  }
+
+  load() {
+    const ctx = this.wake();
+    if (!ctx) return Promise.reject(new Error('no sound'));
+    this.loading ??= Promise.all(RECORDED.map(async (midi) => {
+      const reply = await fetch(`${this.folder}/${midi}.mp3`);
+      if (!reply.ok) throw new Error(`sound ${midi}`);
+      const data = await reply.arrayBuffer();
+      // The older callback form also works in every version of Safari.
+      this.buffers.set(midi, await new Promise((done, fail) => ctx.decodeAudioData(data, done, fail)));
+    })).catch((error) => { this.loading = null; throw error; });
+    return this.loading;
+  }
+
+  /** One note. when: in seconds on the audio clock, or 0 for now. */
+  note(midi, when = 0, length = 0.8, loud = 0.7, ring = false) {
+    const { ctx } = this;
+    if (!ctx) return;
+    const from = RECORDED.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a));
+    const buffer = this.buffers.get(from);
+    if (!buffer) return;
+    const at = Math.max(when, ctx.currentTime);
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = 2 ** ((midi - from) / 12);
+    const end = at + (ring ? Math.max(length, 2.6) : length);
+    gain.gain.setValueAtTime(loud, at);
+    gain.gain.setValueAtTime(loud, end);
+    gain.gain.exponentialRampToValueAtTime(0.001, end + (ring ? 0.9 : 0.22));
+    source.connect(gain).connect(this.out);
+    source.start(at);
+    source.stop(end + 1);
+    this.live.add(source);
+    source.onended = () => this.live.delete(source);
+  }
+
+  click(when, strong) {
+    const { ctx } = this;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = strong ? 1500 : 1000;
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.exponentialRampToValueAtTime(0.5, when + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.07);
+    osc.connect(gain).connect(this.out);
+    osc.start(when);
+    osc.stop(when + 0.1);
+    this.live.add(osc);
+    osc.onended = () => this.live.delete(osc);
+  }
+
+  stop() {
+    this.run++;
+    for (const source of this.live) { try { source.stop(); } catch { /* it had not started */ } }
+    this.live.clear();
+  }
+
+  /**
+   * Plays notes and reports back in time with the sound.
+   * notes: [{ at, beats, midi, hand }] in beats. mute: { r, l }. countIn: beats to count first.
+   * onBeat(i) during the count-in (negative) and the music, onNotes(list) when notes start, onEnd() at the end.
+   * Resolves true when it reached the end and false when it was stopped.
+   */
+  async play(notes, { tempo = 80, length, countIn = 0, beatsPerBar = 4, mute = {}, loud = {}, clicks = false, ring = false, onBeat, onNotes } = {}) {
+    await this.load();
+    this.stop();
+    const mine = this.run;
+    const { ctx } = this;
+    const beat = 60 / tempo;
+    const start = ctx.currentTime + AHEAD + countIn * beat;
+    const total = length ?? Math.max(0, ...notes.map((n) => n.at + n.beats));
+    const marks = [];
+    for (let i = -countIn; i < total; i++) {
+      if (i < 0 || clicks) this.click(start + i * beat, (((i % beatsPerBar) + beatsPerBar) % beatsPerBar) === 0);
+      marks.push({ t: start + i * beat, beat: i });
+    }
+    const groups = new Map();
+    for (const n of notes) {
+      if (!mute[n.hand]) this.note(n.midi, start + n.at * beat, Math.max(0.12, n.beats * beat * 0.96), (n.hand === 'l' ? 0.42 : 0.85) * (loud[n.hand] ?? 1), ring);
+      if (!groups.has(n.at)) groups.set(n.at, []);
+      groups.get(n.at).push(n);
+    }
+    for (const [at, list] of groups) marks.push({ t: start + at * beat, notes: list });
+    marks.sort((a, b) => a.t - b.t);
+    return new Promise((done) => {
+      let i = 0;
+      const tick = () => {
+        if (mine !== this.run) { done(false); return; }
+        while (i < marks.length && marks[i].t <= ctx.currentTime + 0.01) {
+          const m = marks[i++];
+          if (m.notes) onNotes?.(m.notes);
+          else onBeat?.(m.beat);
+        }
+        if (ctx.currentTime >= start + total * beat) { done(true); return; }
+        setTimeout(tick, 16);
+      };
+      tick();
+    });
+  }
+}

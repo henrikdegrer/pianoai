@@ -5,5 +5,5 @@
 set -e
 here=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir -p "$1"
-cp "$here"/docs/listen/app.js "$here"/docs/listen/detect.js "$here"/docs/listen/style.css "$1"/
+cp "$here"/docs/listen/app.js "$here"/docs/listen/detect.js "$here"/docs/listen/mic.js "$here"/docs/listen/style.css "$1"/
 grep -v 'http-equiv="Content-Security-Policy"' "$here"/docs/listen/index.html > "$1"/index.html
