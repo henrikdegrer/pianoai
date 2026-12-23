@@ -36,6 +36,7 @@ The shared app has a music stand of its own (layout A), which already shows and 
 | `music/band.ts` | The piano is played by `piano/voice.ts`: all recordings equally loud, repeated keys let go in time. For both instruments the music waits until the clock of the speaker moves, which it may not do after a phone call. The hand that the player plays does not light up. What the guitar plays is the same as before, sound by sound |
 | `stand/SongStand.tsx` | A piano song opens on level 1 and in its learning tempo |
 | `stand/Stage.tsx` | On pause "Fix bar 5" stands beside "Full screen", for a tune at the piano. It opens `FixStand` |
+| `stand/fit.ts`, `stand/BigPage.tsx`, `stand/Stage.tsx`, `stand/size.ts`, `music/icons.tsx` | A wish of the user, for both instruments: two buttons, a small and a large note, beside "Full screen". Every tap on the small one shows more bars, with more rows or eight bars in a row, until the whole piece is in sight (all 68 guitar songs and all 67 piano songs). The large size stays the start. The choice is kept for each instrument |
 | `package.json`, `vite.config.ts` | abcjs, the licences, and room for a larger file |
 
 Still open in the app: `Band.play()` answers `false` when the piano could not be loaded, and nobody tells the player.
@@ -58,8 +59,8 @@ The same music in a plain layout that needs no stand. An app without one can use
 ```tsx
 <PianoPlayer
   song={song}                                         // read once, when it opens: a changed song needs another id
-  settings={kept[song.id]}                            // level, tempo, words, hands: kept for every song by itself
-  onSettings={(settings) => keep(song.id, settings)}
+  settings={{ ...kept[song.id], smaller }}            // level, tempo, words, hands: for every song by itself
+  onSettings={(settings) => keep(song.id, settings)}  // settings.smaller, the size of the notes, is for all songs
   onPlayed={(settings) => …}                          // the whole song, with at least one hand by the player
   back={<button className="piano-round" …>Songs</button>}
 />
