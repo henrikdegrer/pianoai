@@ -1,5 +1,6 @@
-/* The piano parts. They take their colours and typeface from the app around them: --bg, --text, --muted, --line-strong,
-   --blue and --orange. Colour always means a hand: blue is the right one, orange the left one. */
+/* The piano parts. They take their colours and typeface from the app around them. Two sets of names are known: those of
+   the guitar app (--bg --text --muted --line-strong --blue --orange) and those of the layout drafts (--bg --ink --muted
+   --line2 --right --left). Colour always means a hand: --right and --left, or else blue and orange. */
 
 /* The words under the notes. A typeface whose width can change, so that four bars fit on a line. */
 @font-face {
@@ -12,11 +13,11 @@
 
 .piano {
   --p-paper: var(--bg, light-dark(#fff, #000));
-  --p-ink: var(--text, light-dark(#17171a, #ebe7dd));
+  --p-ink: var(--ink, var(--text, light-dark(#17171a, #ebe7dd)));
   --p-soft: var(--muted, light-dark(#5d5b55, #aba89f));
-  --p-line: var(--line-strong, light-dark(#d3d0c8, #3a393f));
-  --p-right: var(--blue, light-dark(#1c5fd4, #6ea4ff));
-  --p-left: var(--orange, light-dark(#bd520d, #ff9a55));
+  --p-line: var(--line2, var(--line-strong, light-dark(#d3d0c8, #3a393f)));
+  --p-right: var(--right, var(--blue, light-dark(#1c5fd4, #6ea4ff)));
+  --p-left: var(--left, var(--orange, light-dark(#bd520d, #ff9a55)));
   /* The ground under the bar that sounds, and under the chosen bars. */
   --p-here: color-mix(in srgb, var(--p-ink) 9%, transparent);
   --p-chosen: color-mix(in srgb, var(--p-ink) 6%, transparent);

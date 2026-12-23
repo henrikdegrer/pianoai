@@ -152,6 +152,21 @@ check('the notes stay in place when the music starts', 'am', async ({ page, butt
   equal(await place(), before, 'places afterwards');
 });
 
+check('the page stays where it is when the level changes', 'sn', async ({ page, button, equal, ok }) => {
+  const top = () => page.evaluate(() => { const frame = document.querySelector('.piano-score').getBoundingClientRect(); return [...document.querySelectorAll('.piano-line:not(.cut)')].filter((line) => line.getBoundingClientRect().top >= frame.top - 2)[0]?.querySelector('.piano-bar').getAttribute('aria-label'); });
+  await button('Level 4, Chord');
+  await button('More below ↓');
+  await sleep(700);
+  equal(await top(), 'Bar 9', 'the first bar in sight');
+  await button('Level 5, Broken chord');
+  await sleep(200);
+  equal(await top(), 'Bar 9', 'the first bar in sight on another level');
+  await button('Play');
+  await page.waitForSelector('.piano-page .now', { timeout: 10000 });
+  equal(await top(), 'Bar 1', 'the first bar in sight when it plays from the beginning');
+  ok(await page.locator('.piano-bar.here').count() === 1, 'the bar that sounds is not shown');
+});
+
 check('a pedal presses the main button', 'jb', async ({ page, equal }) => {
   const go = page.locator('.piano-deck .go');
   await page.keyboard.press('PageDown');

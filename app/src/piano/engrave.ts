@@ -147,23 +147,27 @@ export function engrave(table: HTMLElement, arrangement: Arrangement, options: W
   const max = Math.max(min, Math.min(fit.max, fit.width / 330));
   let perLine = 4;
   let written = write(arrangement, { ...options, perLine });
-  while (perLine > 1 && attempt(table, written, perLine, fit, min).wide) {
+  let small = attempt(table, written, perLine, fit, min);
+  while (perLine > 1 && small.wide) {
     perLine /= 2;
     written = write(arrangement, { ...options, perLine });
+    small = attempt(table, written, perLine, fit, min);
   }
 
   /** The largest size at which so many lines fit under each other, but not below the smallest one. */
   const best = (count: number, smallest: number): Attempt => {
-    for (let scale = max; ; ) {
+    // The height follows the size almost exactly, so the first guess is nearly right. The width does not, so there the
+    // size goes down in small steps.
+    const guess = ((height - (count - 1) * gap) * min) / tallest(small.heights, count, 0);
+    for (let scale = Math.max(smallest, Math.min(max, guess)); ; ) {
       const now = attempt(table, written, perLine, fit, scale);
       const share = height / tallest(now.heights, count, gap);
       if (scale <= smallest || (!now.wide && share >= 1)) return now;
-      // The height follows the size almost exactly. The width does not, so there the size goes down in small steps.
-      scale = Math.max(smallest, Math.min(now.wide ? scale - 0.09 : scale, share < 1 ? scale * share * 0.995 : scale));
+      scale = Math.max(smallest, Math.min(now.wide ? scale - 0.09 : scale, share < 1 ? scale * share * 0.998 : scale));
     }
   };
-  let done = best(written.length, min);
-  if (fit.lines && tallest(done.heights, written.length, gap) > height) done = best(Math.min(fit.lines, written.length), SMALLEST);
+  const all = tallest(small.heights, written.length, gap) <= height;
+  const done = all || !fit.lines ? best(written.length, min) : best(Math.min(fit.lines, written.length), SMALLEST);
   table.replaceChildren();
 
   const drawing: Drawing = { lines: done.lines, notes: new Map(), lineOf: new Map(), trouble: done.trouble };

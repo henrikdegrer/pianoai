@@ -54,14 +54,14 @@ export function Demo() {
     <section>
       <h2>{title}</h2>
       <ul>
-        {songs.map((one) => <li key={one.id}><a href={`#${one.id}`}>{one.title}<small>{one.by}</small></a></li>)}
+        {songs.map((one) => <li key={one.id}><a href={`#${one.id}`}>{one.title}<small>{one.swedish && one.swedish !== one.title ? `${one.swedish} · ` : ''}{one.by}</small></a></li>)}
       </ul>
     </section>
   );
   return (
     <main className="demo">
       <header>
-        <h1>Piano parts</h1>
+        <h1>PianoAI player</h1>
         <button type="button" onClick={() => setKept({ ...kept, look: kept.look === 'light' ? 'dark' : 'light' })}>{kept.look === 'light' ? 'Dark' : 'Light'}</button>
       </header>
       {[1, 2, 3, 4, 5].map((stage) => {

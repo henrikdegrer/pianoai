@@ -46,7 +46,7 @@ interface Props {
   picking?: boolean;
   /** Says whether there is more music below. */
   onMore?: (more: boolean) => void;
-  /** The bar that is in sight when the notes are new. */
+  /** The bar that is in sight at first. */
   opensAt?: number;
   ref?: Ref<ScoreHandle>;
 }
@@ -65,7 +65,9 @@ export function Score(props: Props) {
   const [drawing, setDrawing] = useState<Drawing | null>(null);
   const [below, setBelow] = useState(0);
   const gap = hasLeftHand(arrangement) ? 20 : 22;
-  const latest = useLatest({ onMore, opensAt });
+  const latest = useLatest(onMore);
+  /** The first bar in sight. Notes that are drawn again, for another level or window, open there. */
+  const place = useRef(opensAt);
 
   // Measured before the first paint, so nothing jumps.
   useLayoutEffect(() => {
@@ -96,9 +98,9 @@ export function Score(props: Props) {
     const view = frame.current;
     if (!view || !page.current) return;
     const all = [...page.current.children] as HTMLElement[];
-    const any = all.some((line) => wholeLine(line, view));
-    for (const line of all) line.classList.toggle('cut', any && !wholeLine(line, view));
-    latest.current.onMore?.(all.some((line) => line.offsetTop + line.offsetHeight > view.scrollTop + view.clientHeight + 2));
+    const top = all.findIndex((line) => wholeLine(line, view));
+    for (const line of all) line.classList.toggle('cut', top >= 0 && !wholeLine(line, view));
+    latest.current?.(all.some((line) => line.offsetTop + line.offsetHeight > view.scrollTop + view.clientHeight + 2));
   }, [latest]);
 
   // Room is left below the last line, so that the page can be turned to the end with a whole line at the top.
@@ -139,10 +141,17 @@ export function Score(props: Props) {
 
   // New notes open at the top, or where the player was.
   useLayoutEffect(() => {
+    const bar = place.current;
     frame.current!.scrollTop = 0;
-    show(latest.current.opensAt, true);
+    show(bar, true);
     trim();
-  }, [show, trim, latest, below]);
+  }, [show, trim, below]);
+  const scrolled = () => {
+    trim();
+    const view = frame.current!;
+    const top = ([...page.current!.children] as HTMLElement[]).findIndex((line) => wholeLine(line, view));
+    if (top >= 0) place.current = drawing?.lines[top].bars[0]?.bar ?? 0;
+  };
 
   const lit = useRef<Record<Hand, Element | null>>({ r: null, l: null });
   const dark = useCallback((hand?: Hand) => {
@@ -177,7 +186,7 @@ export function Score(props: Props) {
 
   const inChoice = (bar: number) => Boolean(chosen && bar >= chosen[0] && bar <= chosen[1]);
   return (
-    <div className="piano-score" ref={frame} onScroll={trim}>
+    <div className="piano-score" ref={frame} onScroll={scrolled}>
       <div className="piano-table piano-notes" ref={table} style={{ width: size.width }} aria-hidden="true" />
       <div className="piano-page" ref={page} role={onBar ? 'group' : 'img'} aria-label={label} style={{ gap, paddingBottom: below }}>
         {drawing?.lines.map((line, i) => (

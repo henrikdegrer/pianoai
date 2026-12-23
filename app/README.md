@@ -7,6 +7,7 @@ npm install
 npm run dev        # the test page
 npm test           # songs, clock, rules
 npm run build      # the test page in dist/, for the browser checks in ../tools/tests
+npm run page       # the same in dist-page/, ready for a private Claude page
 ```
 
 ## Take them in
@@ -21,6 +22,8 @@ The content policy of the guitar app is enough. The test page is built with the 
 
 ## Use them
 
+The quick way is the whole player in a plain layout:
+
 ```tsx
 import { PianoPlayer, pianoSongs } from './piano';
 
@@ -34,20 +37,35 @@ import { PianoPlayer, pianoSongs } from './piano';
 />
 ```
 
-It fills the height of what is around it, so give that a height. It is made for the full width of the iPad in landscape (1376 pixels) and works from about 1150. Beside a list of songs there is no room for four bars on a line.
+It fills the height of what is around it, so give that a height. It is made for the full width of the iPad in landscape (1376 pixels) and works from about 1150.
+
+For a layout of your own, take the logic and the pieces. `PianoPlayer.tsx` is an example of 100 lines:
+
+```tsx
+const player = usePianoPlayer(song, { settings, onSettings, onPlayed });   // a new song needs a new key
+
+<section className="piano">                                                {/* the colours and sizes hang on this */}
+  <Score ref={player.score} arrangement={player.arrangement} label={song.title} words={player.words}
+    onBar={player.pickBar} chosen={player.chosen} here={player.here} picking={player.picking} opensAt={player.opensAt} />
+  <button className="go" onClick={player.press}>{player.state === 'still' ? 'Play' : 'Stop'}</button>
+</section>
+```
 
 | | |
 | --- | --- |
-| `pianoSongs`, `pianoSong(id)` | 67 songs. The ids are the same as in the guitar's `library.json`, so a song can have both. `isChart(song)` tells the ones with chords only |
-| `levelsOf(song)` | The five levels with their names |
-| `song.stage` | Where it belongs on the piano path, from 1 to 5 |
-| `song.swedish` | Its Swedish name. Songs without one are not sung in Swedish |
+| `usePianoPlayer` | What is chosen, what sounds, and what every button does. Tempo and hands can change while it plays; the pedal presses `press` |
+| `Score` | The notes, as large as their frame allows. With more room they grow, so a layout may hide its buttons while the music plays, if the notes are then drawn before the count and not after it |
+| `ChordChart`, `ChordKeys` | The chords of a song without a tune, and their keys |
+| `StartKeys` | Where the hands start |
+| `Count` | The count, with a mark where the music begins |
+| `FixBar` | Fixes one bar. Show it while `player.fixing` is not null |
 | `Keyboard` | The drawn keyboard, with lit keys and fingers |
+| `pianoSongs`, `pianoSong(id)` | 67 songs. The ids are the same as in the guitar's `library.json`, so a song can have both. `isChart(song)` tells the ones with chords only, `song.stage` where it belongs on the path (1 to 5), `song.swedish` its Swedish name |
 | `loadPiano()` | Fetches the sound early, so that the first Play starts at once |
 
 ## Look
 
-The parts take these from the app: `--bg`, `--text`, `--muted`, `--line-strong`, `--blue` (right hand), `--orange` (left hand), `color-scheme` and the typeface. Everything else is in `piano.css`, with class names that begin with `piano-`. The styles are plain on purpose until a look is chosen.
+The parts take their colours from the app, under the names of the guitar app (`--bg --text --muted --line-strong --blue --orange`) or of the layout drafts (`--bg --ink --muted --line2 --right --left`), and `color-scheme` and the typeface. Everything else is in `piano.css`, with class names that begin with `piano-`. The styles are plain on purpose until a look is chosen.
 
 What must not change, because the teaching depends on it: colour always means a hand; at least two whole lines of notes and never part of one; the notes do not move when the music starts; only the hand that the iPad plays lights up; the main button stands in the middle at the bottom.
 

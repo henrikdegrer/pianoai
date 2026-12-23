@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Count } from './Count';
 import { Score, type ScoreHandle } from './Score';
 import { usePedal } from './hooks';
-import { useScreenOn } from './host';
 import { SLOW, START, TIRED, chose, halvesOf, isEasier, judged, type Can, type Ladder, type News, type Part } from './ladder';
 import { arrange } from './music/arrange';
 import { entryOf, musicOf } from './music/timing';
@@ -59,7 +58,6 @@ export function FixBar({ arrangement, bar, tempo, onClose }: Props) {
   const [count, setCount] = useState<number | null>(null);
   const score = useRef<ScoreHandle>(null);
   const { state, trouble, play, stop } = usePlaying();
-  useScreenOn();
 
   const can: Can = useMemo(() => {
     const { left, right } = arrangement.bars[bar];
