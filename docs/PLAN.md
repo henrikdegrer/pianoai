@@ -41,12 +41,12 @@ You decide when a step is passed. For a song that is the day after, once you hav
 
 **Five levels, and in the tunes only the left hand changes:** 1 the tune alone, 2 one low note, 3 two notes, 4 the whole chord, 5 the chord broken up. So a song you know grows with you, and you never learn its tune twice. The chord songs have levels of their own: bass, chord, both, on the beat, broken chord.
 
-- **69 songs:** all 61 from the guitar app and eight new ones. 33 are tunes, free to publish. 36 have only chords: 34 are still under copyright, and for the 12-bar blues and House of the Rising Sun the guitar app has a guitar part instead of the tune.
+- **70 songs:** all 61 from the guitar app and nine new ones. 34 are tunes, free to publish. 36 have only chords: 34 are still under copyright, and for the 12-bar blues and House of the Rising Sun the guitar app has a guitar part instead of the tune.
 - **The first six new ones** are Vem kan segla förutan vind, Räven raskar över isen, Nu är det jul igen, Sankta Lucia, When the Saints Go Marching In and the first part of Für Elise. They are in the guitar app too. `tools/mockup/new-songs.txt` names the source of each.
-- **Easier keys:** 26 of the 33 tunes are in C, and 20 of them need no other chords than C, G7 and F. That includes every song on the path.
-- **Finger numbers:** thirteen songs are fingered by hand. The other 20 follow a set of rules that I tuned on the first six. No teacher has looked at any of them yet, and one should, because a wrong finger is hard to unlearn.
+- **Easier keys:** 26 of the 34 tunes are in C, and 20 of them need no other chords than C, G7 and F. That includes every song on the path.
+- **Finger numbers:** fourteen songs are fingered by hand. The other 20 follow a set of rules that I tuned on the first six. No teacher has looked at any of them yet, and one should, because a wrong finger is hard to unlearn.
 - **Two more from your sheets,** added on 23 December for both instruments: Nu tändas tusen juleljus and Hej tomtegubbar. Both are free to publish. The first print of Nu tändas, in the calendar *Korsblomman* for 1899, has the same notes and words. Only “rund” and “grund” are held one beat longer there.
-- **Staffan var en stalledräng** waits for one check. Your sheet names its source: no. 24 in Knut Brodin's *Julens visor* (1936), traditional. The words are old: the encyclopedia [Nordisk familjebok](https://runeberg.org/nfcf/0501.html) quotes a print of 1748 with the refrain “Hålt dig väl fålan min”. The tune is most likely old too, but nobody has looked it up in the book yet, and this repository is public.
+- **Staffan var en stalledräng,** also from your sheet, in the version with “Håll dig väl, fålan min”. The one sung most often has another refrain. It is traditional: your sheet says so, and names no. 24 in *Julens visor*, the old songs that Knut Brodin collected (1936). The encyclopedia [Nordisk familjebok](https://runeberg.org/nfcf/0501.html) quotes a print of 1748 with this refrain. Nobody has looked the tune up in the book itself yet.
 - **Vem kan segla** exists in two versions. The app has the waltz that is usual in Sweden, as far as I could find out.
 - **Your own sheet music:** photographed or as a PDF. It stays on the iPad.
 

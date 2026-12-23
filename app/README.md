@@ -1,6 +1,6 @@
 # The piano parts
 
-The piano for the shared app: `shared-app.patch` has all of it, and `two-songs.patch` adds two Swedish Christmas songs for both instruments. `src/piano/` and `src/demo/` are the older copy of the parts with a small page to try them. Since the lessons are done, the newer copy is the one in the patch.
+The piano for the shared app: `shared-app.patch` has all of it, `two-songs.patch` adds two Swedish Christmas songs for both instruments, and `staffan.patch` a third one. `src/piano/` and `src/demo/` are the older copy of the parts with a small page to try them. Since the lessons are done, the newer copy is the one in the patch.
 
 ## Take it into the shared app
 
@@ -24,11 +24,13 @@ After the patches three small things went over by hand, because `part4.ts` was b
 - In its first card, "Choose your four", Nu tändas is named instead of O Christmas Tree.
 - `factsOf` in `stand.ts` shows the Swedish name of a song only when it is another one. Before, "About" said it twice.
 
-If the second patch stops at `library.json`, because a guitar song has changed in the meantime:
+MusicAI 0.5.0 (`46edb43`) has all of this. `staffan.patch` is made on top of it: Staffan var en stalledräng, for guitar and piano, and a calmer tempo for Nu tändas.
+
+If a patch stops at `library.json`, because a guitar song has changed in the meantime:
 
 ```
 git am --abort
-git am --exclude=app/src/data/library.json --exclude='docs/mockup/*.html' …/pianoai/app/two-songs.patch
+git am --exclude=app/src/data/library.json --exclude='docs/mockup/*.html' …/pianoai/app/two-songs.patch      # or staffan.patch
 python3 tools/melodies/build.py            # makes library.json and the song blocks in docs/mockup
 git commit -a --amend --no-edit
 ```

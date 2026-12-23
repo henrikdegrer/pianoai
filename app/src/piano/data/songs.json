@@ -1032,7 +1032,7 @@
   "stage": 3,
   "beats": 4,
   "unit": 4,
-  "tempo": 88,
+  "tempo": 76,
   "learn": 72,
   "key": "C",
   "chords": ["C G7","C","F G7","G7","C G7","C F","G7","C"],
@@ -1080,6 +1080,37 @@
     [{"keys":[64],"beats":0.75,"word":"slå"},{"keys":[65],"beats":0.25,"word":"i"},{"keys":[67],"beats":1,"word":"gla-"},{"keys":[72],"beats":0.75,"word":"sen","fingers":[4]},{"keys":[72],"beats":0.25,"word":"och"}],
     [{"keys":[71],"beats":0.75,"word":"låt"},{"keys":[72],"beats":0.25,"word":"oss"},{"keys":[74],"beats":1,"word":"lus-"},{"keys":[72],"beats":0.75,"word":"ti-"},{"keys":[71],"beats":0.25,"word":"ga"}],
     [{"keys":[72],"beats":1,"word":"va-"},{"keys":[72],"beats":1,"word":"ra!"},{"keys":[],"beats":1}]
+  ]
+ },
+ {
+  "id": "st",
+  "title": "Staffan var en stalledräng",
+  "by": "Traditional",
+  "swedish": "Staffan var en stalledräng",
+  "shelf": "xmas",
+  "stage": 4,
+  "beats": 2,
+  "unit": 4,
+  "tempo": 80,
+  "learn": 48,
+  "key": "Am",
+  "chords": ["Am","E7 Am","C","G7 C","Am","E7 Am","C","E7 Am","C","C","G7 C","Am","C","E7 Am"],
+  "pickup": [],
+  "tune": [
+    [{"keys":[69],"beats":0.5,"word":"Staf-","fingers":[1]},{"keys":[69],"beats":0.5,"word":"fan"},{"keys":[72],"beats":0.5,"word":"var","fingers":[4]},{"keys":[72],"beats":0.5,"word":"en"}],
+    [{"keys":[71],"beats":0.5,"word":"stal-"},{"keys":[68],"beats":0.5,"word":"le-","fingers":[2]},{"keys":[69],"beats":1,"word":"dräng,","fingers":[1]}],
+    [{"keys":[72],"beats":0.5,"word":"håll"},{"keys":[74],"beats":0.5,"word":"dig"},{"keys":[76],"beats":1,"word":"väl,"}],
+    [{"keys":[74],"beats":0.5,"word":"få-"},{"keys":[74],"beats":0.5,"word":"lan"},{"keys":[76],"beats":0.75,"word":"min!"},{"keys":[76],"beats":0.25,"word":"Han"}],
+    [{"keys":[69],"beats":0.5,"word":"vatt-"},{"keys":[69],"beats":0.5,"word":"na-"},{"keys":[72],"beats":0.5,"word":"de","fingers":[4]},{"keys":[72],"beats":0.5,"word":"de"}],
+    [{"keys":[71],"beats":0.5,"word":"få-"},{"keys":[68],"beats":0.5,"word":"lar","fingers":[2]},{"keys":[69],"beats":0.75,"word":"fem,","fingers":[1]},{"keys":[71],"beats":0.25,"word":"allt"}],
+    [{"keys":[72],"beats":0.5,"word":"vid"},{"keys":[74],"beats":0.5,"word":"den"},{"keys":[76],"beats":0.5,"word":"lju-"},{"keys":[72],"beats":0.5,"word":"sa"}],
+    [{"keys":[71],"beats":1,"word":"stjär-"},{"keys":[69],"beats":1,"word":"nan."}],
+    [{"keys":[72],"beats":0.5,"word":"So-","fingers":[5]},{"keys":[67],"beats":0.5,"word":"len"},{"keys":[64],"beats":0.5,"word":"ly-","fingers":[1]},{"keys":[67],"beats":0.5,"word":"ser","fingers":[2]}],
+    [{"keys":[67],"beats":0.5,"word":"in-"},{"keys":[67],"beats":0.5,"word":"te"},{"keys":[72],"beats":1,"word":"än,"}],
+    [{"keys":[74],"beats":0.5,"word":"in-","fingers":[3]},{"keys":[74],"beats":0.5,"word":"te"},{"keys":[76],"beats":0.75,"word":"än,"},{"keys":[77],"beats":0.25,"word":"men"}],
+    [{"keys":[76],"beats":0.5,"word":"stjär-"},{"keys":[74],"beats":0.5,"word":"nor-"},{"keys":[72],"beats":0.5,"word":"na"},{"keys":[71],"beats":0.5,"word":"på"}],
+    [{"keys":[72],"beats":0.5,"word":"him-","fingers":[3]},{"keys":[74],"beats":0.5,"word":"me-"},{"keys":[76],"beats":0.5,"word":"len"},{"keys":[72],"beats":0.5,"word":"de"}],
+    [{"keys":[71],"beats":1,"word":"blän-"},{"keys":[69],"beats":1,"word":"ka."}]
   ]
  },
  {

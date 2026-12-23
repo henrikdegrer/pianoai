@@ -55,7 +55,7 @@ const check = (name, song, steps, setup) => { checks[name] = { song, steps, setu
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 check('the list has all songs', '', async ({ page, equal }) => {
-  equal(await page.locator('.demo li').count(), 69, 'songs');
+  equal(await page.locator('.demo li').count(), 70, 'songs');
 });
 
 check('lights go with the sound', 'jb', async ({ page, button, ok, equal }) => {
