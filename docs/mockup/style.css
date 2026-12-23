@@ -115,7 +115,7 @@ main.fixed { flex: none; height: 100dvh; }
 /* When a bar is asked for, every bar shows that it can be tapped. */
 /* The bar that sounds has a soft grey ground, so that you keep your place without being shown the notes. */
 .barhit.here { background: rgba(23, 23, 26, .055); } :root[data-look="evening"] .barhit.here { background: rgba(255, 255, 255, .1); }
-.barhit.pick { box-shadow: inset 0 0 0 2px var(--soft); } .barhit.pick::after { content: attr(aria-label); font-size: 20px; font-weight: 650; background: var(--paper); color: var(--ink); padding: 2px 12px; border-radius: 999px; transform: translateY(30%); border: 2px solid var(--soft); }
+.barhit.pick { box-shadow: inset 0 0 0 2px var(--soft); justify-content: flex-start; padding-left: 10px; } .barhit.pick::after { content: attr(aria-label); font-size: 20px; font-weight: 650; background: var(--paper); color: var(--ink); padding: 2px 12px; border-radius: 999px; transform: translateY(20%); border: 2px solid var(--soft); }
 :root[data-look="evening"] .barhit[aria-pressed="true"] { background: rgba(255, 255, 255, .12); }
 
 /* ---- Today ---- */
@@ -215,7 +215,7 @@ main.fixed { flex: none; height: 100dvh; }
 .list button { width: 100%; border: 0; border-radius: 0; border-top: 1.5px solid var(--line); justify-content: space-between; text-align: left; padding: 12px 20px; min-height: 70px; font-weight: 550; }
 .list button span span { display: block; font-size: 18px; font-weight: 450; color: var(--soft); }
 .list button[aria-pressed="true"] span span { color: inherit; opacity: .8; }
-.list em { font-style: normal; font-size: 18px; font-weight: 550; white-space: nowrap; }
+.list button > span { min-width: 0; } .list em { flex: none; font-style: normal; font-size: 18px; font-weight: 550; white-space: nowrap; }
 .view { padding: 22px 34px 24px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
 .levels { display: grid; grid-template-columns: repeat(5, 1fr); max-width: 800px; }
 .levels button { border-radius: 0 0 12px 12px; margin: 0 -.75px; min-height: 84px; flex-direction: column; gap: 0; padding: 8px 6px; border-color: var(--keyline); }
@@ -294,6 +294,7 @@ dialog ul { display: grid; gap: 10px; margin: 14px 0 22px; padding-left: 22px; l
   .logos { grid-template-columns: repeat(2, 1fr); } .cols li { font-size: 18px; }
   .part { padding: 14px 13px; } .part strong { font-size: 23px; gap: 7px; } .year .labels button { font-size: 16px; padding-left: 6px; }
   .stage .foot { gap: 10px; } .stage .foot .big { min-width: 210px; padding-inline: 20px; } .stage .foot button:not(.big) { padding-inline: 14px; }
-  .top .end .soft { display: none; }
+  .top .end .soft { display: none; } .top .end { flex: none; } #levelname { margin-left: 2px; }
+  .title { min-width: 0; } .title h1 { font-size: 23px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (prefers-reduced-motion: reduce) { *:not(.run) { transition: none !important; animation: none !important; } }

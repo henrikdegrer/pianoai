@@ -18,7 +18,7 @@ const hears = () => Boolean(state.listen && ear.mic);
 const pace = (normal, slow) => (state.slow ? slow : normal);
 const GAP = 0.3; // stage 1 has separate notes, so the iPad plays its examples that way too
 
-let left = () => true; // true when the player has gone to another screen
+let step = 0; // the step that is shown
 let answer = null;
 actions.step = (arg) => answer?.(arg);
 const choice = () => new Promise((done) => { answer = done; });
@@ -27,7 +27,8 @@ actions.jump = (part) => { state.part = Number(part); state.only = false; save()
 actions.hearing = async () => {
   if (hears()) { ear.stop(); state.listen = false; } else if (await ear.start()) state.listen = true; else return;
   save();
-  sessionScreen($('#main'));
+  // Measuring the room takes a moment, and the player may have gone to another screen.
+  if (location.hash === '#session' && $('[data-do="hearing"]')) sessionScreen($('#main'), step);
 };
 
 const button = (arg, label, kind = '') => `<button class="${kind}" data-do="step ${arg}">${label}</button>`;
@@ -45,23 +46,24 @@ function header(part) {
   return `<header class="top"><button class="pill" data-do="end">Leave</button><nav class="steps" aria-label="The five parts">${keys}</nav><button class="pill" data-do="hearing" aria-pressed="${hears()}">${hears() ? 'Microphone on' : 'Microphone off'}</button></header>`;
 }
 
-export async function sessionScreen(main) {
-  left = begin();
-  const gone = left;
+/** at: the step to start with, if it is not the first one of the part that was left. */
+export async function sessionScreen(main, at = -1) {
+  const left = begin(); // true when the player has gone to another screen
   stayAwake();
   // The short version is the bit that matters most: the new bit by ear, and the same once more at the end.
   const flow = state.only
     ? [[sit, 0], [hand, 0], [oneNote, 0], [copy, 1], [onceMore, 1]]
     : [[sit, 0], [hand, 0], [oneNote, 0], [echo, 0], [copy, 1], [read, 2], [ownSong, 3], [blackKeys, 4], [onceMore, 4]];
-  let at = Math.max(0, flow.findIndex(([, part]) => part === state.part));
+  if (at < 0) at = Math.max(0, flow.findIndex(([, part]) => part === state.part));
   while (at < flow.length) {
-    const [step, part] = flow[at];
+    const [show, part] = flow[at];
+    step = at;
     state.part = part;
     save();
     main.innerHTML = `${header(part)}<div class="stage"><section class="body"></section><section class="foot"></section></div>`;
     main.style.minHeight = '100dvh';
-    const result = await step();
-    if (gone()) return;
+    const result = await show(left);
+    if (left()) return;
     piano.stop();
     if (result === 'back') { at = Math.max(0, at - 1); continue; }
     if (flow[at + 1]?.[1] !== part && !state.done.includes(part)) state.done.push(part);
@@ -107,7 +109,7 @@ async function hand() {
   return choice();
 }
 
-async function oneNote() {
+async function oneNote(left) {
   const pics = [['lift', 'Lift', 'The arm lifts, the hand hangs.'], ['drop', 'Drop', 'Let the arm fall. Do not hit. Finger 3 lands and stays firm.'], ['rest', 'Rest', 'Keep the key down, but stop pushing. The note rings on.'], ['float', 'Float', 'The wrist floats up and takes the finger along.']];
   page({
     ask: 'One good sound', sub: 'Right hand, finger 3, on D: the white key in the middle of a pair of black keys. Take the one nearest the middle of your piano.',
@@ -126,7 +128,7 @@ async function oneNote() {
 }
 
 const RHYTHM = [0, 1, 2, 4, 5, 6]; // short short long, short short long
-async function echo() {
+async function echo(left) {
   const long = (i) => (i % 3 === 2 ? 2 : 1);
   const title = ['Echo the rhythm', 'Keep your toes on the floor and lift your heels on every beat. Listen once, then play it back with finger 3 on G.'];
   page({
@@ -136,8 +138,8 @@ async function echo() {
     row: { left: button('back', 'Back', 'quiet'), main: button('go', 'Start', 'go big'), right: button('next', 'Next') },
   });
   const taps = [];
-  let open = false;
-  const heard = (midi, at) => { if (open && midi !== null && midi % 12 === 7) taps.push(at); }; // only G counts, not the clicks
+  let open = 0; // from when on taps count, or 0
+  const heard = (midi, at) => { if (open && at > open && midi !== null && midi % 12 === 7) taps.push(at); }; // only G counts, not the clicks
   playable($('.strip'), (_, at) => heard(67, at));
   for (;;) {
     const c = await choice();
@@ -153,7 +155,7 @@ async function echo() {
     $('#told').textContent = '';
     buttons({ main: button('stop', 'Stop', 'big') });
     let zero = 0;
-    const listening = hears() ? (async () => { while (!left() && zero === 0) await wait(30); while (open && !left()) { const n = await ear.note(() => !open || left()); if (n) heard(n.midi, n.at); } })() : null;
+    const listening = hears() ? (async () => { while (!left() && !open && zero === 0) await wait(30); while (open && !left()) { const n = await ear.note(() => !open || left()); if (n) heard(n.midi, n.at); } })() : null;
     const stopped = await playOrTap(choice(), notes, {
       tempo, countIn: 4, length: 16, clicks: true,
       onNotes: ([n]) => { marks.forEach((m) => m.classList.remove('now')); marks[n.i].classList.add('now'); },
@@ -161,29 +163,35 @@ async function echo() {
         if (b < 0) setAsk(countUp(b + 5, 4), 'First you listen.');
         if (b === 0) setAsk('Listen', 'Your turn comes right after.');
         if (b === 4) setAsk('Your turn after this', 'Finger 3 on G.');
-        if (b === 8) { zero = performance.now(); open = true; marks.forEach((m) => m.classList.remove('now')); setAsk('You play', 'Play it back, with the clicks.'); }
+        if (b === 7) open = performance.now() + beat * 0.4; // many people come in a little early
+        if (b === 8) { zero = performance.now(); marks.forEach((m) => m.classList.remove('now')); setAsk('You play', 'Play it back, with the clicks.'); }
       },
     });
-    open = false;
+    open = 0;
     if (zero === 0) zero = -1;
     await listening;
     if (left()) return null;
     marks.forEach((m) => m.classList.remove('now'));
     if (stopped !== null) { setAsk(...title); buttons({ left: button('back', 'Back', 'quiet'), main: button('go', 'Start', 'go big'), right: button('next', 'Next') }); continue; }
-    if (!taps.length) {
+    // One or two taps on the drawn key are only a try: then the echo was played on the piano.
+    if (taps.length < (hears() ? 1 : 3)) {
       setAsk('Did it sound the same?', 'If not, once more. It comes slowly for most people, so there is a short echo in every session.');
       buttons({ left: button('back', 'Back', 'quiet') + button('go', 'Once more'), main: button('next', 'Next', 'go big') });
       continue;
     }
     // Show where each tap came, against where it should be.
     let good = 0;
+    const off = [];
     RHYTHM.forEach((at, i) => {
       const near = taps.map((t) => t - zero - at * beat).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
       if (Math.abs(near) > beat * 0.6) return;
       if (Math.abs(near) < 130) good++;
+      off.push(near);
       marks[i].insertAdjacentHTML('beforeend', `<b style="left:${Math.max(-6, (near / beat / long(i)) * 100)}%"></b>`);
     });
-    setAsk(good === 6 ? 'All six on the beat' : `${COUNT[good] ?? good} of six on the beat`, 'The small marks show where you played.');
+    const mean = off.reduce((sum, d) => sum + d, 0) / off.length;
+    const even = off.length === 6 && off.every((d) => Math.abs(d - mean) < 100);
+    setAsk(good === 6 ? 'All six on the beat' : even ? `The right rhythm, a little ${mean > 0 ? 'late' : 'early'}` : good ? `${COUNT[good]} of six on the beat` : 'Not with the clicks yet', 'The small marks show where you played.');
     buttons({ left: button('back', 'Back', 'quiet') + button('go', 'Once more'), main: button('next', 'Next', 'go big') });
   }
 }
@@ -199,7 +207,7 @@ const BITS = [
 ];
 const middle = (lit = {}) => D.keyboard({ from: 55, to: 76, height: 130, tap: true, names: [60], lit, label: Object.keys(lit).length ? 'The keys to play' : 'The middle of the keyboard' });
 
-async function copy() {
+async function copy(left) {
   let i = Math.min(state.bit, BITS.length - 1);
   let waits = true; // the first sound after opening this part waits for a tap
   while (i < BITS.length) {
@@ -225,7 +233,9 @@ async function copy() {
 
     /** Plays the bit, or only its first notes. Returns what was tapped meanwhile, or null. */
     const hear = async ({ times = 1, help = false, tempo = song.tempo, count = played.length, tap = new Promise(() => {}) } = {}) => {
-      if (!(await soundReady())) return 'nosound';
+      const ok = await soundReady();
+      if (left()) return null;
+      if (!ok) return 'nosound';
       const list = played.slice(0, count);
       const length = Math.ceil(Math.max(...list.map((n) => n.at + n.beats)) / 2) * 2;
       rings(true);
@@ -293,7 +303,8 @@ async function copy() {
       if (own === 'keys') { misses = Math.max(1, misses); continue; }
       if (own === 'skip') break;
 
-      if (heard.length) {
+      // Fewer taps than notes, with the microphone off, are only a try: then the piano was played.
+      if (heard.length === want || (heard.length && hears())) {
         const wanted = part.map((n) => n.midi);
         const wrong = heard.findIndex((m, k) => m !== wanted[k]);
         const same = wrong === -1 && heard.length === want;
@@ -366,7 +377,7 @@ async function copy() {
 let lineSeed = 1;
 const slower = () => button('pace', state.slow ? 'Faster' : 'Slower');
 
-async function read() {
+async function read(left) {
   for (;;) {
     const line = M.readingLine(song, lineSeed);
     const notes = M.events(line, 1);
@@ -434,7 +445,7 @@ async function read() {
 
 // ---- 4. Your song ----
 
-async function ownSong() {
+async function ownSong(left) {
   let quick = false; // everything went well, and now a little faster
   let go = false; // start counting at once
   for (;;) {
@@ -497,7 +508,7 @@ async function ownSong() {
 const BACKING = [[42, 49, 58, 61], [39, 46, 58, 61], [42, 49, 58, 61], [47, 54, 58, 63]]
   .flatMap((c, bar) => [0, 1, 2, 3, 2, 1].map((k, i) => ({ at: bar * 6 + i, beats: 1, midi: c[k], hand: 'l' })));
 
-async function blackKeys() {
+async function blackKeys(left) {
   page({
     ask: 'Black keys only', sub: 'Press the pedal furthest to the right with your right foot, and keep it down. Every black key fits, so play a few, slowly, and listen to them ring.',
     body: `<div class="board" id="strip" data-ring="1">${D.keyboard({ from: 60, to: 83, height: 170, tap: true, names: [60], label: 'The black keys' })}</div>`,
@@ -514,12 +525,12 @@ async function blackKeys() {
     if (!(await soundReady()) || left()) continue;
     on = true;
     row();
-    (async () => { while (on && !left() && (await piano.play(BACKING, { tempo: 118, length: 24, beatsPerBar: 6, ring: true, loud: { l: 0.8 } })));  })();
+    (async () => { for (let after = false; on && !left() && (await piano.play(BACKING, { tempo: 118, length: 24, beatsPerBar: 6, ring: true, loud: { l: 0.8 }, round: true, after })); after = true); })();
   }
 }
 
 /** The new bit comes last, so that it is what you sleep on. */
-async function onceMore() {
+async function onceMore(left) {
   page({
     ask: 'And the new line, once more', sub: 'Slowly and calmly, without the notes. It is the last thing you play today. Start on E with finger 3.',
     body: `<div class="strip" id="strip">${middle({ 64: { hand: 'r', finger: 3 } })}</div>`,

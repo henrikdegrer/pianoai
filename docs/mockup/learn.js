@@ -52,7 +52,7 @@ export function guideScreen(main, id) {
       ${g.wrong ? `<section><h2 style="margin-bottom:14px">Watch out for</h2>${figures(g.wrong, 0)}</section>` : ''}</div></div>`;
 }
 
-actions.practise = (arg) => { const [id, level] = arg.split(' '); state.song = id; state.level = Number(level); save(); soundReady(); location.hash = 'play'; };
+actions.practise = (arg) => { const [id, level] = arg.split(' '); state.song = id; state.level = Number(level); save(); soundReady({ ahead: true }); location.hash = 'play'; };
 
 // ---- The weekly video (made-up results) ----
 

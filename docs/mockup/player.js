@@ -1,5 +1,5 @@
 // The song player, and the exercise that fixes one bar.
-import { $, $$, actions, begin, buttons, countUp, drawNotes, follow, lightKeys, piano, playOrTap, save, soundReady, state, stayAwake, wait, wholeLines } from './ui.js';
+import { $, $$, actions, begin, buttons, countUp, drawNotes, follow, keepInView, lightKeys, piano, playOrTap, save, soundReady, state, stayAwake, wait, wholeLines } from './ui.js';
 import * as D from './draw.js';
 import * as M from './music.js';
 
@@ -53,7 +53,6 @@ export function playerScreen(main) {
   function draw() {
     const music = $('#music');
     const under = $('#under');
-    under.hidden = false;
     $$('[data-do^="plevel"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.do === `plevel ${level}`));
     $('#levelname').textContent = levels[level - 1].name;
     if (chart) {
@@ -62,12 +61,7 @@ export function playerScreen(main) {
       under.innerHTML = `<div style="max-width:1180px;margin:0 auto">${D.keyboard({ from: 36, to: 74, height: 170, tap: true, names: [60], label: 'The keys of the chord that sounds' })}</div>`;
       showChord(M.events(song, Math.min(3, level), 0, 0));
     } else {
-      // The keyboard only shows where the hands start. It goes away for good when the music starts.
-      const first = M.events(song, level, ...range()).filter((n, _, all) => n.at === all.find((x) => x.hand === n.hand).at);
-      const lit = Object.fromEntries(first.map((n) => [n.midi, { hand: n.hand, finger: n.finger }]));
-      const low = Math.min(...first.map((n) => n.midi));
-      const high = Math.max(...first.map((n) => n.midi));
-      under.innerHTML = `<div class="row" style="flex-wrap:nowrap;max-width:1000px;margin:0 auto;gap:22px"><p class="soft" style="flex:none;width:7em">Your hands start here</p>${D.keyboard({ from: low < 60 ? 45 : 57, to: high > 76 ? 84 : 79, height: 96, names: [60], lit, label: 'Where the hands start' })}</div>`;
+      hands();
       music.innerHTML = '<div id="paper"></div>';
       const paper = $('#paper');
       const letters = level > 2; // the chord names belong to the chords of the left hand
@@ -78,6 +72,17 @@ export function playerScreen(main) {
       more = wholeLines(music, (yes) => { $('.more').hidden = !yes || playing; });
     }
     marks();
+  }
+
+  /** Shows where the hands start: at the first bar, or at the first of the chosen bars. It fades while the music plays. */
+  function hands() {
+    const [a, b] = range();
+    const where = !chosen() ? 'Your hands start here' : a === b ? `Bar ${a + 1} starts here` : `Bars ${a + 1}–${b + 1} start here`;
+    const first = M.events(song, level, a, b).filter((n, _, all) => n.at === all.find((x) => x.hand === n.hand).at);
+    const lit = Object.fromEntries(first.map((n) => [n.midi, { hand: n.hand, finger: n.finger }]));
+    const low = Math.min(...first.map((n) => n.midi));
+    const high = Math.max(...first.map((n) => n.midi));
+    $('#under').innerHTML = `<div class="row" style="flex-wrap:nowrap;max-width:1000px;margin:0 auto;gap:22px"><p class="soft" style="flex:none;width:7em">${where}</p>${D.keyboard({ from: low < 60 ? 45 : 57, to: high > 76 ? 84 : 79, height: 96, names: [60], lit, label: 'Where the hands start' })}</div>`;
   }
 
   const showChord = (list) => lightKeys($('#under svg'), list.filter((n) => n.at < 1e-9 || n.first));
@@ -102,10 +107,16 @@ export function playerScreen(main) {
     picking = false;
     marks();
     $('.more').hidden = true;
-    if (!chart) { $('#under').hidden = true; $('#music').dispatchEvent(new Event('scroll')); }
+    if (!chart) {
+      // The keyboard goes out of sight and leaves its room, so that the notes do not move when the music starts.
+      $('#under').style.visibility = 'hidden';
+      $('#music').dispatchEvent(new Event('scroll'));
+      keepInView(drawnFrom(range()[0]).r[0]);
+    }
     const cells = $$('.chordbar');
     let [at] = range();
     let count = true;
+    let after = false; // another round of the chosen bars, in time with the last one
     let finished = false;
     while (playing && mine === run && !left()) {
       const [a, b] = range();
@@ -115,8 +126,9 @@ export function playerScreen(main) {
       const me = who.r === 'me' && (who.l === 'me' || (level === 1 && !chart)); // nothing else would sound
       here = at;
       moved = false;
+      const round = chosen();
       const done = await piano.play(notes, {
-        tempo, countIn: count ? countBeats(song, lead) : 0, beatsPerBar: song.beats, barAt: lead, length: M.lengthOf(song, at, b), mute: { r: who.r === 'me', l: who.l === 'me' }, clicks: me,
+        tempo, round, after, countIn: count ? countBeats(song, lead) : 0, beatsPerBar: song.beats, barAt: lead, length: M.lengthOf(song, at, b), mute: { r: who.r === 'me', l: who.l === 'me' }, clicks: me,
         onBeat: (beat, n) => { if (beat < 0) say(countUp(n, song.beats)); else if (beat < 1) say(''); },
         onNotes: (list) => {
           here = Math.max(0, list[0].bar);
@@ -133,11 +145,12 @@ export function playerScreen(main) {
           if (inBar % step < 1e-9) showChord(M.events(song, Math.min(3, level), here, here).filter((n) => Math.abs(n.at - inBar) < 1e-9).map((n) => ({ ...n, first: true })));
         },
       });
-      light?.clear();
       count = false;
+      after = done && round;
+      if (!after) light?.clear();
       if (left() || mine !== run) return;
       if (!done) { if (moved) { at = here; continue; } break; }
-      if (chosen()) { at = a; continue; } // the chosen bars go round and round
+      if (after) { at = a; continue; } // the chosen bars go round and round
       finished = true;
       break;
     }
@@ -145,7 +158,7 @@ export function playerScreen(main) {
     say('');
     cells.forEach((c) => c.classList.remove('go'));
     $$('.barhit').forEach((b) => b.classList.remove('here'));
-    if (!chart) $('#music').dispatchEvent(new Event('scroll'));
+    if (!chart) { $('#under').style.visibility = ''; $('#music').dispatchEvent(new Event('scroll')); }
     marks();
     if (finished && !chart && (who.r === 'me' || who.l === 'me')) ask();
   }
@@ -180,7 +193,7 @@ export function playerScreen(main) {
     if (!chosen()) { from = to = n; } else if (from === to && n !== from) { to = n; } else { from = to = null; }
     halt();
     marks();
-    if (chart) showChord(M.events(song, Math.min(3, level), n, n));
+    if (chart) showChord(M.events(song, Math.min(3, level), n, n)); else hands();
   };
   actions.fix = () => { if (chosen()) { fix(range()[0]); return; } halt(); picking = !picking; marks(); };
   actions.fixask = () => { $('#about').close(); picking = true; marks(); };

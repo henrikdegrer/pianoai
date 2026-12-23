@@ -53,12 +53,14 @@ export class Mic {
   /**
    * Waits for a new sound, lets it settle, and returns the sound just after the hammer hits.
    * cancelled() ends the wait and gives null. onLevel(0..100), onPaused() and onSilence() are for the screen.
+   * settle: seconds to wait after the hammer. Chords need 0.43. A single note is clear after 0.2, and a
+   * shorter wait hears more notes in a quick tune, because the ear is closed meanwhile.
    */
-  async next({ cancelled, onLevel, onPaused, onSilence }) {
+  async next({ cancelled, onLevel, onPaused, onSilence, settle = 0.43 }) {
     const recent = [];
     let quietSince = performance.now();
     for (;;) {
-      if (cancelled()) return null;
+      if (cancelled() || !this.audio) return null;
       if (this.audio.state !== 'running') { onPaused?.(); await wait(200); continue; }
       const level = this.level();
       onLevel?.(Math.min(100, Math.max(0, (20 * Math.log10(level + 1e-6) + 70) * 1.6)));
@@ -66,9 +68,9 @@ export class Mic {
       if (recent.length > 16) recent.shift();
       if (level > Math.max(this.noise * 4, 0.0012) && level > 2 * Math.min(...recent)) {
         const at = this.audio.currentTime;
-        while (this.audio.currentTime < at + 0.43) {
+        while (this.audio.currentTime < at + settle) {
           await wait(10);
-          if (cancelled()) return null;
+          if (cancelled() || !this.audio) return null;
         }
         this.analyser.getFloatTimeDomainData(this.buffer);
         for (const v of this.buffer) this.loudest = Math.max(this.loudest, Math.abs(v));

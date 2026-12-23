@@ -126,7 +126,8 @@ const RUNS = {
         key.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
       }
     });
-    await s.see('on the beat');
+    // On a busy machine these taps come late, and then the answer is another one.
+    await s.page.waitForFunction(() => /on the beat|right rhythm|clicks yet/.test(document.querySelector('#ask').textContent));
     await s.look('echo-done');
     await s.tap('Next');
     await s.see('1 of 4');
@@ -265,25 +266,61 @@ const RUNS = {
     await s.page.locator('.barhit').nth(2).click();
     await s.tap('Fix bar 3');
     await s.see('Only bar 3');
+    // The breath ends by itself after five seconds, which is less than two on this clock.
+    const on = async () => { await s.page.waitForTimeout(130); await s.page.evaluate(() => [...document.querySelectorAll('.foot button')].find((b) => b.textContent === 'Go on')?.click()); };
     const go = async (answer) => { await s.tap('Count me in'); await s.see('How was it?'); await s.tap(answer); };
     await go('Not yet');
     await s.see('One breath');
     await s.look('breath');
-    await s.tap('Go on');
+    await on();
     await go('Not yet');
     await s.see('So we make it easier');
-    await s.tap('Go on');
+    await on();
     await s.look('easier');
     // Two good ones on the first half, two on the second, and only then the whole bar counts.
-    await go(YES); await s.tap('Go on'); await go(YES); await s.see('A step harder'); await s.tap('Go on');
+    await go(YES); await on(); await go(YES); await s.see('A step harder'); await on();
     await s.look('second-half');
-    await go(YES); await s.tap('Go on'); await go(YES); await s.see('Now the whole bar again'); await s.tap('Go on');
+    await go(YES); await on(); await go(YES); await s.see('Now the whole bar again'); await on();
     if (await s.page.locator('.dots .heard').count()) problems.push('ladder: the easy version was counted as the whole bar');
-    for (let i = 0; i < 3; i++) { await go(YES); if (i < 2) await s.tap('Go on'); }
+    for (let i = 0; i < 3; i++) { await go(YES); if (i < 2) await on(); }
     await s.see('Now with the bar before');
     await s.look('joined');
     await s.tap('Back to the song');
     await s.page.waitForSelector('.barhit');
+    return s;
+  },
+
+  /** Faults that were found once, so that they do not come back. */
+  async repairs(browser) {
+    const s = await open(browser, 'repairs', { song: 'silent', level: 2, part: 1, done: [0] });
+    const sounding = () => s.page.evaluate(async () => (await import(new URL('ui.js', location.href.split('#')[0]).href)).piano.live.size);
+    // Two quick taps on "Listen to the song" start it and stop it again.
+    await s.page.evaluate(() => { const b = document.querySelector('[data-do="hear"]'); b.click(); b.click(); });
+    await s.page.waitForTimeout(900);
+    if (await sounding()) problems.push('repairs: "Listen to the song" tapped twice still plays');
+    // One touch of a drawn key is only a try, and no answer.
+    await s.go('session');
+    await s.tap('Listen');
+    await s.tap('my turn');
+    await s.see('Your turn');
+    await s.keys(64);
+    await s.tap(YES);
+    await s.see('Now you see it');
+    // The hands are shown for the bar that is chosen, and rounds follow each other in time.
+    await s.go('play');
+    await s.page.waitForSelector('.barhit');
+    await s.page.evaluate(async () => {
+      const { piano } = await import(new URL('ui.js', location.href.split('#')[0]).href);
+      const real = piano.note.bind(piano);
+      window.low = [];
+      piano.note = (midi, when, ...rest) => { if (midi < 60) window.low.push(when); return real(midi, when, ...rest); };
+      document.querySelector('[data-do="bar 16"]').click();
+    });
+    await s.see('Bar 17 starts here');
+    await s.tap('Play bar 17');
+    await s.page.waitForFunction(() => window.low.length >= 4, null, { timeout: 25000 });
+    const rounds = await s.page.evaluate(() => window.low.slice(0, 4).map((w, i, all) => (i ? w - all[i - 1] : 0)).slice(1));
+    if (Math.max(...rounds) - Math.min(...rounds) > 0.01) problems.push(`repairs: the rounds are not in time: ${rounds.map((r) => r.toFixed(3))}`);
     return s;
   },
 

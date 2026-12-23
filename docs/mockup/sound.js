@@ -18,6 +18,8 @@ export class Piano {
     this.loading = null;
     this.live = new Set();
     this.run = 0;
+    this.asked = 0; // counts every play and stop, so that a stop also counts while the sound loads
+    this.end = 0; // when the music that plays now is over
     this.volume = 1;
   }
 
@@ -91,6 +93,8 @@ export class Piano {
 
   stop() {
     this.run++;
+    this.asked++;
+    this.end = 0;
     for (const source of this.live) { try { source.stop(); } catch { /* it had not started */ } }
     this.live.clear();
   }
@@ -101,16 +105,24 @@ export class Piano {
    * barAt: the beat of the first bar line, which comes later when the tune starts with a pickup.
    * gap: beats of silence before the next note, for separate notes.
    * onBeat(i, count) during the count-in (i is negative) and the music, onNotes(list) when notes start.
+   * round: more follows, so the answer comes a little before the end. after: starts exactly where the last
+   * music ends, without stopping it. Together they repeat bars without falling out of time.
    * Resolves true when it reached the end and false when it was stopped.
    */
-  async play(notes, { tempo = 80, length, countIn = 0, beatsPerBar = 4, barAt = 0, gap = 0, mute = {}, loud = {}, clicks = false, ring = false, onBeat, onNotes } = {}) {
+  async play(notes, { tempo = 80, length, countIn = 0, beatsPerBar = 4, barAt = 0, gap = 0, mute = {}, loud = {}, clicks = false, ring = false, round = false, after = false, onBeat, onNotes } = {}) {
+    const asked = ++this.asked;
     await this.load();
-    this.stop();
-    const mine = this.run;
+    if (asked !== this.asked) return false;
     const { ctx } = this;
+    const joins = after && this.end > ctx.currentTime;
+    const from = joins ? this.end : ctx.currentTime + AHEAD;
+    if (!joins) this.stop();
+    const mine = this.run;
     const beat = 60 / tempo;
-    const start = ctx.currentTime + AHEAD + countIn * beat;
+    const start = from + countIn * beat;
     const total = length ?? Math.max(0, ...notes.map((n) => n.at + n.beats));
+    const end = start + total * beat;
+    this.end = end;
     const marks = [];
     for (let i = -countIn; i < total - 1e-9; i++) {
       const count = Math.round((((i - barAt) % beatsPerBar) + beatsPerBar) % beatsPerBar) % beatsPerBar;
@@ -134,7 +146,8 @@ export class Piano {
           if (m.notes) onNotes?.(m.notes);
           else onBeat?.(m.beat, m.count);
         }
-        if (ctx.currentTime >= start + total * beat) { done(true); return; }
+        if (round && ctx.currentTime >= end - 0.15) done(true);
+        if (ctx.currentTime >= end) { done(true); return; }
         setTimeout(tick, 16);
       };
       tick();

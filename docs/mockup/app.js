@@ -1,5 +1,5 @@
 // The shell of the mockup: the top bar, moving between screens, and the screens Today, Songs, Path and Set-up.
-import { $, $$, actions, begin, drawNotes, ear, forget, piano, save, soundReady, state, toast } from './ui.js';
+import { $, $$, START, actions, begin, drawNotes, ear, forget, piano, save, soundReady, state, toast } from './ui.js';
 import * as D from './draw.js';
 import * as M from './music.js';
 import { CHRISTMAS_WEEK, EXTRAS, MOMENTS, PARTS, STAGES, STEPS } from './content.js';
@@ -38,9 +38,9 @@ function topBar(current) {
 }
 
 const SCREENS = {
-  today: { tab: 'today', draw: today }, songs: { tab: 'songs', fit: true, draw: songsScreen }, path: { tab: 'path', draw: pathScreen }, setup: { tab: 'setup', draw: setupScreen },
+  today: { tab: 'today', draw: today }, songs: { tab: 'songs', fit: true, turns: true, draw: songsScreen }, path: { tab: 'path', draw: pathScreen }, setup: { tab: 'setup', draw: setupScreen },
   learn: { tab: 'learn', draw: learnScreen }, video: { tab: 'learn', draw: videoScreen }, add: { tab: 'songs', draw: addScreen },
-  session: { full: true, draw: sessionScreen }, play: { full: true, draw: playerScreen },
+  session: { full: true, draw: sessionScreen }, play: { full: true, turns: true, draw: playerScreen },
 };
 
 function render() {
@@ -55,9 +55,10 @@ function render() {
 }
 window.addEventListener('hashchange', render);
 let width = innerWidth;
-// Turning the iPad draws the screen again. The session keeps its place, because its drawings follow the width.
-window.addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if (location.hash !== '#session') render(); } });
-document.addEventListener('pointerdown', () => { if (piano.ctx) piano.wake(); });
+// Turning the iPad draws the notes of these screens again. The others keep their place: their drawings follow the width.
+window.addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if (SCREENS[location.hash.slice(1)]?.turns) render(); } });
+// The iPad stops the sound when it is locked. A tap wakes it, and on some versions only the end of a tap may do so.
+for (const kind of ['pointerdown', 'pointerup', 'click']) document.addEventListener(kind, () => { if (piano.ctx) piano.wake(); ear.wake(); });
 
 actions.stage = () => go('path');
 
@@ -101,20 +102,24 @@ actions.start = (arg = '') => {
   else if (state.done.includes(state.part)) state.part = left;
   state.only = only === 'only';
   save();
-  soundReady(); // loads while the first screen is read
+  soundReady({ ahead: true }); // loads while the first screen is read
   go('session');
 };
+let hearing = 0;
 actions.hear = async (_, button) => {
-  if (button.dataset.on) { piano.stop(); return; }
-  const label = button.textContent;
-  if (!(await soundReady()) || !button.isConnected) return;
-  button.dataset.on = '1';
+  const off = () => { delete button.dataset.on; button.textContent = 'Listen to the song'; };
+  if (button.dataset.on) { off(); piano.stop(); return; }
+  // The button counts from the tap on, also while the sound still loads.
+  const mine = String(++hearing);
+  button.dataset.on = mine;
   button.textContent = 'Stop';
-  const { song: id, level } = now();
-  const song = M.songById(id);
-  await piano.play(M.events(song, now().live ? 4 : level), { tempo: song.tempo, length: M.lengthOf(song) });
-  delete button.dataset.on;
-  button.textContent = label;
+  const still = () => button.isConnected && button.dataset.on === mine;
+  if ((await soundReady()) && still()) {
+    const { song: id, level } = now();
+    const song = M.songById(id);
+    await piano.play(M.events(song, now().live ? 4 : level), { tempo: song.tempo, length: M.lengthOf(song) });
+  }
+  if (still()) off();
 };
 
 // ---- Songs ----
@@ -166,7 +171,7 @@ export const chordGrid = (song) => `<div class="grid" style="display:grid;grid-t
 actions.song = (id) => { state.song = id; save(); $$('#list [data-do]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.do === `song ${id}`)); songView(); $('#view').scrollTop = 0; };
 actions.shelf = (id) => { state.shelf = id; find = ''; $('#find').value = ''; save(); $$('.chips button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.do === `shelf ${id}`)); $('#list').innerHTML = songRows(); $('#list').scrollTop = 0; };
 actions.level = (n) => { state.level = Number(n); save(); songView(); };
-actions.open = () => { soundReady(); go('play'); };
+actions.open = () => { soundReady({ ahead: true }); go('play'); };
 
 // ---- Path ----
 
@@ -207,7 +212,7 @@ actions.set = async (args) => {
   } else state[name] = value;
   save();
   dress();
-  render();
+  if (location.hash === '#setup') render(); // measuring the room takes a moment, and the player may have gone on
 };
 actions.logo = (id) => { const y = scrollY; state.logo = id; save(); render(); scrollTo(0, y); };
 actions.later = () => toast('This comes with the real app.');
@@ -226,6 +231,13 @@ actions.about = () => {
 actions.close = () => $('#about').close();
 
 window.addEventListener('pagehide', () => ear.stop());
-if (state.listen) state.listen = false; // the microphone has to be allowed again on every visit
+state.listen = false; // the microphone has to be allowed again on every visit
+// A choice that an earlier version of the mockup knew may be gone by now.
+const known = {
+  logo: (v) => Object.hasOwn(D.LOGOS, v), look: (v) => ['auto', 'light', 'evening'].includes(v), moment: (v) => Object.hasOwn(MOMENTS, v),
+  song: (v) => catalogue().some((s) => s.id === v), level: (v) => [1, 2, 3, 4, 5].includes(v), shelf: (v) => SHELVES.some(([id]) => id === v),
+  done: (v) => v.every((i) => PARTS[i]), part: (v) => Boolean(PARTS[v]), bit: (v) => [0, 1, 2, 3].includes(v),
+};
+for (const [name, ok] of Object.entries(known)) if (!ok(state[name])) state[name] = Array.isArray(START[name]) ? [...START[name]] : START[name];
 dress();
 if (window.ABCJS) render(); else window.addEventListener('load', render);

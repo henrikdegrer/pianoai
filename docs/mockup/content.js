@@ -8,7 +8,7 @@ export const STAGES = [
   { name: 'Two hands', begins: 'March', from: 11, to: 20, months: 'Mid-March to May', steps: ['Connected notes', 'A soft left hand', '♪Jingle Bells, both hands', '♪Ode to Joy, both hands', 'Moving the hand', '♪Twinkle, Twinkle, both hands', 'C and G7 with two notes'] },
   { name: 'First carols', begins: 'June', from: 21, to: 31, months: 'June and July', steps: ['Three beats in a bar', 'The F chord with two notes', 'Read a line with jumps', '♪Away in a Manger', '♪Happy Birthday', '♪Nu tändas tusen juleljus', '♪Silent Night', 'Keep going after a mistake'] },
   { name: 'Fuller sound', begins: 'August', from: 32, to: 43, months: 'August to October', steps: ['The whole C chord, softly', 'The whole G7 chord', 'The whole F chord', '♪Ode to Joy with chords', 'The pedal with each chord', '♪O Christmas Tree', 'The thumb passes under', '♪Joy to the World', '♪A song of your own'] },
-  { name: 'Christmas set', begins: 'November', from: 44, to: 52, months: 'November, December', steps: ['A carol with chords', 'Put your ten in order', 'Play through without stopping', 'Three songs by heart', 'Record your set'] },
+  { name: 'Christmas set', begins: 'November', from: 44, to: 52, months: 'From November', steps: ['A carol with chords', 'Put your ten in order', 'Play through without stopping', 'Three songs by heart', 'Record your set'] },
 ];
 export const STEPS = STAGES.flatMap((stage, s) => stage.steps.map((text) => ({ text: text.replace('♪', ''), song: text.startsWith('♪'), stage: s })));
 export const EXTRAS = ['Broken chords', 'Play for someone', 'A lesson with a teacher'];

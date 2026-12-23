@@ -11,7 +11,7 @@ export const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const KEY = 'pianoai-mockup';
 // done: finished parts of the first session. part, bit: where it was left. ended: it was finished. key: whether
 // the first step was passed. only: the short version. slow: the player asked for a slower tempo.
-const START = { logo: 'note', look: 'auto', listen: false, moment: 'start', song: 'jingle', level: 1, shelf: 'all', done: [], part: 0, bit: 0, ended: false, key: null, only: false, slow: false };
+export const START = { logo: 'note', look: 'auto', listen: false, moment: 'start', song: 'jingle', level: 1, shelf: 'all', done: [], part: 0, bit: 0, ended: false, key: null, only: false, slow: false };
 export const state = { ...START };
 try {
   const kept = JSON.parse(localStorage.getItem(KEY) ?? '{}');
@@ -71,14 +71,18 @@ export function toast(text) {
   el.id = 'toast';
   el.setAttribute('role', 'status');
   el.textContent = text;
-  Object.assign(el.style, { position: 'fixed', left: '50%', bottom: '120px', transform: 'translateX(-50%)', background: 'var(--ink)', color: 'var(--paper)', padding: '16px 26px', borderRadius: '16px', zIndex: 20, maxWidth: 'min(720px, 90vw)', fontSize: '20px', textAlign: 'center' });
+  Object.assign(el.style, { position: 'fixed', left: '50%', bottom: '120px', transform: 'translateX(-50%)', background: 'var(--ink)', color: 'var(--paper)', padding: '16px 26px', borderRadius: '16px', zIndex: 20, maxWidth: 'min(720px, 90vw)', fontSize: '20px', textAlign: 'center', pointerEvents: 'none' });
   document.body.append(el);
   setTimeout(() => el.remove(), 3600);
 }
 
-/** Loads the piano sound, and says so if it cannot. */
-export async function soundReady() {
-  try { await piano.load(); return true; } catch { toast('The sound could not be loaded. Check the internet connection and try again.'); return false; }
+/** Loads the piano sound. Says so if it takes a while or if it cannot. ahead: nobody waits for it yet. */
+export async function soundReady({ ahead = false } = {}) {
+  const slow = ahead ? 0 : setTimeout(() => toast('Loading the piano sound…'), 400);
+  const ok = await piano.load().then(() => true, () => false);
+  clearTimeout(slow);
+  if (!ok && !ahead) toast('The sound could not be loaded. Check the internet connection and try again.');
+  return ok;
 }
 
 /**
@@ -190,8 +194,8 @@ const lineOf = (el) => el?.closest('.abcjs-staff-wrapper');
  * Turns the page for you: when a line has no whole line below it on the screen, it moves to the top,
  * so that you always see what comes next.
  */
-function keepInView(el) {
-  const frame = el.closest('.music');
+export function keepInView(el) {
+  const frame = el?.closest('.music');
   if (!frame || frame.scrollHeight <= frame.clientHeight + 4) return;
   const lines = $$('.abcjs-staff-wrapper', frame);
   const now = lineOf(el).getBoundingClientRect();
@@ -215,7 +219,7 @@ export function wholeLines(frame, onMore) {
   };
   const trim = () => {
     const { view, cut, last } = measure();
-    frame.style.clipPath = cut && last ? `inset(0 0 ${Math.max(0, view.bottom - last.bottom - 6)}px 0)` : 'none';
+    frame.style.clipPath = cut && last ? `inset(0 0 ${Math.max(0, view.bottom - last.bottom - 11)}px 0)` : 'none';
     onMore(Boolean(cut));
   };
   frame.addEventListener('scroll', trim, { passive: true });
@@ -270,6 +274,7 @@ export function playable(board, onKey) {
     if (!key) return;
     event.preventDefault();
     const midi = Number(key.dataset.key);
+    ear.tapped = performance.now();
     piano.wake();
     if (!piano.buffers.size) await soundReady();
     piano.note(midi, 0, 0.9, isBlack(midi) ? 0.7 : 0.8, board.dataset.ring === '1');
@@ -286,7 +291,15 @@ export function playable(board, onKey) {
 export const ear = {
   mic: null,
   detect: null,
-  async start() {
+  wanted: false, // on or off, as the player chose last
+  opening: null,
+  tapped: -1e9, // when a drawn key was tapped last
+  /** Opens the microphone. A second tap while it opens does not open another one. */
+  start() {
+    this.wanted = true;
+    return (this.opening ??= this.open().finally(() => { this.opening = null; }));
+  },
+  async open() {
     if (this.mic) return true;
     try {
       const [{ Mic }, detect] = await Promise.all([import('../listen/mic.js'), import('../listen/detect.js')]);
@@ -296,6 +309,7 @@ export const ear = {
       await mic.open();
       toast('Listening to the room for a moment…');
       await mic.measureRoom();
+      if (!this.wanted) { mic.close(); soundKind('playback'); return false; } // switched off meanwhile
       this.mic = mic;
       this.detect = detect;
       return true;
@@ -307,11 +321,18 @@ export const ear = {
       return false;
     }
   },
-  stop() { if (this.mic) soundKind('playback'); this.mic?.close(); this.mic = null; },
+  stop() { this.wanted = false; if (this.mic) soundKind('playback'); this.mic?.close(); this.mic = null; },
+  /** The iPad stops the microphone when it is locked. Any tap wakes it again. */
+  wake() { const audio = this.mic?.audio; if (audio && audio.state !== 'running') audio.resume().catch(() => {}); },
   /** The next single note that is played, as { midi, at } or null when cancelled. */
   async note(cancelled) {
-    const sound = await this.mic.next({ cancelled });
+    if (!this.mic) { await wait(200); return null; }
+    const { rate } = this.mic;
+    const sound = await this.mic.next({ cancelled, settle: 0.2 });
     if (!sound) return null;
-    return { midi: this.detect.singleNote(sound, this.mic.rate)?.midi ?? null, at: performance.now() - 430 };
+    const at = performance.now() - 200;
+    // After a tap on a drawn key it is the iPad that sounds, and that key has already been counted.
+    if (at - this.tapped < 600) return { midi: null, at };
+    return { midi: this.detect.singleNote(sound, rate)?.midi ?? null, at };
   },
 };
