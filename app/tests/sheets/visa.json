@@ -1,0 +1,14 @@
+{"found": true, "title": "Kvällsvisa", "composer": "", "key": "E minor", "beats_per_bar": 3, "beat_unit": "quarter", "tempo": 80, "pickup_right": [], "pickup_left": [], "remarks": "The sheet prints H7, which is the Scandinavian name for B7, so the chord is written as B7 here. In bar 7 there is only a small curve under the long note instead of a word, so \"här,\" is taken to be sung on from bar 6. No tempo is printed; 80 is a calm practice tempo.", "bars": [
+{"chords":"Em","right":[{"keys":"E4","held":"","beats":1,"fingers":"","text":"Nu"},{"keys":"B4","held":"","beats":1,"fingers":"","text":"går"},{"keys":"B4","held":"","beats":1,"fingers":"","text":"da-"}],"left":[],"why":"","unsure":false},
+{"chords":"Am","right":[{"keys":"A4","held":"","beats":1.5,"fingers":"","text":"gen"},{"keys":"G4","held":"","beats":0.5,"fingers":"","text":"till"},{"keys":"F#4","held":"","beats":1,"fingers":"","text":"vi-"}],"left":[],"why":"","unsure":false},
+{"chords":"Em","right":[{"keys":"G4","held":"","beats":2,"fingers":"","text":"la"},{"keys":"E4","held":"","beats":1,"fingers":"","text":"och"}],"left":[],"why":"","unsure":false},
+{"chords":"B7","right":[{"keys":"F#4","held":"","beats":3,"fingers":"","text":"sjön"}],"left":[],"why":"","unsure":false},
+{"chords":"G","right":[{"keys":"G4","held":"","beats":1,"fingers":"","text":"lig-"},{"keys":"A4","held":"","beats":1,"fingers":"","text":"ger"},{"keys":"B4","held":"","beats":1,"fingers":"","text":"så"}],"left":[],"why":"","unsure":false},
+{"chords":"C D7","right":[{"keys":"C5","held":"","beats":1.5,"fingers":"","text":"stil-"},{"keys":"B4","held":"","beats":0.5,"fingers":"","text":"la"},{"keys":"A4","held":"","beats":1,"fingers":"","text":"här,"}],"left":[],"why":"","unsure":false},
+{"chords":"G","right":[{"keys":"B4","held":"","beats":3,"fingers":"","text":""}],"left":[],"why":"","unsure":false},
+{"chords":"B7","right":[{"keys":"","held":"","beats":1,"fingers":"","text":""},{"keys":"B4","held":"","beats":1,"fingers":"","text":"en"},{"keys":"B4","held":"","beats":1,"fingers":"","text":"må-"}],"left":[],"why":"","unsure":false},
+{"chords":"Em","right":[{"keys":"E5","held":"","beats":2,"fingers":"","text":"ne"},{"keys":"D5","held":"","beats":1,"fingers":"","text":"går"}],"left":[],"why":"","unsure":false},
+{"chords":"Am","right":[{"keys":"C5","held":"","beats":1,"fingers":"","text":"upp"},{"keys":"B4","held":"","beats":1,"fingers":"","text":"ö-"},{"keys":"A4","held":"","beats":1,"fingers":"","text":"ver"}],"left":[],"why":"","unsure":false},
+{"chords":"B7","right":[{"keys":"G4","held":"","beats":1.5,"fingers":"","text":"sko-"},{"keys":"F#4","held":"","beats":0.5,"fingers":"","text":"gens"},{"keys":"D#4","held":"","beats":1,"fingers":"","text":"kant"}],"left":[],"why":"","unsure":false},
+{"chords":"Em","right":[{"keys":"E4","held":"","beats":3,"fingers":"","text":"igen."}],"left":[],"why":"","unsure":false}
+]}

@@ -181,3 +181,35 @@ test('all key signatures spell their own scale without a sign', () => {
     expect(new Set(letters).size, name).toBe(7);
   }
 });
+
+// What Claude really answered for twelve pages: made-up ones and three old scores, five of them as tilted, shaded photos.
+// Every note was compared with the notes behind the page, and all were right that could be seen.
+describe('real answers', () => {
+  const answers = Object.entries(import.meta.glob<PianoSheetData>('./sheets/*.json', { eager: true, import: 'default' })).map(([file, answer]) => ({ name: file.slice(9, -5), answer }));
+
+  test('are all here', () => expect(answers).toHaveLength(12));
+
+  test.each(answers)('$name', ({ name, answer }) => {
+    const { song: one, problems } = pianoSheetToSong(PianoSheet.parse(answer), 'my-1');
+    // Only the page that was cut off at the edge has something to tell.
+    expect(problems.length > 0).toBe(name === 'cut');
+    expect(one.unsure).toHaveLength(name === 'cut' ? 3 : 0);
+    expect(one.chords).toHaveLength(answer.bars.length);
+
+    const keysIn = (entries: Entry[]) => entries.reduce((sum, entry) => sum + entry.keys.split(' ').filter(Boolean).length - entry.held.split(' ').filter(Boolean).length, 0);
+    const printed = [answer.pickup_right, answer.pickup_left, ...answer.bars.flatMap((bar) => [bar.right, bar.left])].reduce((sum, entries) => sum + keysIn(entries), 0);
+    if (name === 'words') expect(one.tune).toEqual([]);
+    else expect(struck(one, one.left ? 5 : 1)).toHaveLength(printed);
+
+    for (const { level } of levelsOf(one)) {
+      const { bars } = arrange(one, level);
+      for (const [i, bar] of bars.entries()) for (const steps of [bar.right, bar.left]) {
+        const long = steps.reduce((sum, step) => sum + step.beats, 0);
+        if (steps.length) expect(long, `bar ${i + 1} on level ${level}`).toBeCloseTo(bar.beats, 1);
+      }
+      expect(() => write(arrange(one, level), { perLine: 4 })).not.toThrow();
+      expect(standPiece(one).sounds('notes', level).every(({ beats, pitches }) => beats > 0 && pitches.length > 0)).toBe(true);
+    }
+    expect(toPianoSong(JSON.parse(JSON.stringify(one)))).toEqual(one);
+  });
+});

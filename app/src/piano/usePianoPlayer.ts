@@ -58,7 +58,7 @@ export function usePianoPlayer(song: PianoSong, { settings, onSettings, onPlayed
   const [chord, setChord] = useState({ bar: 0, at: 0 });
   const score = useRef<ScoreHandle>(null);
   const { state, trouble, play, stop, change } = usePlaying();
-  useScreenOn();
+  useScreenOn(true);
 
   const arrangement = useMemo(() => arrange(song, level), [song, level]);
   const chosen = useMemo(() => choice && inOrder(choice), [choice]);

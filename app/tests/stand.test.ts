@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { pianoSongs } from '../src/piano';
 import { arrange, isChart } from '../src/piano/music/arrange';
 import { musicOf } from '../src/piano/music/timing';
-import { canFix, chordKeys, repeatedIn, rowOf, standPiece } from '../src/piano/stand';
+import { canFix, chordKeys, factsOf, repeatedIn, rowOf, standPiece } from '../src/piano/stand';
 import type { Level } from '../src/piano/types';
 
 const LEVELS: Level[] = [1, 2, 3, 4, 5];
@@ -73,4 +73,9 @@ describe('a song on the music stand', () => {
     expect(canFix(song('sn'), 4, 23)).toBe(false);
     expect(canFix(song('wc'), 3, 0)).toBe(false);
   });
+});
+
+test('what there is to know about a song fits in one line', () => {
+  expect(factsOf({ ...song('jb'), swedish: 'Bjällerklang' })).toMatch(/^Bjällerklang · .+ · C major · 4\/4$/);
+  for (const [key, text] of [['Bb', 'B♭ major'], ['F#m', 'F♯ minor'], ['Ddor', 'D Dorian'], ['Am', 'A minor'], ['B', 'B major']]) expect(factsOf({ ...song('jb'), key })).toContain(` · ${text} · `);
 });

@@ -306,18 +306,18 @@
     [{"keys":[60],"beats":1,"word":"rein-","fingers":[1]},{"keys":[64],"beats":1,"word":"deer","fingers":[2]},{"keys":[67],"beats":2,"word":"pause"}],
     [{"keys":[69],"beats":1,"word":"Out"},{"keys":[69],"beats":1,"word":"jumps"},{"keys":[67],"beats":1,"word":"good"},{"keys":[64],"beats":1,"word":"old"}],
     [{"keys":[62],"beats":1,"word":"San-"},{"keys":[67],"beats":1,"word":"ta"},{"keys":[67],"beats":2,"word":"Claus"}],
-    [{"keys":[67],"beats":1,"word":"Down"},{"keys":[67],"beats":0.5,"word":"through"},{"keys":[69],"beats":0.5,"word":"the"},{"keys":[67],"beats":1,"word":"chim-"},{"keys":[64],"beats":1,"word":"ney"}],
-    [{"keys":[60],"beats":1,"word":"with","fingers":[1]},{"keys":[64],"beats":1,"word":"lots","fingers":[2]},{"keys":[67],"beats":1,"word":"of"},{"keys":[67],"beats":1,"word":"toys"}],
-    [{"keys":[69],"beats":1,"word":"All"},{"keys":[69],"beats":1,"word":"for"},{"keys":[67],"beats":1,"word":"the"},{"keys":[64],"beats":1,"word":"lit-"}],
-    [{"keys":[62],"beats":1,"word":"tle"},{"keys":[67],"beats":1,"word":"ones'"},{"keys":[60],"beats":0.5,"word":"Christ-","fingers":[1]},{"keys":[60],"beats":0.5,"word":"mas"},{"keys":[60],"beats":1,"word":"joys"}],
+    [{"keys":[67],"beats":1,"word":"Down"},{"keys":[67],"beats":0.5,"word":"through"},{"keys":[69],"beats":0.5,"word":"the"},{"keys":[67],"beats":1,"word":"chim-"},{"keys":[64],"beats":0.5,"word":"ney"},{"keys":[64],"beats":0.5,"word":"with"}],
+    [{"keys":[60],"beats":1,"word":"lots","fingers":[1]},{"keys":[64],"beats":1,"word":"of","fingers":[2]},{"keys":[67],"beats":2,"word":"toys"}],
+    [{"keys":[69],"beats":1,"word":"All"},{"keys":[69],"beats":0.5,"word":"for"},{"keys":[69],"beats":0.5,"word":"the"},{"keys":[67],"beats":1,"word":"lit-"},{"keys":[64],"beats":1,"word":"tle"}],
+    [{"keys":[62],"beats":1,"word":"ones'"},{"keys":[67],"beats":0.5,"word":"Christ-"},{"keys":[67],"beats":0.5,"word":"mas"},{"keys":[60],"beats":2,"word":"joys","fingers":[1]}],
     [{"keys":[65],"beats":1,"word":"Ho","fingers":[3]},{"keys":[65],"beats":1,"word":"ho"},{"keys":[69],"beats":2,"word":"ho"}],
-    [{"keys":[67],"beats":1,"word":"Who"},{"keys":[67],"beats":1,"word":"would-"},{"keys":[64],"beats":1,"word":"n't"},{"keys":[64],"beats":1,"word":"go"}],
+    [{"keys":[67],"beats":1,"word":"Who"},{"keys":[67],"beats":0.5,"word":"would-"},{"keys":[67],"beats":0.5,"word":"n't"},{"keys":[64],"beats":2,"word":"go"}],
     [{"keys":[62],"beats":1,"word":"Ho"},{"keys":[62],"beats":1,"word":"ho"},{"keys":[65],"beats":2,"word":"ho"}],
-    [{"keys":[64],"beats":1,"word":"Who"},{"keys":[67],"beats":1,"word":"would-"},{"keys":[60],"beats":1,"word":"n't","fingers":[1]},{"keys":[64],"beats":1,"word":"go","fingers":[2]}],
+    [{"keys":[64],"beats":1,"word":"Who"},{"keys":[67],"beats":0.5,"word":"would-"},{"keys":[67],"beats":0.5,"word":"n't"},{"keys":[60],"beats":1,"word":"go","fingers":[1]},{"keys":[64],"beats":1,"word":"_","fingers":[2]}],
     [{"keys":[67],"beats":1,"word":"Up"},{"keys":[67],"beats":0.5,"word":"on"},{"keys":[69],"beats":0.5,"word":"the"},{"keys":[67],"beats":1,"word":"house-"},{"keys":[64],"beats":1,"word":"top"}],
     [{"keys":[65],"beats":1,"word":"click"},{"keys":[67],"beats":1,"word":"click"},{"keys":[69],"beats":1,"word":"click"},{"keys":[],"beats":1}],
-    [{"keys":[67],"beats":1,"word":"Down"},{"keys":[67],"beats":0.5,"word":"through"},{"keys":[69],"beats":0.5,"word":"the"},{"keys":[67],"beats":1,"word":"chim-"},{"keys":[64],"beats":1,"word":"ney"}],
-    [{"keys":[62],"beats":1,"word":"with"},{"keys":[67],"beats":1,"word":"good"},{"keys":[60],"beats":1,"word":"Saint","fingers":[1]},{"keys":[60],"beats":1,"word":"Nick"}]
+    [{"keys":[67],"beats":1,"word":"Down"},{"keys":[67],"beats":0.5,"word":"through"},{"keys":[69],"beats":0.5,"word":"the"},{"keys":[67],"beats":1,"word":"chim-"},{"keys":[64],"beats":0.5,"word":"ney"},{"keys":[64],"beats":0.5,"word":"with"}],
+    [{"keys":[62],"beats":1,"word":"good"},{"keys":[67],"beats":1,"word":"Saint"},{"keys":[60],"beats":2,"word":"Nick","fingers":[1]}]
   ]
  },
  {
@@ -682,7 +682,7 @@
   "tune": [
     [{"keys":[72],"beats":1.5,"word":"auld","fingers":[2]},{"keys":[72],"beats":0.5,"word":"ac-"},{"keys":[72],"beats":1,"word":"quain-"},{"keys":[76],"beats":1,"word":"tance"}],
     [{"keys":[74],"beats":1.5,"word":"be"},{"keys":[72],"beats":0.5,"word":"for-"},{"keys":[74],"beats":1,"word":"got"},{"keys":[76],"beats":1,"word":"and"}],
-    [{"keys":[72],"beats":1.5,"word":"ne-","fingers":[1]},{"keys":[72],"beats":0.5,"word":"ver"},{"keys":[76],"beats":1,"word":"brought","fingers":[2]},{"keys":[79],"beats":1,"word":"to"}],
+    [{"keys":[72],"beats":1.5,"word":"nev-","fingers":[1]},{"keys":[72],"beats":0.5,"word":"er"},{"keys":[76],"beats":1,"word":"brought","fingers":[2]},{"keys":[79],"beats":1,"word":"to"}],
     [{"keys":[81],"beats":3,"word":"mind"},{"keys":[81],"beats":1,"word":"Should"}],
     [{"keys":[79],"beats":1.5,"word":"auld"},{"keys":[76],"beats":0.5,"word":"ac-"},{"keys":[76],"beats":1,"word":"quain-"},{"keys":[72],"beats":1,"word":"tance","fingers":[1]}],
     [{"keys":[74],"beats":1.5,"word":"be"},{"keys":[72],"beats":0.5,"word":"for-"},{"keys":[74],"beats":1,"word":"got","fingers":[4]},{"keys":[76],"beats":1,"word":"and"}],

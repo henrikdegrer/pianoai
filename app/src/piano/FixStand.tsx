@@ -16,6 +16,6 @@ interface Props {
 }
 
 export function FixStand({ song, level, bar, tempo, onClose }: Props) {
-  useScreenOn();
+  useScreenOn(true);
   return <div className="p-stand"><FixBar arrangement={onLevel(song, level)} bar={bar} tempo={Math.min(tempo, song.tempo)} onClose={onClose} /></div>;
 }
