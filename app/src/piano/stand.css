@@ -1,0 +1,102 @@
+/* What the piano adds to the music stand of the shared app. The words under the notes have the typeface by which staff.ts
+   places the notes, and are narrower where they would nearly touch. The class is on the drawing itself, because the stand
+   also draws outside its page, to find the right size. */
+.p-staff .abcjs-lyric {
+  font-family: 'Piano Words', Inter, sans-serif;
+}
+
+.p-staff.p-tight .abcjs-lyric {
+  font-stretch: 78%;
+}
+
+/* The way to "Fix a bar", in the line above the tools. */
+.bp-more.p-fix {
+  width: auto;
+  padding: 0 20px;
+}
+
+/* ---------- fix a bar: one bar in the middle, and below it the buttons in the places they have on the stand ---------- */
+
+.p-stand {
+  position: absolute;
+  inset: 0;
+}
+
+.p-stand .piano-fix {
+  grid-template: 24px auto minmax(0, 1fr) auto auto / auto minmax(0, 1fr);
+}
+
+.p-stand .piano-say {
+  grid-area: 2 / 1 / auto / -1;
+}
+
+.p-stand .piano-score {
+  grid-area: 3 / 1 / auto / -1;
+}
+
+.p-stand .piano-tries {
+  height: 148px;
+  grid-area: 4 / 1 / auto / -1;
+  padding-bottom: 16px;
+}
+
+/* The way back stands at the lower left, like the way out of the stand. */
+.p-stand .piano-top {
+  position: static;
+  height: auto;
+  grid-area: 5 / 1;
+  padding: 0 0 max(20px, var(--p-bottom)) 32px;
+}
+
+.p-stand .piano-top .piano-end {
+  position: absolute;
+  top: 22px;
+  left: 32px;
+}
+
+.p-stand .piano-foot {
+  display: flex;
+  min-height: 0;
+  grid-area: 5 / 2;
+  justify-content: flex-end;
+  padding: 0 32px max(20px, var(--p-bottom)) 16px;
+}
+
+/* The main button is always the last one. */
+.p-stand .piano-foot > div:has(.piano-go, .piano-big) {
+  order: 1;
+}
+
+.p-stand .piano-foot > div:empty {
+  display: none;
+}
+
+.p-stand h2 {
+  font-family: var(--display, inherit);
+}
+
+.p-stand :is(.piano-top, .piano-foot) button {
+  min-width: 168px;
+  min-height: 104px;
+  padding: 0 26px;
+  border: 2px solid var(--p-line);
+  border-radius: 24px;
+  background: none;
+  font: 600 26px/1.1 var(--display, inherit);
+}
+
+.p-stand .piano-foot button.piano-go {
+  min-width: 260px;
+  border-color: transparent;
+  background: var(--accent, var(--p-ink));
+  color: var(--on-accent, var(--p-paper));
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.p-stand .piano-foot button.piano-big {
+  min-width: 260px;
+  border-color: transparent;
+  background: var(--raised, var(--p-line));
+  font-size: 28px;
+}

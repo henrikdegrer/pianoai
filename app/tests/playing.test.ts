@@ -197,11 +197,11 @@ describe('who plays', () => {
     expect(paper.heard('click')).toHaveLength(8);
   });
 
-  test('in a bar where the iPad has nothing to play, it clicks', () => {
-    // Ode to Joy on level 1: the left hand has one note in the whole song, in bar 12.
+  test('where the iPad has nothing to play, it clicks until it comes in', () => {
+    // Ode to Joy on level 1: the left hand has one note in the whole song, on beat 3 of bar 12.
     const { paper } = play(bars('oj', 1, 10, 12), { sounds: { r: false, l: true }, count: false });
     seconds(20);
-    expect(paper.heard('click').map((s) => s.at)).toEqual([0, 1, 2, 3, 8, 9, 10, 11]);
+    expect(paper.heard('click').map((s) => s.at)).toEqual([0, 1, 2, 3, 4, 5, 8, 9, 10, 11]);
     expect(paper.heard('l').map((s) => [s.at, s.key])).toEqual([[6, 55]]);
   });
 

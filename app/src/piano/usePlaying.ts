@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { audio } from './host';
 import type { Music } from './music/timing';
 import { Playing, type PlayingOptions } from './playing';
-import { Asleep, Piano, awake, loadPiano, onSoundLost } from './sound';
+import { Piano, awake, loadPiano, onSoundLost } from './sound';
 
 /** still: nothing plays. loading: the sound is on its way. playing: it counts or plays. */
 export type PlayState = 'still' | 'loading' | 'playing';
@@ -11,7 +11,7 @@ export type PlayState = 'still' | 'loading' | 'playing';
 type Changes = Partial<Pick<PlayingOptions, 'tempo' | 'sounds'>>;
 
 const NOT_LOADED = 'The piano sound could not be loaded. Check the connection and try again.';
-const ASLEEP = 'The iPad gives no sound right now. Tap again.';
+const ASLEEP = 'The iPad gives no sound yet. If it stays silent, close the app and open it again.';
 
 export function usePlaying() {
   const [state, setState] = useState<PlayState>('still');
@@ -29,6 +29,7 @@ export function usePlaying() {
     playing.current?.stop();
     playing.current = null;
     setState('still');
+    setTrouble((now) => (now === ASLEEP ? '' : now));
   }, []);
 
   /** Call this from a tap: the iPad lets sound start only then. */
@@ -40,8 +41,9 @@ export function usePlaying() {
     setState('loading');
     try {
       audio(); // still inside the tap
-      await Promise.all([loadPiano(), awake()]);
+      await Promise.all([loadPiano(), awake(() => mine === turn.current, () => setTrouble(ASLEEP))]);
       if (mine !== turn.current) return;
+      setTrouble('');
       const next = new Playing(new Piano(), music, {
         ...options,
         ...changed.current,
@@ -56,10 +58,10 @@ export function usePlaying() {
       release.current = onSoundLost(stop);
       setState('playing');
       next.start();
-    } catch (error) {
+    } catch {
       if (mine !== turn.current) return;
-      setState('still');
-      setTrouble(error instanceof Asleep ? ASLEEP : NOT_LOADED);
+      stop();
+      setTrouble(NOT_LOADED);
     }
   }, [stop]);
 

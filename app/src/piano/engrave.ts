@@ -1,8 +1,8 @@
 // Draws written notes with the abcjs library, as large as they fit. Every line of music is a picture of its own, so the
 // page can be turned by the line and it is known where each bar and each note stands.
 import { renderAbc, type TuneObject } from 'abcjs';
-import wordsFile from './fonts/instrument-sans.woff2?url';
-import { write, type WriteOptions, type WrittenLine } from './music/written';
+import { finish, write, type WriteOptions, type WrittenLine } from './music/written';
+import { WORDS, crowded } from './typeface';
 import type { Arrangement, Step } from './types';
 
 export interface DrawnBar {
@@ -40,28 +40,12 @@ export interface Fit {
   lines: number;
 }
 
-/** The typeface of the words. It is narrow, and narrower still where words would touch, so that four bars fit on a line. */
-const WORDS = 'Piano Words';
-const face = new FontFace(WORDS, `url(${wordsFile}) format("woff2")`, { stretch: '75% 100%', weight: '400 700' });
-document.fonts.add(face);
-/**
- * Ready when the typeface is there, or when it cannot be had. The words are measured to place the notes, and abcjs
- * remembers what it measured, so nothing may be drawn before.
- */
-export const wordsReady: Promise<unknown> = Promise.race([face.load().catch(() => {}), new Promise((done) => setTimeout(done, 3000))]);
-
 interface Attempt {
   lines: DrawnLine[];
   heights: number[];
   /** A line did not fit into the width, or its words touch each other. */
   wide: boolean;
   trouble: string[];
-}
-
-/** True when two words under the notes touch each other. */
-function crowded(picture: SVGSVGElement): boolean {
-  const words = [...picture.querySelectorAll('.abcjs-lyric')].map((word) => word.getBoundingClientRect()).filter((box) => box.width > 0);
-  return words.some((word, i) => i > 0 && word.left > words[i - 1].left && word.left - words[i - 1].right < 5);
 }
 
 /** Where the bars of a line stand, read from its bar lines. */
@@ -81,27 +65,6 @@ function barsOf(picture: SVGSVGElement, line: WrittenLine): DrawnBar[] {
     from = to;
     return box;
   });
-}
-
-/** What abcjs has read from one line of music: for each staff and voice the notes, rests and bar lines in order. */
-type ReadStaff = { voices?: { el_type: string; rest?: { type: string }; lyric?: { syllable: string; divider: string }[] }[][] };
-
-/**
- * Two things that ABC cannot say on a line without a time signature. A silent bar gets the rest that means a whole bar,
- * in every metre. And a word can stand under a rest: the count goes on in the tune while the left hand takes a note.
- */
-function finish(tune: TuneObject, { right, left }: WrittenLine, bars: Arrangement['bars'], words: boolean): TuneObject {
-  const staves = tune.lines.flatMap((line) => (line.staff ?? []) as ReadStaff[]);
-  [right, left].forEach((steps, i) => {
-    const drawn = staves[i]?.voices?.[0]?.filter((one) => one.el_type === 'note') ?? [];
-    steps.forEach((step, k) => {
-      const rest = drawn[k]?.rest;
-      if (step.keys.length || !rest) return;
-      if (step.bar >= 0 && step.beats === bars[step.bar].beats) rest.type = 'whole';
-      if (words && step.word) drawn[k].lyric = [{ syllable: step.word, divider: ' ' }];
-    });
-  });
-  return tune;
 }
 
 /** Draws every line once at one size, on a table that nobody sees. */

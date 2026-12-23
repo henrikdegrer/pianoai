@@ -1,8 +1,9 @@
 // Plays music in time and says what sounds. Sounds are handed to the device a moment before they are due, and can be
 // taken back until they start. So the tempo, and who plays which hand, can change while the music goes on, and bars
 // can be repeated for as long as the player likes without falling out of time.
-import { countFrom, type Music } from './music/timing';
+import { countFrom, type Music, type Placed } from './music/timing';
 import type { Hand, Step } from './types';
+import { heldFor, loudOf } from './voice';
 
 /** A sound that was handed over. It can be taken back until it starts. */
 export interface Voice {
@@ -78,7 +79,6 @@ const AHEAD = 0.4;
 const MARGIN = 0.03;
 const EVERY = 20; // milliseconds between two looks at the clock
 
-const LOUD: Record<Hand, number> = { r: 0.85, l: 0.45 };
 const near = 1e-6;
 
 export class Playing {
@@ -198,12 +198,8 @@ export class Playing {
         if (cue.beat !== undefined && (place < music.begin || !this.audible(cue.at))) voices.push(instrument.click(at, cue.beat === 1));
         for (const step of cue.notes ?? []) {
           if (!this.sounds[step.hand]) continue;
-          const full = (step.beats * 60) / this.anchor.tempo;
-          // A key that comes again at once has to be let go in time, or it is not heard twice.
-          const early = this.again.has(step) ? Math.min(0.14 * full, 0.12) : Math.min(0.04 * full, 0.04);
-          // A chord is several notes at once, so each of them is softer.
-          const loud = LOUD[step.hand] / step.keys.length ** 0.4;
-          for (const key of step.keys) voices.push(instrument.note(step.hand, key, at, full - early, loud));
+          const held = heldFor((step.beats * 60) / this.anchor.tempo, this.again.has(step));
+          for (const key of step.keys) voices.push(instrument.note(step.hand, key, at, held, loudOf(step.hand, step.keys.length)));
         }
       }
       this.handed.push({ cue, index: this.index, place, voices });
@@ -211,12 +207,16 @@ export class Playing {
     }
   }
 
-  /** The iPad plays something in the bar of this beat. In a bar without any notes it depends on the whole music. */
+  /**
+   * The iPad carries the beat here, so no click is needed. In a bar that both share it does so from its first note on. In
+   * a silent bar, and in one that it plays alone, it is enough that it plays at all.
+   */
   private audible(at: number) {
     const { notes, barLine, beatsPerBar } = this.music;
     const bar = (beat: number) => Math.floor((beat - barLine) / beatsPerBar + near);
+    const plays = ({ step }: Placed) => this.sounds[step.hand];
     const here = notes.filter(({ start }) => bar(start) === bar(at));
-    return (here.length ? here : notes).some(({ step }) => this.sounds[step.hand]);
+    return here.every(plays) ? notes.some(plays) : here.some((one) => plays(one) && one.start <= at + near);
   }
 
   private tell(cue: Cue, index: number) {

@@ -156,6 +156,28 @@ check('what is changed while the sound loads counts', 'jb', async ({ page, butto
   ok(heard[1] - heard[0] > 1500, 'the iPad played the hand that is mine');
 }, true);
 
+check('a speaker that stands still is waited for', 'jb', async ({ page, button, equal, ok }) => {
+  // As in Safari after a phone call: it says that it runs, but its clock stands.
+  await page.evaluate(() => {
+    const time = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime');
+    window.still = true;
+    Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { configurable: true, get() { return window.still ? 0 : time.get.call(this); } });
+  });
+  await button('Play');
+  await page.waitForSelector('.piano-trouble', { timeout: 5000 });
+  equal(await page.locator('.piano-deck .piano-go').textContent(), 'Stop', 'the main button while it waits');
+  await page.evaluate(() => { window.still = false; });
+  await page.waitForSelector('.piano-count b.p-on', { timeout: 5000 });
+  equal(await page.locator('.piano-trouble').count(), 0, 'messages when the sound is there');
+  await button('Stop');
+  await page.evaluate(() => { window.still = true; });
+  await button('Play');
+  await page.waitForSelector('.piano-trouble', { timeout: 5000 });
+  await button('Stop');
+  equal(await page.locator('.piano-trouble').count(), 0, 'messages after Stop');
+  ok(await page.getByRole('button', { name: 'Play', exact: true }).count() === 1, 'no Play after Stop');
+});
+
 check('chosen bars on two lines do not turn the page', 'sn', async ({ page, button, equal }) => {
   await button('Level 4, Chord');
   await button('Bar 4');
@@ -395,6 +417,38 @@ check('fix a bar, from two misses to three good ones', 'jw', async ({ page, butt
   await sleep(100);
   equal(await page.locator('.piano-deck .piano-go').textContent(), 'Play', 'Play after a double tap on "Back to the song"');
   equal(await page.locator('.piano-line:not(.p-cut) [aria-label="Bar 9"]').count(), 1, 'the fixed bar is in sight');
+});
+
+check('half of a bar, slowly', 'jb', async ({ page, button, ok, equal }) => {
+  await button('Fix a bar');
+  await button('Bar 3'); // E, G, C and D
+  await sleep(380);
+  await button('First half');
+  await button('Slower');
+  await sleep(380);
+  await button('Hear it');
+  await page.waitForSelector('text=Now you', { timeout: 15000 });
+  // E and G are each one key above their recording, and C has its own. The C belongs to both halves.
+  equal(await page.evaluate(() => window.heard.map((h) => h.rate.toFixed(2)).join()), '1.06,1.06,1.00', 'the first half');
+  await sleep(380);
+  await button('Count me in');
+  await page.waitForFunction(() => window.clicks.length > 2, null, { timeout: 8000 });
+  const beat = await page.evaluate(() => window.clicks[1] - window.clicks[0]);
+  ok(Math.abs(beat - 60000 / 43) < 5, `a slow beat took ${Math.round(beat)} ms, not ${Math.round(60000 / 43)}`);
+});
+
+check('a second tap on "Back to the song" does nothing', 'jb', async ({ page, button, equal }) => {
+  await button('Fix a bar');
+  await button('Bar 3');
+  await page.waitForSelector('text=Only bar 3');
+  // At the left end, where the app has its own way back.
+  const box = await page.getByRole('button', { name: 'Back to the song' }).boundingBox();
+  await page.mouse.dblclick(box.x + 40, box.y + box.height / 2);
+  await sleep(200);
+  equal(await page.locator('.piano-deck').count(), 1, 'the song is still open');
+  await sleep(300);
+  await button('Songs');
+  await page.waitForSelector('.demo li', { timeout: 2000 });
 });
 
 check('a chord chart plays and shows its keys', 'wc', async ({ page, button, equal, ok }) => {

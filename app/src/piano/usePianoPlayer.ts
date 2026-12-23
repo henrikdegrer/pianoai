@@ -119,7 +119,7 @@ export function usePianoPlayer(song: PianoSong, { settings, onSettings, onPlayed
       },
     });
   };
-  /** When "Fix a bar" was closed. Its main button stands where Play stands, and a double tap must not start the song. */
+  /** When "Fix a bar" was closed. The pedal that closed it must not start the song with a second press. */
   const closed = useRef(-Infinity);
   const press = () => {
     if (performance.now() - closed.current < DOUBLE_TAP) return;

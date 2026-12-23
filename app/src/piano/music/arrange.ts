@@ -10,24 +10,28 @@ import { hasFlats, staffPlace } from './keys';
 
 export interface LevelInfo {
   level: Level;
-  /** What the left hand does in a tune, or what both hands do in a chord chart. */
+  /** What is played, for a list of levels. */
   name: string;
+  /** What the left hand does, where that is not the name. */
+  hand?: string;
+  /** The same in a few more words. */
+  text: string;
 }
 
 const TUNE_LEVELS: LevelInfo[] = [
-  { level: 1, name: 'Rests' },
-  { level: 2, name: 'One note' },
-  { level: 3, name: 'Two notes' },
-  { level: 4, name: 'Chord' },
-  { level: 5, name: 'Broken chord' },
+  { level: 1, name: 'Tune', hand: 'Rests', text: 'The left hand rests' },
+  { level: 2, name: 'One note', text: 'One low note for each chord' },
+  { level: 3, name: 'Two notes', text: 'Two notes of each chord' },
+  { level: 4, name: 'Chord', text: 'Three notes, held softly' },
+  { level: 5, name: 'Broken chord', text: 'The chord, one note at a time' },
 ];
 
 const CHART_LEVELS: LevelInfo[] = [
-  { level: 1, name: 'Bass' },
-  { level: 2, name: 'Chord' },
-  { level: 3, name: 'Both' },
-  { level: 4, name: 'On the beat' },
-  { level: 5, name: 'Broken chord' },
+  { level: 1, name: 'Bass', text: 'One low note for each chord, left hand' },
+  { level: 2, name: 'Chord', text: 'Three notes held, right hand' },
+  { level: 3, name: 'Both', text: 'Bass and chord together' },
+  { level: 4, name: 'On the beat', text: 'The chord again on every beat' },
+  { level: 5, name: 'Broken chord', text: 'The chord, one note at a time' },
 ];
 
 /** A song that has only chords: no tune and no written notes. */
@@ -35,7 +39,7 @@ export const isChart = (song: PianoSong) => song.tune.length === 0;
 export const levelsOf = (song: PianoSong) => (isChart(song) ? CHART_LEVELS : TUNE_LEVELS);
 
 /** A chord of the song with the keys for each hand. */
-interface Shape {
+export interface Shape {
   name: string;
   /** The beats where it begins and ends. */
   at: number;
@@ -65,7 +69,7 @@ const HOME = { left: [48, 52, 55], right: [60, 64, 67] };
  * The shapes of every bar. Each is the one nearest to the home place, so a chord has one shape and one fingering in all
  * songs, and the hands stay where they are.
  */
-function shapesOf(song: PianoSong): Shape[][] {
+export function shapesOf(song: PianoSong): Shape[][] {
   return song.chords.map((names, bar) => {
     const chords = names.split(' ').filter(Boolean).map(readChord);
     const starts = chordStarts(song, bar, chords.length);

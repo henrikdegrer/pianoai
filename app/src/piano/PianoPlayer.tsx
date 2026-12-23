@@ -53,7 +53,7 @@ function OneSong({ song: given, back, actions, ...options }: Props) {
               </button>
             ))}
           </div>
-          <b className="piano-level">{levels[level - 1].name}</b>
+          <b className="piano-level">{levels[level - 1].hand ?? levels[level - 1].name}</b>
           {player.hasWords && <button type="button" className="piano-round" aria-pressed={words} onClick={() => player.setWords(!words)}>Words</button>}
           {actions}
         </div>

@@ -1,5 +1,6 @@
 // Writes music as ABC, the text form of written notes that the abcjs library draws. Every line of the page is a small
 // piece of its own, so that it is known which bars and which notes stand on it.
+import type { TuneObject } from 'abcjs';
 import { plays } from './arrange';
 import { hasFlats } from './keys';
 import type { Arrangement, Bar, Step } from '../types';
@@ -155,4 +156,25 @@ export function write(arrangement: Arrangement, options: WriteOptions = {}): Wri
     });
   }
   return lines;
+}
+
+/** What abcjs has read from one line of music: for each staff and voice the notes, rests and bar lines in order. */
+type ReadStaff = { voices?: { el_type: string; rest?: { type: string }; lyric?: { syllable: string; divider: string }[] }[][] };
+
+/**
+ * Two things that ABC cannot say on a line without a time signature. A silent bar gets the rest that means a whole bar,
+ * in every metre. And a word can stand under a rest: the count goes on in the tune while the left hand takes a note.
+ */
+export function finish(tune: TuneObject, { right, left }: WrittenLine, bars: Arrangement['bars'], words: boolean): TuneObject {
+  const staves = tune.lines.flatMap((line) => (line.staff ?? []) as ReadStaff[]);
+  [right, left].forEach((steps, i) => {
+    const drawn = staves[i]?.voices?.[0]?.filter((one) => one.el_type === 'note') ?? [];
+    steps.forEach((step, k) => {
+      const rest = drawn[k]?.rest;
+      if (step.keys.length || !rest) return;
+      if (step.bar >= 0 && step.beats === bars[step.bar].beats) rest.type = 'whole';
+      if (words && step.word) drawn[k].lyric = [{ syllable: step.word, divider: ' ' }];
+    });
+  });
+  return tune;
 }

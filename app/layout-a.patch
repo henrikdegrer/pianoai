@@ -1,0 +1,481 @@
+diff --git a/app/package.json b/app/package.json
+index b5fbc6d..d8aff76 100644
+--- a/app/package.json
++++ b/app/package.json
+@@ -12,6 +12,7 @@
+     "@anthropic-ai/sdk": "^1.20.0",
+     "@fontsource-variable/inter": "^5.3.1",
+     "@fontsource-variable/space-grotesk": "^5.3.1",
++    "abcjs": "^6.7.3",
+     "react": "^19.3.1",
+     "react-dom": "^19.3.1",
+     "zod": "^4.6.7"
+diff --git a/app/src/music/Staves.tsx b/app/src/music/Staves.tsx
+index b4ff026..1a56118 100644
+--- a/app/src/music/Staves.tsx
++++ b/app/src/music/Staves.tsx
+@@ -1,74 +1,16 @@
+ // Piano music as written notes, drawn by abcjs. A row is one line of music; the strip is the whole song as one line.
+ // Notes are lit by hand: blue is right, violet is left.
++import { renderAbc } from 'abcjs';
+ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+-import { toAbc, type PianoPiece, type Sound } from './piece';
++import { drawStaff, type Drawn } from '../piano/staff';
++import { rowOf } from '../piano/stand';
++import '../piano/stand.css';
++import type { PianoPiece, Sound } from './piece';
+ 
+-interface AbcOptions { [key: string]: unknown }
+-declare global {
+-  interface Window { ABCJS: { renderAbc: (target: Element, abc: string, options: AbcOptions) => unknown } }
+-}
+-
+-export interface Drawn {
+-  height: number;
+-  /** True when words run into each other or the notes are wider than the row. */
+-  crowded: boolean;
+-  /** The sign on the page for each sound. */
+-  signs: Map<string, Element>;
+-  /** Where each moment stands, in pixels from the left edge. */
+-  places: { at: number; x: number }[];
+-  /** The left and right edge of every bar. */
+-  bars: { bar: number; x: number; width: number }[];
+-}
++export { drawStaff, type Drawn };
+ 
+ const signsOf = (host: Element, voice: number) => [...host.querySelectorAll(`.abcjs-note.abcjs-v${voice}`)];
+ 
+-/** Draws bars from..to on one line that is `width` pixels wide. */
+-export function drawStaff(host: HTMLElement, piece: PianoPiece, level: number, sounds: Sound[], from: number, to: number, { width, scale, words = true }: { width: number; scale: number; words?: boolean }): Drawn {
+-  let abc = toAbc(piece.song, level, { first: from, last: to, perLine: to - from + 1, words });
+-  if (from > 0) abc = abc.replace(/^M:.*$/m, 'M:none').replace(/^X:1$/m, 'X:1');
+-  if (to < piece.bars - 1) abc = abc.replaceAll('|]', '|');
+-  window.ABCJS.renderAbc(host, abc, {
+-    add_classes: true, staffwidth: width - 3, scale, paddingleft: 0, paddingright: 0, paddingtop: 0, paddingbottom: 0, foregroundColor: 'currentColor',
+-    format: { vocalfont: 'Inter 13', gchordfont: '"Space Grotesk" 15 bold', annotationfont: 'Inter 10 bold', stretchlast: 1, vocalspace: 12, staffsep: 46, sysstaffsep: 44 },
+-  });
+-  const svg = host.querySelector('svg')!;
+-  const ink = svg.getBBox();
+-  // abcjs enlarges with a transform, which leaves the layout box small. Here the drawing is enlarged by its viewBox instead.
+-  svg.removeAttribute('style');
+-  const height = Math.ceil((ink.height + 6) * scale);
+-  svg.setAttribute('viewBox', `0 ${(ink.y - 3).toFixed(1)} ${(width / scale).toFixed(1)} ${(ink.height + 6).toFixed(1)}`);
+-  svg.setAttribute('width', String(width));
+-  svg.setAttribute('height', String(height));
+-  svg.setAttribute('role', 'img');
+-  svg.setAttribute('aria-label', `${piece.title}, bars ${from + 1} to ${to + 1}`);
+-
+-  const frame = svg.getBoundingClientRect();
+-  const lyric = [...host.querySelectorAll('.abcjs-lyric')].map((w) => w.getBoundingClientRect()).filter((r) => r.width > 0);
+-  const crowded = (ink.x + ink.width) * scale > width + 2 || lyric.some((r, i) => { const n = lyric[i + 1]; return !!n && Math.abs(n.top - r.top) < 4 && n.left > r.left && n.left - r.right < 5; });
+-
+-  const signs = new Map<string, Element>();
+-  const places: { at: number; x: number }[] = [];
+-  const here = sounds.filter((s) => (s.bar >= from && s.bar <= to) || (from === 0 && s.bar === -1));
+-  for (const [hand, voice] of [['r', 0], ['l', 1]] as const) {
+-    const drawn = signsOf(host, voice);
+-    here.filter((s) => s.hand === hand).forEach((s, i) => {
+-      const sign = drawn[i];
+-      if (!sign) return;
+-      signs.set(s.id, sign);
+-      const head = (sign.querySelector('.abcjs-notehead') ?? sign).getBoundingClientRect();
+-      places.push({ at: s.at, x: head.left - frame.left + head.width / 2 });
+-    });
+-  }
+-  places.sort((a, b) => a.at - b.at);
+-
+-  const lines = [...new Set([...host.querySelectorAll('.abcjs-bar')].map((b) => Math.round(b.getBoundingClientRect().left - frame.left)))].sort((a, b) => a - b).filter((x, i, all) => i === 0 || x - all[i - 1] > 12);
+-  const bars: Drawn['bars'] = [];
+-  let left = 0;
+-  const lead = from === 0 && piece.lead > 0 ? 1 : 0;
+-  lines.forEach((x, i) => { if (i - lead + from <= to) bars.push({ bar: i - lead + from, x: left, width: x - left }); left = x; });
+-  return { height, crowded, signs, places, bars };
+-}
+-
+ const light = (drawn: { signs: Map<string, Element> } | null, lit: ReadonlySet<string> | undefined, before: Set<Element>) => {
+   for (const el of before) el.classList.remove('lit', 'left');
+   before.clear();
+@@ -167,10 +109,11 @@ export interface StripSize {
+ }
+ 
+ export function drawStrip(host: HTMLElement, piece: PianoPiece, level: number, sounds: Sound[], { height, most, widest, before, words = true }: StripSize): Strip {
+-  const abc = toAbc(piece.song, level, { first: 0, last: piece.bars - 1, perLine: piece.bars, words });
+-  window.ABCJS.renderAbc(host, abc, {
++  const { abc, afterParsing } = rowOf(piece.song, level, { first: 0, last: piece.bars - 1, words });
++  renderAbc(host, abc, {
++    afterParsing,
+     add_classes: true, staffwidth: 170 * (piece.bars + 1), scale: 1, paddingleft: 0, paddingright: 0, paddingtop: 0, paddingbottom: 0, foregroundColor: 'currentColor',
+-    format: { vocalfont: 'Inter 11.5', gchordfont: '"Space Grotesk" 15 bold', annotationfont: 'Inter 10 bold', stretchlast: 1, vocalspace: 12, staffsep: 46, sysstaffsep: 44 },
++    format: { vocalfont: 'Inter 11.5', gchordfont: '"Space Grotesk" 15 bold', annotationfont: 'Inter 10 bold', stretchlast: 1 },
+   });
+   host.removeAttribute('style'); // abcjs gives it a fixed height
+   const svg = host.querySelector('svg')!;
+diff --git a/app/src/music/band.ts b/app/src/music/band.ts
+index efe4a44..16dfc32 100644
+--- a/app/src/music/band.ts
++++ b/app/src/music/band.ts
+@@ -1,6 +1,8 @@
+ // The sound of both instruments and the clock that the screen follows. The guitar is a plucked string made in the
+ // browser, the piano is recorded notes. `position()` gives the exact place in the music at any moment, in beats.
+ import { OPEN } from '../lib/engine';
++import { repeatedIn } from '../piano/stand';
++import { heldFor, loadRecordings, loudOf, moves, output, strike } from '../piano/voice';
+ import type { Instrument, Sound } from './piece';
+ 
+ export interface Request {
+@@ -88,23 +90,6 @@ function stringTone(c: AudioContext, midi: number) {
+   return tone;
+ }
+ 
+-// ---------- the recorded piano ----------
+-
+-const RECORDED = [36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84];
+-const keys = new Map<number, AudioBuffer>();
+-let loading: Promise<void> | null = null;
+-function loadPiano(c: AudioContext): Promise<void> {
+-  loading ??= Promise.all(
+-    RECORDED.map(async (midi) => {
+-      const reply = await fetch(`sound/${midi}.mp3`);
+-      if (!reply.ok) throw new Error(`sound ${midi}`);
+-      const data = await reply.arrayBuffer();
+-      keys.set(midi, await new Promise<AudioBuffer>((done, fail) => void c.decodeAudioData(data, done, fail)));
+-    }),
+-  ).then(() => undefined, (error) => { loading = null; throw error; });
+-  return loading;
+-}
+-
+ const LEAD_IN = 0.12;
+ const AHEAD = 1.2;
+ 
+@@ -199,22 +184,13 @@ export class Band {
+     });
+   }
+ 
+-  private piano(c: AudioContext, sound: Sound, at: number, beat: number) {
+-    for (const midi of sound.pitches) {
+-      const from = RECORDED.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a));
+-      const buffer = keys.get(from);
+-      if (!buffer) continue;
+-      const source = c.createBufferSource();
+-      const gain = c.createGain();
+-      source.buffer = buffer;
+-      source.playbackRate.value = 2 ** ((midi - from) / 12);
+-      const end = at + Math.max(0.14, sound.beats * beat * 0.96);
+-      const loud = sound.hand === 'l' ? 0.4 : 0.85;
+-      gain.gain.setValueAtTime(loud, at);
+-      gain.gain.setValueAtTime(loud, end);
+-      gain.gain.exponentialRampToValueAtTime(0.001, end + 0.25);
+-      source.connect(gain).connect(this.out!);
+-      this.start(source, at, end + 0.5);
++  /** `again`: one of these keys comes again right after this, so it has to be let go in time. */
++  private piano(c: AudioContext, sound: Sound, at: number, beat: number, again = false) {
++    for (const key of sound.pitches) {
++      const struck = strike(c, this.out!, key, at, heldFor(sound.beats * beat, again), loudOf(sound.hand ?? 'r', sound.pitches.length));
++      if (!struck) continue;
++      this.live.add(struck.source);
++      struck.source.onended = () => this.live.delete(struck.source);
+     }
+   }
+ 
+@@ -222,7 +198,7 @@ export class Band {
+   async tap(instrument: Instrument, pitches: number[]) {
+     const c = wake();
+     if (!c) return;
+-    if (instrument === 'piano') await loadPiano(c).catch(() => {});
++    if (instrument === 'piano') await loadRecordings(c).catch(() => {});
+     if (!this.out) { this.out = c.createGain(); this.out.connect(c.destination); }
+     const sound: Sound = { id: 'tap', at: 0, beats: 2, bar: 0, pitches, strum: instrument === 'guitar' && pitches.length > 1 };
+     if (instrument === 'piano') this.piano(c, sound, c.currentTime + 0.01, 0.5);
+@@ -253,15 +229,15 @@ export class Band {
+     if (!c) return false;
+     this.stop();
+     const mine = this.run;
+-    if (request.instrument === 'piano') {
+-      try { await loadPiano(c); } catch { return false; }
+-      if (mine !== this.run) return true; // stopped or started anew while the sound was loading
+-    }
++    // After a phone call Safari can leave the clock standing, and the music would never begin. So the clock has to move first.
++    const [there] = await Promise.all([request.instrument === 'piano' ? loadRecordings(c).then(() => true, () => false) : true, moves(c, () => mine === this.run)]);
++    if (mine !== this.run) return true; // stopped or started anew while the sound was loading
++    if (!there) return false;
+     const { sounds, beats, from, to, lead, rounds = 1, countIn = true, mute = {}, click, quiet = false, capo = 0 } = request;
+     const start = Math.max(from, Math.min(to, request.start ?? from));
+     const beat = 60 / request.tempo;
+     this.out = c.createGain();
+-    this.out.connect(c.destination);
++    this.out.connect(request.instrument === 'piano' ? output(c) : c.destination);
+ 
+     const withLead = start === 0 && lead > 0;
+     const first = from * beats;
+@@ -303,6 +279,9 @@ export class Band {
+     const total = () => (Math.min(times, this.last + 1) * length - skipped) * beat;
+     this.last = Infinity;
+ 
++    const again = request.instrument === 'piano' ? repeatedIn(sounds) : new Set<string>();
++    /** The hand that the player plays does not light up, so that the eyes read the notes and do not follow a light. */
++    const lights = (sound: Sound) => !(sound.hand && mute[sound.hand]);
+     const lit = new Set<string>();
+     let now: Now = { counting: counted > 0, count: 1, left: counted, bar: start, round: 0, lit: new Set() };
+     let sent = 0;
+@@ -316,7 +295,7 @@ export class Band {
+         if (at < c.currentTime - 0.05) continue;
+         if (m.click) this.click(c, at, m.click);
+         if (m.sound && !quiet && !m.sound.silent && !(m.sound.hand && mute[m.sound.hand])) {
+-          if (request.instrument === 'piano') this.piano(c, m.sound, at, beat);
++          if (request.instrument === 'piano') this.piano(c, m.sound, at, beat, again.has(m.sound.id));
+           else this.guitar(c, m.sound, at, beat, capo);
+         }
+       }
+@@ -324,7 +303,7 @@ export class Band {
+       while (shown < marks.length && marks[shown].at < end - 0.001 && zero + marks[shown].at <= c.currentTime + 0.005) {
+         const m = marks[shown++];
+         if (m.off) changed = lit.delete(m.off) || changed;
+-        if (m.sound) { lit.add(m.sound.id); changed = true; }
++        if (m.sound && lights(m.sound)) { lit.add(m.sound.id); changed = true; }
+         if (m.count !== undefined) { now = { ...now, count: m.count, left: m.left ?? 0, counting: m.bar === undefined, bar: m.bar ?? now.bar, round: m.round ?? now.round }; changed = true; }
+       }
+       if (changed) { now = { ...now, lit: new Set(lit) }; this.onNow(now); }
+diff --git a/app/src/music/piece.ts b/app/src/music/piece.ts
+index 8a492f4..0066775 100644
+--- a/app/src/music/piece.ts
++++ b/app/src/music/piece.ts
+@@ -4,8 +4,9 @@ import { arrange, barChords, findShape, melodyEvents, type Arranged } from '../l
+ import { fingering, shapesNow } from '../lib/fingers';
+ import { library, partOf } from '../lib/library';
+ import { downOn, secondChordAt, strumBar, strumsOf, type Pattern } from '../lib/strum';
++import { pianoSongs, type PianoSong } from '../piano';
++import { standPiece } from '../piano/stand';
+ import type { Shape, Song } from '../types';
+-import * as Piano from './piano/music.js';
+ 
+ export type Instrument = 'guitar' | 'piano';
+ /** 'notes' is the melody: tab on the guitar, staves on the piano. 'chords' is the chart. */
+@@ -85,25 +86,6 @@ export interface PianoPiece extends Piece {
+ 
+ export type AnyPiece = GuitarPiece | PianoPiece;
+ 
+-/** What the drawing of the staves needs to know of a piano song. */
+-export interface PianoSong {
+-  id: string;
+-  title: string;
+-  by: string;
+-  shelf: string;
+-  stage: number;
+-  beats: number;
+-  unit: 4 | 8;
+-  tempo: number;
+-  key: string;
+-  chart?: boolean;
+-  reach: string;
+-  harmony: string[][];
+-  tune: { at: number; beats: number; rest?: boolean; midi?: number; finger?: number | null; word?: string; left?: boolean }[][];
+-  lead: { at: number; beats: number }[];
+-  leadBeats: number;
+-}
+-
+ /** A chord over another bass note, such as D/F#, is played as D. D6/9 is a name of its own. */
+ export const plainChord = (name: string) => name.replace(/\/[A-G][#b]?$/, '');
+ /** The chords a piece needs, each once. */
+@@ -194,50 +176,12 @@ export const guitarPieces: GuitarPiece[] = library.songs.map((song) => guitarPie
+ 
+ // ---------- piano ----------
+ 
+-interface PianoEvent { at: number; beats: number; midi: number; hand: 'l' | 'r'; finger: number | null; bar: number }
+-const events = Piano.events as unknown as (song: PianoSong, level: number) => PianoEvent[];
+-
+-function pianoPiece(song: PianoSong): PianoPiece {
+-  const levels = (song.chart ? Piano.CHART_LEVELS : Piano.LEVELS).map((l: { n: number; name: string; left: string }): Level => ({ n: l.n, name: l.name, text: l.left }));
+-  const only: View = song.chart ? 'chords' : 'notes';
+-  return {
+-    id: song.id,
+-    instrument: 'piano',
+-    song,
+-    title: song.title,
+-    by: song.by,
+-    shelf: song.shelf as Piece['shelf'],
+-    beats: song.beats,
+-    unit: song.unit,
+-    tempo: song.tempo,
+-    bars: song.harmony.length,
+-    lead: song.leadBeats,
+-    harmony: song.harmony,
+-    hard: song.harmony.map(() => false),
+-    parts: {},
+-    views: [only],
+-    levels: { notes: levels, chords: levels },
+-    sounds: (_view, level) => {
+-      const out = new Map<string, Sound>();
+-      // Notes that start together in one hand are one sign on the page.
+-      for (const e of events(song, level)) {
+-        const at = e.at - song.leadBeats;
+-        const id = `${e.hand}${Math.round(at * 48)}`;
+-        const same = out.get(id);
+-        if (same) { same.pitches.push(e.midi); same.fingers!.push(e.finger); }
+-        else out.set(id, { id, at, beats: e.beats, bar: e.bar, pitches: [e.midi], hand: e.hand, finger: e.finger, fingers: [e.finger] });
+-      }
+-      return [...out.values()].sort((a, b) => a.at - b.at);
+-    },
+-  };
+-}
+-
+-export const pianoPieces: PianoPiece[] = (Piano.songs as unknown as PianoSong[]).map(pianoPiece);
++/** A song of the piano, ready to be shown and played. The songs, their levels and fingers are in ../piano. */
++export const pianoPiece = (song: PianoSong): PianoPiece => standPiece(song);
++export const pianoPieces: PianoPiece[] = pianoSongs.map(pianoPiece);
+ 
+ export const piecesOf = (instrument: Instrument): AnyPiece[] => (instrument === 'guitar' ? guitarPieces : pianoPieces);
+ export const pieceById = (instrument: Instrument, id: string): AnyPiece => piecesOf(instrument).find((p) => p.id === id) ?? piecesOf(instrument)[0];
+-export const toAbc = Piano.toAbc as unknown as (song: PianoSong, level: number, options?: { first?: number; last?: number; perLine?: number; fingers?: 'some' | 'none'; words?: boolean; chords?: boolean }) => string;
+ 
+ /** The notes of a chord on the keyboard, for the piano's chord charts. */
+-export const chordKeys = (piece: PianoPiece, bar: number, index: number): { left: number[]; right: number[]; deep: number } =>
+-  (piece.song as unknown as { shapes: { left: number[]; right: number[]; deep: number }[][] }).shapes[bar][index];
++export { chordKeys } from '../piano/stand';
+diff --git a/app/src/stand/BigPage.tsx b/app/src/stand/BigPage.tsx
+index de2fa44..184825e 100644
+--- a/app/src/stand/BigPage.tsx
++++ b/app/src/stand/BigPage.tsx
+@@ -27,7 +27,7 @@ export interface BigPageProps {
+   onFit?: (fit: Fit, other: boolean) => void;
+ }
+ 
+-const LETTERS = ['700 40px "Space Grotesk"', '400 18px Inter', '700 18px Inter'];
++const LETTERS = ['700 40px "Space Grotesk"', '400 18px Inter', '700 18px Inter', '400 18px "Piano Words"'];
+ const mod = (a: number, n: number) => ((a % n) + n) % n;
+ 
+ /** Which row stands in each place. Rows of later rounds of a loop count on, so every row has a number of its own. */
+diff --git a/app/src/stand/SongStand.tsx b/app/src/stand/SongStand.tsx
+index 35f0011..8d072eb 100644
+--- a/app/src/stand/SongStand.tsx
++++ b/app/src/stand/SongStand.tsx
+@@ -5,10 +5,13 @@ import type { Start } from '../music/useMusic';
+ import { Stage, type Tool } from './Stage';
+ import { usePlayer } from './player';
+ 
+-/** How a song opens the first time. The chords of a short song go round, because a song is longer than its chords. */
++/** How a song opens the first time. The chords of a short song go round, because a song is longer than its chords. At the
++ * piano it opens slowly, with the tune or the bass alone. */
+ export function startOf(piece: AnyPiece): Start {
+   const chart = piece.views[0] === 'chords';
+-  return { level: chart ? 2 : undefined, loop: chart && piece.bars <= 8 ? { a: 0, b: piece.bars - 1 } : null };
++  const loop = chart && piece.bars <= 8 ? { a: 0, b: piece.bars - 1 } : null;
++  if (piece.instrument === 'piano') return { level: 1, tempo: piece.song.learn, loop };
++  return { level: chart ? 2 : undefined, loop };
+ }
+ 
+ export interface SongStandProps {
+diff --git a/app/src/stand/Stage.tsx b/app/src/stand/Stage.tsx
+index cdf00ec..338e66c 100644
+--- a/app/src/stand/Stage.tsx
++++ b/app/src/stand/Stage.tsx
+@@ -2,6 +2,8 @@
+ // pauses. Then the page steps back a little, and the tools lie below it.
+ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+ import { PlayIcon, CloseIcon, BackIcon, FullIcon } from '../music/icons';
++import { FixStand } from '../piano/FixStand';
++import { canFix } from '../piano/stand';
+ import { Full } from './Full';
+ import { PauseSign, Thread, look, type Minutes } from './Thread';
+ import { useSize } from '../music/Sheet';
+@@ -42,6 +44,8 @@ export function Stage({ player, title, tools, onLeave, next, minutes, nextOnPaus
+   const [strip, { height: tall }] = useSize<HTMLDivElement>();
+   const [panel, setPanel] = useState<Panel>(null);
+   const [full, setFull] = useState(false);
++  /** Piano: one bar is being repaired on a page of its own. */
++  const [fixing, setFixing] = useState(false);
+   const counting = on && !!music.now?.counting;
+   const [saying, setSaying] = useState(false);
+   useEffect(() => { if (counting && !saidOnce) { saidOnce = true; setSaying(true); } else if (!counting) setSaying(false); }, [counting]);
+@@ -55,6 +59,7 @@ export function Stage({ player, title, tools, onLeave, next, minutes, nextOnPaus
+   const fingers = panel === 'fingers' && !on;
+ 
+   if (full) return <Full player={player} title={title} hand={hand} onClose={() => setFull(false)} />;
++  if (fixing && music.piece.instrument === 'piano') return <FixStand song={music.piece.song} level={music.level} bar={music.bar} tempo={music.tempo} onClose={() => setFixing(false)} />;
+   return (
+     <section className={`bp-stage${on ? ' on' : ' off'}${fingers ? ' fingers' : ''}`} ref={ref} data-playing={music.playing} inert={calm} onClick={on ? player.pause : undefined}
+       style={{ '--share': share.toFixed(4), '--under': `${under}px` } as CSSProperties}>
+@@ -65,7 +70,7 @@ export function Stage({ player, title, tools, onLeave, next, minutes, nextOnPaus
+       {on && <PauseSign onPause={player.pause} />}
+ 
+       <div className="bp-desk" inert={on}>
+-        <Ledge music={music} title={title} minutes={minutes} onFull={() => setFull(true)} />
++        <Ledge music={music} title={title} minutes={minutes} onFull={() => setFull(true)} onFix={() => setFixing(true)} />
+         <div className={`bp-strip${ended ? ' ended' : ''}`} ref={strip} onClick={(e) => e.stopPropagation()}>
+           {ended ? (
+             <>
+@@ -90,7 +95,7 @@ export function Stage({ player, title, tools, onLeave, next, minutes, nextOnPaus
+ }
+ 
+ /** On pause: what is on the stand, and the line of bars, now high enough for a finger. A tap on it goes to another place. */
+-function Ledge({ music, title, minutes, onFull }: { music: Music; title: string; minutes?: Minutes; onFull: () => void }) {
++function Ledge({ music, title, minutes, onFull, onFix }: { music: Music; title: string; minutes?: Minutes; onFull: () => void; onFix: () => void }) {
+   const { piece, bar } = music;
+   const left = minutes ? Math.ceil(minutes.left / 60) : 0;
+   return (
+@@ -105,6 +110,7 @@ function Ledge({ music, title, minutes, onFull }: { music: Music; title: string;
+           ))}
+         </div>
+       )}
++      {piece.instrument === 'piano' && !minutes && canFix(piece.song, music.level, bar) && <button type="button" className="bp-more p-fix" data-do="fix" onClick={onFix}>Fix bar {bar + 1}</button>}
+       <button type="button" className="bp-more" data-do="full" onClick={onFull}><FullIcon size={24} />Full screen</button>
+     </div>
+   );
+diff --git a/app/src/stand/rows.tsx b/app/src/stand/rows.tsx
+index ecd6e29..fe53985 100644
+--- a/app/src/stand/rows.tsx
++++ b/app/src/stand/rows.tsx
+@@ -67,21 +67,8 @@ function Tab({ music, fit, width, from, to, here, onBar }: RowProps) {
+ 
+ // ---------- staves ----------
+ 
+-/** The size of the words and of the finger numbers before a staff is enlarged. */
++/** The size of the words before a staff is enlarged. */
+ const WORDS = 17;
+-const FINGERS = 13;
+-
+-/** The finger numbers of the left hand stand as one group above the notes. The library sets them far apart and at a fixed
+- * height, where the lowest one lies on a high note. */
+-function groupFingers(host: Element) {
+-  for (const note of host.querySelectorAll('.abcjs-note.abcjs-v1')) {
+-    const numbers = [...note.querySelectorAll<SVGTextElement>('.abcjs-annotation')].map((el) => ({ el, y: Number(el.getAttribute('y')) })).sort((a, b) => b.y - a.y);
+-    const parts = [...note.querySelectorAll<SVGGraphicsElement>('.abcjs-notehead, .abcjs-stem')];
+-    if (!numbers.length || !parts.length) continue;
+-    let y = Math.min(numbers[0].y, Math.min(...parts.map((el) => el.getBBox().y)) - FINGERS * 0.35);
+-    for (const { el } of numbers) { el.setAttribute('y', y.toFixed(1)); y -= FINGERS * 1.15; }
+-  }
+-}
+ 
+ interface StaffProps { piece: PianoPiece; level: number; sounds: Sound[]; from: number; to: number; width: number; scale: number; lit: ReadonlySet<string>; here?: number; onBar?: (bar: number) => void }
+ 
+@@ -97,7 +84,6 @@ function Staff({ piece, level, sounds, from, to, width, scale, lit, here, onBar
+     const result = drawStaff(el, piece, level, sounds, from, to, { width, scale });
+     // The word that is on is bold and a little wider.
+     moveApart(el, '.abcjs-lyric', WORDS * 0.36);
+-    groupFingers(el);
+     // The bars are measured on the screen, where a page that has stepped back is smaller.
+     const box = el.getBoundingClientRect();
+     const share = box.width / el.offsetWidth || 1;
+diff --git a/app/vite.config.ts b/app/vite.config.ts
+index 4ce0a11..38c938d 100644
+--- a/app/vite.config.ts
++++ b/app/vite.config.ts
+@@ -57,7 +57,9 @@ function notices(): Plugin {
+         const texts = readdirSync(folder).filter((file) => /^licen[cs]e/i.test(file)).sort().map((file) => readFileSync(resolve(folder, file), 'utf8').trim());
+         return `${'='.repeat(78)}\n${name} ${info.version} (${info.license ?? 'see below'})\n${'='.repeat(78)}\n\n${texts.join('\n\n')}\n`;
+       });
+-      const source = `GuitAIr is built with these open-source libraries and fonts. Their licences follow.\n\n${sections.join('\n')}`;
++      // The piano's recordings and the typeface of its words have a text of their own.
++      const piano = readFileSync(resolve(root, 'src/piano/NOTICE.txt'), 'utf8');
++      const source = `GuitAIr is built with these open-source libraries and fonts. Their licences follow.\n\n${sections.join('\n')}\n${piano}`;
+       this.emitFile({ type: 'asset', fileName: 'third-party-licenses.txt', source });
+     },
+   };
+@@ -88,6 +90,6 @@ export default defineConfig({
+   base: './',
+   plugins: [react(), contentPolicy(), notices(), stampServiceWorker()],
+   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+-  // One file of about 1.4 MB (350 kB zipped), most of it the Claude SDK and the drawings. The service worker stores it after the first visit.
+-  build: { outDir, emptyOutDir: true, chunkSizeWarningLimit: 1600 },
++  // One file of about 2 MB (530 kB zipped), most of it the Claude SDK, the library that draws notes and the drawings. The service worker stores it after the first visit.
++  build: { outDir, emptyOutDir: true, chunkSizeWarningLimit: 2200 },
+ });

@@ -1,9 +1,10 @@
 // The written notes. They fill their frame with whole lines, show what sounds, and turn the page by themselves.
 import { useCallback, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { flushSync } from 'react-dom';
-import { engrave, wordsReady, type Drawing } from './engrave';
+import { engrave, type Drawing } from './engrave';
 import { useLatest } from './hooks';
 import { plays } from './music/arrange';
+import { wordsReady } from './typeface';
 import type { Arrangement, Hand, Step } from './types';
 
 export interface ScoreHandle {

@@ -3,6 +3,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 /** A second tap that comes this soon was meant for the button that stood there before. In milliseconds. */
 export const DOUBLE_TAP = 350;
 
+/** After a tap that closes something: a second tap that comes right after it is not for what stands there now. */
+export function ignoreNextTap() {
+  const ignore = (event: Event) => {
+    event.stopPropagation();
+    event.preventDefault();
+  };
+  window.addEventListener('click', ignore, { capture: true });
+  window.setTimeout(() => window.removeEventListener('click', ignore, { capture: true }), DOUBLE_TAP);
+}
+
 /** The newest value, for code that runs later than the render that made it. */
 export function useLatest<T>(value: T) {
   const latest = useRef(value);

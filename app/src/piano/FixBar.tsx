@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Count } from './Count';
 import { Score, type ScoreHandle } from './Score';
-import { DOUBLE_TAP, usePedal, useSlow } from './hooks';
+import { DOUBLE_TAP, ignoreNextTap, usePedal, useSlow } from './hooks';
 import { START, beatsOf, chose, halvesOf, isEasier, isTired, judged, speedOf, type Can, type Ladder, type News, type Part } from './ladder';
 import { rightHandOnly } from './music/arrange';
 import { musicOf } from './music/timing';
@@ -84,6 +84,11 @@ export function FixBar({ arrangement, bar, tempo, onClose }: Props) {
     score.current?.dark();
   }, [state]);
 
+  // Where this page had a button, the app has another one a moment later.
+  const close = () => {
+    ignoreNextTap();
+    onClose();
+  };
   const listen = () => {
     score.current?.dark();
     setTurn('ipad');
@@ -160,9 +165,9 @@ export function FixBar({ arrangement, bar, tempo, onClose }: Props) {
   const [ask, sub, buttons, main] = ((): [string, string, [ReactNode, ReactNode, ReactNode], (() => void) | null] => {
     const go = (name: string, act: () => void) => <button type="button" className="piano-go" onClick={calm(act)}>{name}</button>;
     const quiet = (name: string, act: () => void) => <button type="button" onClick={calm(act)}>{name}</button>;
-    if (joining?.played) return ['Enough for this bar today', 'Three in a row. The real test is your first try next time.', [bar > 0 && <>{quiet('Hear it', listen)}{quiet('Count me in', tryIt)}</>, go('Back to the song', onClose), null], onClose];
-    if (joining) return ['Three in a row. Now with the bar before', 'It often goes wrong where two bars meet.', [quiet('Hear it', listen), go('Count me in', tryIt), quiet('Back to the song', onClose)], tryIt];
-    if (stage === 'tired') return [...say, [<>{quiet('Hear it', listen)}{quiet('Once more', tryIt)}</>, go('Leave it for today', onClose), null], onClose];
+    if (joining?.played) return ['Enough for this bar today', 'Three in a row. The real test is your first try next time.', [bar > 0 && <>{quiet('Hear it', listen)}{quiet('Count me in', tryIt)}</>, go('Back to the song', close), null], close];
+    if (joining) return ['Three in a row. Now with the bar before', 'It often goes wrong where two bars meet.', [quiet('Hear it', listen), go('Count me in', tryIt), quiet('Back to the song', close)], tryIt];
+    if (stage === 'tired') return [...say, [<>{quiet('Hear it', listen)}{quiet('Once more', tryIt)}</>, go('Leave it for today', close), null], close];
     if (stage === 'judge') {
       const both = <><button type="button" className="piano-big" onClick={calm(() => judge(false))}>Not yet</button><button type="button" className="piano-big" onClick={calm(() => judge(true))}>Yes, that was it</button></>;
       return ['How was it?', 'Trust your ear.', [null, both, null], null];
@@ -184,7 +189,7 @@ export function FixBar({ arrangement, bar, tempo, onClose }: Props) {
   return (
     <section className="piano piano-fix" aria-label={`Fix bar ${bar + 1} of ${song.title}`}>
       <header className="piano-top">
-        <button type="button" className="piano-round" onClick={onClose}>Back to the song</button>
+        <button type="button" className="piano-round" onClick={close}>Back to the song</button>
         <span className="piano-end piano-soft">{song.title}, bar {bar + 1}</span>
       </header>
       <div className="piano-say" aria-live="polite">

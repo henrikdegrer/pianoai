@@ -373,6 +373,8 @@
   fill: var(--p-ink);
 }
 
+/* Said here as well as in the drawing, because the app around may have a typeface for all drawn text. The notes are placed
+   by the width of these letters. */
 .piano-notes text {
   font-family: 'Piano Words', sans-serif;
 }
