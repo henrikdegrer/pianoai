@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>PianoAI listening test</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="start" class="page">
+  <p class="brand">Piano<b>AI</b></p>
+  <h1>Can the iPad hear your piano?</h1>
+  <p class="lead">You play what the screen shows, and the iPad says what it heard. It takes about five minutes.</p>
+  <ol class="how">
+    <li>Put the iPad on the music stand, as you will when you play.</li>
+    <li>Make the room as quiet as it normally is.</li>
+    <li>Play each note or chord once, at a normal volume. Hold it for about a second, then let go.</li>
+  </ol>
+  <button id="go" class="main">Turn on the microphone</button>
+  <p id="problem" class="problem" role="alert" hidden></p>
+  <p class="small">The sound is checked on the iPad. Nothing is recorded or sent.</p>
+</main>
+
+<main id="play" class="page" hidden>
+  <header>
+    <div><p id="round" class="round"></p><p id="tip" class="tip"></p></div>
+    <p id="count" class="count"></p>
+  </header>
+  <div class="bar"><i id="fill"></i></div>
+  <section class="ask">
+    <p id="ask" class="note"></p>
+    <p id="heard" class="heard" aria-live="polite"></p>
+  </section>
+  <div class="level" aria-hidden="true"><i id="level"></i></div>
+  <svg id="keys" viewBox="0 0 950 240" role="img" aria-label="Keyboard with the keys to play"></svg>
+  <footer>
+    <button id="redo" disabled>I pressed a wrong key</button>
+    <button id="skip">Skip this one</button>
+    <button id="stop">Stop and see results</button>
+  </footer>
+</main>
+
+<main id="between" class="page" hidden>
+  <p id="btSmall" class="round"></p>
+  <h1 id="btTitle"></h1>
+  <p id="btText" class="lead"></p>
+  <button id="btGo" class="main">Start</button>
+</main>
+
+<main id="done" class="page" hidden>
+  <h1>What the iPad heard</h1>
+  <div id="table"></div>
+  <p id="extra" class="lead"></p>
+  <p class="small">This is a first indication. Run it twice to be surer: with this few notes, chance plays a part.</p>
+  <div class="row"><button id="copy" class="main">Copy the result</button><button id="again">Run it again</button></div>
+  <p id="copied" class="small" role="status"></p>
+  <textarea id="report" readonly rows="10" aria-label="Result as text"></textarea>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
