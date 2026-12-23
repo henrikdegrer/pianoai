@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { START, chose, halvesOf, isEasier, judged, type Can, type Ladder } from '../src/piano/ladder';
+import { START, chose, halvesOf, isEasier, isTired, judged, type Can, type Ladder } from '../src/piano/ladder';
 
 const all: Can = { alone: true, halves: true };
 /** Plays a row of tries: + is good, - is not yet. Returns the ladder and what was said. */
@@ -50,6 +50,13 @@ describe('fixing a bar', () => {
 
   test('easy ones never count as done', () => {
     expect(tries('++', all, chose(START, 'slow')).said).toEqual(['once more like this', 'the whole bar']);
+  });
+
+  test('after nine tries a miss ends the day, and a good one does not', () => {
+    expect(isTired(tries('-+-+-+-+').ladder)).toBe(false);
+    expect(isTired(tries('-+-+-+-+-').ladder)).toBe(true);
+    expect(isTired(tries('-+-+-+-++').ladder)).toBe(false);
+    expect(isTired(tries('-+-+-+-+-+').ladder)).toBe(false);
   });
 
   test('a choice of the player starts the row again and keeps the number of tries', () => {

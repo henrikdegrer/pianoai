@@ -140,6 +140,27 @@ describe('from beginning to end', () => {
   });
 });
 
+describe('the bar that sounds', () => {
+  const told = (music: Music, options: Partial<PlayingOptions> = {}, time = 100) => {
+    const out: [number, number][] = [];
+    const paper = new Paper();
+    const playing = new Playing(paper, music, { tempo: 60, sounds: both, onBar: (bar) => out.push([bar, Math.round(paper.now() - 5000)]), ...options });
+    playing.start();
+    seconds(time);
+    playing.stop();
+    return out;
+  };
+
+  test('is told when it begins, also when it begins with a rest', () => {
+    // When the Saints: bar 2 begins with a rest on level 1.
+    expect(told(bars('sa', 1, 0, 2)).slice(0, 3)).toEqual([[0, 5], [1, 12], [2, 16]]);
+  });
+
+  test('comes back in every round', () => {
+    expect(told(bars('jb', 1, 2, 3), { round: true }, 4 + 16.5).map(([bar]) => bar)).toEqual([2, 3, 2, 3, 2]);
+  });
+});
+
 describe('who plays', () => {
   test('a hand that the player takes is silent, and is still told', () => {
     const { paper, told } = play(bars('jb', 2, 0, 0), { sounds: { r: false, l: true } });

@@ -12,11 +12,12 @@ export interface Ladder {
   /** Good tries and misses in a row. */
   good: number;
   misses: number;
-  /** All tries since the bar was opened. */
+  /** All tries since the bar was opened, and how the last one went. */
   tries: number;
+  last: 'good' | 'missed' | null;
 }
 
-export const START: Ladder = { part: 'whole', alone: false, slow: false, good: 0, misses: 0, tries: 0 };
+export const START: Ladder = { part: 'whole', alone: false, slow: false, good: 0, misses: 0, tries: 0, last: null };
 
 /** What the bar allows: only one hand when both play, and halves when it has enough notes. */
 export interface Can {
@@ -27,8 +28,9 @@ export interface Can {
 /** What to say after a try. */
 export type News = 'again' | 'easier' | 'once more like this' | 'harder' | 'the whole bar' | 'twice more' | 'once more' | 'done';
 
-/** After so many tries it is better to go on tomorrow. */
-export const TIRED = 9;
+/** After so many tries it is better to go on tomorrow, unless the last one was good. */
+const TIRED = 9;
+export const isTired = ({ tries, last }: Ladder) => tries >= TIRED && last === 'missed';
 /** A slow try has this share of the tempo. */
 export const SLOW = 0.6;
 
@@ -38,13 +40,13 @@ export const isEasier = ({ part, alone, slow }: Ladder) => part !== 'whole' || a
 export function judged(ladder: Ladder, right: boolean, can: Can): { ladder: Ladder; news: News } {
   const tries = ladder.tries + 1;
   if (!right) {
-    const missed = { ...ladder, tries, good: 0, misses: ladder.misses + 1 };
+    const missed: Ladder = { ...ladder, tries, last: 'missed', good: 0, misses: ladder.misses + 1 };
     if (missed.misses < 2) return { ladder: missed, news: 'again' };
     // Easier: first one hand, then half of the bar, then slowly.
     const easier = can.alone && !ladder.alone ? { alone: true } : can.halves && ladder.part === 'whole' ? { part: 'first' as const } : { slow: true };
     return { ladder: { ...missed, ...easier, misses: 0 }, news: 'easier' };
   }
-  const good = { ...ladder, tries, misses: 0, good: ladder.good + 1 };
+  const good: Ladder = { ...ladder, tries, last: 'good', misses: 0, good: ladder.good + 1 };
   if (!isEasier(ladder)) return { ladder: good, news: good.good >= 3 ? 'done' : good.good === 2 ? 'once more' : 'twice more' };
   if (good.good < 2) return { ladder: good, news: 'once more like this' };
   // Harder again: first the speed, then the other half, then all of it, and last the other hand.
@@ -55,7 +57,7 @@ export function judged(ladder: Ladder, right: boolean, can: Can): { ladder: Ladd
 
 /** The ladder after the player chose what to practise. The count of good tries starts again. */
 export function chose(ladder: Ladder, what: Part | 'alone' | 'slow'): Ladder {
-  const fresh = { ...ladder, good: 0, misses: 0 };
+  const fresh: Ladder = { ...ladder, good: 0, misses: 0 };
   if (what === 'alone') return { ...fresh, alone: !ladder.alone };
   if (what === 'slow') return { ...fresh, slow: !ladder.slow };
   return { ...fresh, part: what };

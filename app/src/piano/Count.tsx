@@ -11,7 +11,7 @@ export function Count({ now, beats, entry }: Props) {
   return (
     <span className="piano-count" role="img" aria-label={String(now)}>
       {Array.from({ length: beats }, (_, i) => (
-        <b key={i} className={[i + 1 === now && 'on', i + 1 === entry && 'entry'].filter(Boolean).join(' ') || undefined}>{i + 1}</b>
+        <b key={i} className={[i + 1 === now && 'p-on', i + 1 === entry && 'p-entry'].filter(Boolean).join(' ') || undefined}>{i + 1}</b>
       ))}
     </span>
   );

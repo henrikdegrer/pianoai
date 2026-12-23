@@ -11,7 +11,9 @@
   font-display: block;
 }
 
-.piano {
+/* The keyboard also stands alone, outside a player. */
+.piano,
+.piano-keys {
   --p-paper: var(--bg, light-dark(#fff, #000));
   --p-ink: var(--ink, var(--text, light-dark(#17171a, #ebe7dd)));
   --p-soft: var(--muted, light-dark(#5d5b55, #aba89f));
@@ -21,9 +23,13 @@
   /* The ground under the bar that sounds, and under the chosen bars. */
   --p-here: color-mix(in srgb, var(--p-ink) 9%, transparent);
   --p-chosen: color-mix(in srgb, var(--p-ink) 6%, transparent);
+  /* The room for the home indicator. An app that leaves this room itself sets --piano-bottom to 0px. */
+  --p-bottom: var(--piano-bottom, env(safe-area-inset-bottom, 0px));
   --p-key: light-dark(#fff, #cbc7bd);
   --p-key-edge: light-dark(#bdbab2, #8a877f);
+}
 
+.piano {
   container: piano / inline-size;
   position: relative;
   display: grid;
@@ -82,19 +88,19 @@
 }
 
 .piano button[aria-pressed='true'],
-.piano button.go {
+.piano button.piano-go {
   border-color: var(--p-ink);
   background: var(--p-ink);
   color: var(--p-paper);
 }
 
-.piano button.round {
+.piano button.piano-round {
   min-height: 48px;
   padding: 6px 18px;
   border-radius: 999px;
 }
 
-.piano button:is(.go, .big) {
+.piano button:is(.piano-go, .piano-big) {
   min-width: 220px;
   min-height: 76px;
   padding: 10px 32px;
@@ -158,12 +164,12 @@
   line-height: 1;
 }
 
-.piano-count b.on {
+.piano-count b.p-on {
   color: var(--p-ink);
 }
 
 /* Here the music begins, when that is not on the first beat. */
-.piano-count b.entry {
+.piano-count b.p-entry {
   box-shadow: 0 5px 0 var(--p-ink);
 }
 
@@ -173,6 +179,7 @@
 }
 
 .piano-top > p.piano-count {
+  color: var(--p-soft);
   font-size: 23px;
 }
 
@@ -220,13 +227,13 @@
 }
 
 /* The levels of a tune say what the left hand does, so the chosen one has its colour. */
-.piano-group.left > button[aria-pressed='true'],
-.piano-who > .l[aria-pressed='true'] {
+.piano-group.p-left > button[aria-pressed='true'],
+.piano-who > .p-l[aria-pressed='true'] {
   border-color: var(--p-left);
   background: var(--p-left);
 }
 
-.piano-who > .r[aria-pressed='true'] {
+.piano-who > .p-r[aria-pressed='true'] {
   border-color: var(--p-right);
   background: var(--p-right);
 }
@@ -242,7 +249,7 @@
   padding: 4px 30px 12px;
 }
 
-.piano-under.chords {
+.piano-under.p-chords {
   height: 144px;
 }
 
@@ -271,7 +278,7 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 16px;
-  padding: 12px 24px max(16px, env(safe-area-inset-bottom));
+  padding: 12px 24px max(16px, var(--p-bottom));
   border-top: 1.5px solid var(--p-line);
 }
 
@@ -338,7 +345,7 @@
 }
 
 /* Never a part of a line. */
-.piano-line.cut {
+.piano-line.p-cut {
   opacity: 0;
   pointer-events: none;
 }
@@ -369,31 +376,31 @@
   fill: var(--p-soft);
 }
 
-.piano-notes .tight .abcjs-lyric {
+.piano-notes .p-tight .abcjs-lyric {
   font-stretch: 78%;
 }
 
-.piano-notes .now path {
+.piano-notes .p-now path {
   fill: var(--p-right);
   stroke: var(--p-right);
   stroke-width: 1.2;
 }
 
-.piano-notes .now :is(text, tspan) {
+.piano-notes .p-now :is(text, tspan) {
   fill: var(--p-right);
 }
 
-.piano-notes .now.left path {
+.piano-notes .p-now.p-left path {
   fill: var(--p-left);
   stroke: var(--p-left);
 }
 
-.piano-notes .now.left :is(text, tspan) {
+.piano-notes .p-now.p-left :is(text, tspan) {
   fill: var(--p-left);
 }
 
 /* The chord name stands over the tune, but it belongs to the left hand. */
-.piano-notes .now :is(.abcjs-chord, .abcjs-chord tspan) {
+.piano-notes .p-now :is(.abcjs-chord, .abcjs-chord tspan) {
   fill: var(--p-soft);
 }
 
@@ -410,7 +417,7 @@
   background: none;
 }
 
-.piano .piano-bar.here {
+.piano .piano-bar.p-here {
   background: var(--p-here);
 }
 
@@ -420,12 +427,12 @@
   color: var(--p-ink);
 }
 
-.piano .piano-bar[aria-pressed='true'].here {
+.piano .piano-bar[aria-pressed='true'].p-here {
   background: var(--p-here);
 }
 
 /* When a bar is asked for, every bar shows that it can be tapped. Its number stands in the corner that has no notes. */
-.piano .piano-bar.pick {
+.piano .piano-bar.p-pick {
   box-shadow: inset 0 0 0 2px var(--p-soft);
 }
 
@@ -446,7 +453,7 @@
   height: auto;
 }
 
-.piano-keys.play {
+.piano-keys.p-tap {
   touch-action: none;
 }
 
@@ -460,25 +467,25 @@
   fill: #1b1b1f;
 }
 
-.piano-black .shine {
+.piano-black .p-shine {
   fill: #38383f;
 }
 
-.piano-keys .on.r rect {
+.piano-keys .p-on.p-r rect {
   fill: var(--p-right);
   stroke: var(--p-right);
 }
 
-.piano-keys .on.l rect {
+.piano-keys .p-on.p-l rect {
   fill: var(--p-left);
   stroke: var(--p-left);
 }
 
-.piano-keys .on.r .shine {
+.piano-keys .p-on.p-r .p-shine {
   fill: color-mix(in srgb, var(--p-right) 86%, #fff);
 }
 
-.piano-keys .on.l .shine {
+.piano-keys .p-on.p-l .p-shine {
   fill: color-mix(in srgb, var(--p-left) 86%, #fff);
 }
 
@@ -489,11 +496,11 @@
   text-anchor: middle;
 }
 
-.piano-keys .name {
+.piano-keys .p-name {
   fill: #6b6861;
 }
 
-.piano-keys .on .name {
+.piano-keys .p-on .p-name {
   fill: #fff;
 }
 
@@ -501,7 +508,7 @@
   fill: #fff;
 }
 
-.piano-keys .felt {
+.piano-keys .p-felt {
   fill: #000;
   opacity: 0.2;
 }
@@ -542,13 +549,13 @@
   font-weight: 500;
 }
 
-.piano-chart button.here {
+.piano-chart button.p-here {
   border-color: var(--p-ink);
   background: var(--p-ink);
   color: var(--p-paper);
 }
 
-.piano-chart button[aria-pressed='true']:not(.here) {
+.piano-chart button[aria-pressed='true']:not(.p-here) {
   background: var(--p-chosen);
   box-shadow: inset 0 0 0 2px var(--p-ink);
   color: var(--p-ink);
@@ -618,7 +625,7 @@
   place-items: center;
 }
 
-.piano-dots i.on {
+.piano-dots i.p-on {
   border-color: var(--p-ink);
   background: var(--p-ink);
   color: var(--p-paper);
@@ -637,7 +644,7 @@
   min-height: 112px;
   align-items: center;
   gap: 16px;
-  padding: 10px 40px max(20px, env(safe-area-inset-bottom));
+  padding: 10px 40px max(20px, var(--p-bottom));
 }
 
 .piano-foot > div {
@@ -663,7 +670,7 @@
   stroke-width: 10;
 }
 
-.piano-ring .run {
+.piano-ring .p-run {
   stroke: var(--p-ink);
   stroke-dasharray: 314;
   stroke-linecap: round;
@@ -700,7 +707,7 @@
     padding-inline: 12px;
   }
 
-  .piano-deck button.go {
+  .piano-deck button.piano-go {
     min-width: 180px;
   }
 

@@ -32,8 +32,8 @@ import { PianoPlayer, pianoSongs } from './piano';
   settings={kept}              // level, tempo, words, and which hands the player plays
   onSettings={keep}            // called after every change
   onPlayed={(settings) => …}   // the whole song, with at least one hand by the player
-  back={<button …>Songs</button>}
-  actions={…}                  // more buttons at the end of the top line
+  back={<button className="piano-round" …>Songs</button>}
+  actions={…}                  // one more button at the end of the top line
 />
 ```
 
@@ -47,7 +47,7 @@ const player = usePianoPlayer(song, { settings, onSettings, onPlayed });   // a 
 <section className="piano">                                                {/* the colours and sizes hang on this */}
   <Score ref={player.score} arrangement={player.arrangement} label={song.title} words={player.words}
     onBar={player.pickBar} chosen={player.chosen} here={player.here} picking={player.picking} opensAt={player.opensAt} />
-  <button className="go" onClick={player.press}>{player.state === 'still' ? 'Play' : 'Stop'}</button>
+  <button className="piano-go" onClick={player.press}>{player.state === 'still' ? 'Play' : 'Stop'}</button>
 </section>
 ```
 
@@ -65,7 +65,7 @@ const player = usePianoPlayer(song, { settings, onSettings, onPlayed });   // a 
 
 ## Look
 
-The parts take their colours from the app, under the names of the guitar app (`--bg --text --muted --line-strong --blue --orange`) or of the layout drafts (`--bg --ink --muted --line2 --right --left`), and `color-scheme` and the typeface. Everything else is in `piano.css`, with class names that begin with `piano-`. The styles are plain on purpose until a look is chosen.
+The parts take their colours from the app, under the names of the guitar app (`--bg --text --muted --line-strong --blue --orange`) or of the layout drafts (`--bg --ink --muted --line2 --right --left`), and `color-scheme` and the typeface. Everything else is in `piano.css`, with class names that begin with `piano-` or `p-`. An app that leaves room for the home indicator itself sets `--piano-bottom: 0px`. The styles are plain on purpose until a look is chosen.
 
 What must not change, because the teaching depends on it: colour always means a hand; at least two whole lines of notes and never part of one; the notes do not move when the music starts; only the hand that the iPad plays lights up; the main button stands in the middle at the bottom.
 

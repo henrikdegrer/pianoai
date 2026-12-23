@@ -48,13 +48,13 @@ export function Keyboard({ from, to, label, lit, names = [60], tall = 460, onKey
   const draw = (key: number) => {
     const x = whiteKeys(from, key - 1) * WHITE;
     const on = lit?.get(key) ?? (pressed === key ? { hand: 'r' as const, finger: null } : undefined);
-    const look = `${isBlack(key) ? 'piano-black' : 'piano-white'}${on ? ` on ${on.hand}` : ''}`;
+    const look = `${isBlack(key) ? 'piano-black' : 'piano-white'}${on ? ` p-on p-${on.hand}` : ''}`;
     if (isBlack(key)) {
       const left = x - BLACK / 2 + (SHIFT[key % 12] ?? 0);
       return (
         <g className={look} key={key} data-key={key}>
           <rect x={left} y={0} width={BLACK} height={blackHeight} rx={6} />
-          <rect className="shine" x={left + 8} y={0} width={BLACK - 16} height={blackHeight - 20} rx={5} />
+          <rect className="p-shine" x={left + 8} y={0} width={BLACK - 16} height={blackHeight - 20} rx={5} />
           {on?.finger && <Finger x={left + BLACK / 2} y={blackHeight - 44} r={23} n={on.finger} />}
         </g>
       );
@@ -62,17 +62,17 @@ export function Keyboard({ from, to, label, lit, names = [60], tall = 460, onKey
     return (
       <g className={look} key={key} data-key={key}>
         <rect x={x + 1.5} y={0} width={WHITE - 3} height={tall - 4} rx={9} />
-        {on?.finger ? <Finger x={x + WHITE / 2} y={tall - 58} r={31} n={on.finger} /> : (names === 'all' || names.includes(key)) && <text className="name" x={x + WHITE / 2} y={tall - 34}>{keyName(key)}</text>}
+        {on?.finger ? <Finger x={x + WHITE / 2} y={tall - 58} r={31} n={on.finger} /> : (names === 'all' || names.includes(key)) && <text className="p-name" x={x + WHITE / 2} y={tall - 34}>{keyName(key)}</text>}
       </g>
     );
   };
 
   const width = whiteKeys(from, to) * WHITE;
   return (
-    <svg className={`piano-keys${onKey ? ' play' : ''}`} viewBox={`0 0 ${width} ${tall}`} role="img" aria-label={label} onPointerDown={onKey && press}>
+    <svg className={`piano-keys${onKey ? ' p-tap' : ''}`} viewBox={`0 0 ${width} ${tall}`} role="img" aria-label={label} onPointerDown={onKey && press}>
       {keys.filter((key) => !isBlack(key)).map(draw)}
       {keys.filter(isBlack).map(draw)}
-      <rect className="felt" x={0} y={0} width={width} height={12} />
+      <rect className="p-felt" x={0} y={0} width={width} height={12} />
     </svg>
   );
 }

@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "page": "tsc --noEmit && vite build --mode page --outDir dist-page",
-    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build",
+    "page": "rm -rf dist-page && npm run typecheck && vite build --mode page --outDir dist-page",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
     "test": "vitest run"
   },
   "dependencies": {

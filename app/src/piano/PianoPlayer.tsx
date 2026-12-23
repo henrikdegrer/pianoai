@@ -44,7 +44,7 @@ function OneSong({ song, back, actions, ...options }: Props) {
         {state === 'loading' && <Loading />}
         <div className="piano-end">
           <span className="piano-soft">{chart ? 'Hands' : 'Left hand'}</span>
-          <div className={`piano-group${chart ? '' : ' left'}`} role="group" aria-label={chart ? 'What your hands do' : 'What your left hand does'}>
+          <div className={`piano-group${chart ? '' : ' p-left'}`} role="group" aria-label={chart ? 'What your hands do' : 'What your left hand does'}>
             {levels.map((one) => (
               <button type="button" key={one.level} aria-pressed={level === one.level} aria-label={`Level ${one.level}, ${one.name}`} onClick={() => player.setLevel(one.level)}>
                 {one.level}
@@ -52,7 +52,7 @@ function OneSong({ song, back, actions, ...options }: Props) {
             ))}
           </div>
           <b className="piano-level">{levels[level - 1].name}</b>
-          {hasWords(arrangement) && <button type="button" className="round" aria-pressed={words} onClick={() => player.setWords(!words)}>Words</button>}
+          {hasWords(arrangement) && <button type="button" className="piano-round" aria-pressed={words} onClick={() => player.setWords(!words)}>Words</button>}
           {actions}
         </div>
       </header>
@@ -63,13 +63,13 @@ function OneSong({ song, back, actions, ...options }: Props) {
         : <Score ref={player.score} arrangement={arrangement} label={`${song.title}, written notes`} words={words} chordNames={level > 2} onBar={player.pickBar} chosen={chosen} here={here} picking={picking} onMore={setMore} opensAt={player.opensAt} />}
 
       {/* The keyboard goes out of sight and leaves its room, so that the notes do not move when the music starts. */}
-      <div className={`piano-under${chart ? ' chords' : ''}`} style={{ visibility: chart || still ? undefined : 'hidden' }}>
+      <div className={`piano-under${chart ? ' p-chords' : ''}`} style={{ visibility: chart || still ? undefined : 'hidden' }}>
         <div>
           <p className="piano-soft">{placeText(chart, chosen)}</p>
-          {chosen && <button type="button" className="round" onClick={player.wholeSong}>Whole song</button>}
+          {chosen && <button type="button" className="piano-round" onClick={player.wholeSong}>Whole song</button>}
         </div>
         {chart ? <ChordKeys song={song} level={level} chord={player.chord} /> : <StartKeys music={music} />}
-        <div>{more && <button type="button" className="round" onClick={() => player.score.current?.more()}>More below ↓</button>}</div>
+        <div>{more && <button type="button" className="piano-round" onClick={() => player.score.current?.more()}>More below ↓</button>}</div>
       </div>
 
       <footer className="piano-deck">
@@ -81,11 +81,11 @@ function OneSong({ song, back, actions, ...options }: Props) {
           </div>
           {tempo !== song.tempo && <button type="button" onClick={() => player.setTempo(song.tempo)}>Singing tempo</button>}
         </div>
-        <button type="button" className="go" onClick={player.press}>{still ? (chosen ? `Play ${range}` : 'Play') : 'Stop'}</button>
+        <button type="button" className="piano-go" onClick={player.press}>{still ? (chosen ? `Play ${range}` : 'Play') : 'Stop'}</button>
         <div>
           <div className="piano-who" role="group" aria-label="Who plays which hand">
             {HANDS.filter(([hand]) => hand === 'r' || hasLeftHand(arrangement)).map(([hand, name]) => (
-              <button type="button" key={hand} className={hand} aria-pressed={mine[hand]} onClick={() => player.changeHand(hand)}>
+              <button type="button" key={hand} className={`p-${hand}`} aria-pressed={mine[hand]} onClick={() => player.changeHand(hand)}>
                 <b>{name}</b>
                 {mine[hand] ? 'I play' : 'iPad plays'}
               </button>

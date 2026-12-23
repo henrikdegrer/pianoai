@@ -15,6 +15,8 @@ export interface Music {
   begin: number;
   /** The beat of the first bar line. The beats are counted from there. */
   barLine: number;
+  /** The bar that begins there, from 0. */
+  firstBar: number;
   beatsPerBar: number;
 }
 
@@ -54,6 +56,7 @@ export function musicOf(arrangement: Arrangement, { first = 0, last = arrangemen
     length: Math.min(to, barLine + (last - first + 1) * song.beats),
     begin: lead ? barLine - lead.beats : from,
     barLine,
+    firstBar: first,
     beatsPerBar: song.beats,
   };
 }

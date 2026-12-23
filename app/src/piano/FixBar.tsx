@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Count } from './Count';
 import { Score, type ScoreHandle } from './Score';
 import { usePedal } from './hooks';
-import { SLOW, START, TIRED, chose, halvesOf, isEasier, judged, type Can, type Ladder, type News, type Part } from './ladder';
+import { SLOW, START, chose, halvesOf, isEasier, isTired, judged, type Can, type Ladder, type News, type Part } from './ladder';
 import { arrange } from './music/arrange';
 import { entryOf, musicOf } from './music/timing';
 import { usePlaying } from './usePlaying';
@@ -70,7 +70,7 @@ export function FixBar({ arrangement, bar, tempo, onClose }: Props) {
   const first = joining ? Math.max(0, bar - 1) : bar;
   const from = part === 'second' && halves ? halves.begin : 0;
   const to = part === 'first' && halves ? halves.end : Infinity;
-  const tired = !joining && ladder.tries >= TIRED && stage === 'ready';
+  const tired = !joining && isTired(ladder) && stage === 'ready';
   const alive = state !== 'still';
   const music = useMemo(() => musicOf(shown, { first, last: bar, pickup: false, from, to }), [shown, first, bar, from, to]);
 
@@ -116,7 +116,7 @@ export function FixBar({ arrangement, bar, tempo, onClose }: Props) {
     const [ask, more] = SAY[news];
     setSay([ask, more || how(next, can)]);
     // After the last try of the day there is nothing to rest for.
-    setStage(next.tries >= TIRED ? 'ready' : 'rest');
+    setStage(isTired(next) ? 'ready' : 'rest');
   };
   const choose = (what: Part | 'alone' | 'slow') => {
     stop();
@@ -143,9 +143,9 @@ export function FixBar({ arrangement, bar, tempo, onClose }: Props) {
   };
 
   const [ask, sub, buttons, main] = ((): [string, string, [ReactNode, ReactNode, ReactNode], (() => void) | null] => {
-    const go = (name: string, act: () => void) => <button type="button" className="go" onClick={calm(act)}>{name}</button>;
+    const go = (name: string, act: () => void) => <button type="button" className="piano-go" onClick={calm(act)}>{name}</button>;
     const quiet = (name: string, act: () => void) => <button type="button" onClick={calm(act)}>{name}</button>;
-    if (turn === 'me') return [say[0], how(ladder, can), [null, <button type="button" className="big" onClick={calm(stop)}>Stop</button>, null], stop];
+    if (turn === 'me') return [say[0], how(ladder, can), [null, <button type="button" className="piano-big" onClick={calm(stop)}>Stop</button>, null], stop];
     if (joining) {
       const [title, text] = bar > 0 ? ['Now with the bar before', 'It often goes wrong where two bars meet.'] : ['That is it', 'Three in a row. The real test is your first try next time.'];
       if (joining.played) return [title, text, [bar > 0 && <>{quiet('Hear it', listen)}{quiet('Count me in', tryIt)}</>, go('Back to the song', onClose), null], onClose];
@@ -153,7 +153,7 @@ export function FixBar({ arrangement, bar, tempo, onClose }: Props) {
     }
     if (tired) return ['Leave it for today', 'It often goes better tomorrow.', [quiet('Once more', tryIt), go('Leave it for today', onClose), null], onClose];
     if (stage === 'judge') {
-      const both = <><button type="button" className="big" onClick={calm(() => judge(false))}>Not yet</button><button type="button" className="big" onClick={calm(() => judge(true))}>Yes, that was it</button></>;
+      const both = <><button type="button" className="piano-big" onClick={calm(() => judge(false))}>Not yet</button><button type="button" className="piano-big" onClick={calm(() => judge(true))}>Yes, that was it</button></>;
       return ['How was it?', 'Trust your ear.', [null, both, null], null];
     }
     if (stage === 'rest') return [...say, [null, <Breath key={ladder.tries} />, quiet('Go on', () => setStage('ready'))], () => setStage('ready')];
@@ -163,12 +163,12 @@ export function FixBar({ arrangement, bar, tempo, onClose }: Props) {
 
   // While the player plays, the notes that wait turn pale and stay in their place.
   const pale = useCallback((step: Step) => step.bar === bar && (step.at < from || step.at >= to), [bar, from, to]);
-  const chip = (name: string, on: boolean, what: Part | 'alone' | 'slow') => <button type="button" className="round" aria-pressed={on} onClick={() => choose(what)}>{name}</button>;
+  const chip = (name: string, on: boolean, what: Part | 'alone' | 'slow') => <button type="button" className="piano-round" aria-pressed={on} onClick={() => choose(what)}>{name}</button>;
   const easier = isEasier(ladder);
   return (
     <section className="piano piano-fix" aria-label={`Fix bar ${bar + 1} of ${song.title}`}>
       <header className="piano-top">
-        <button type="button" className="round" onClick={onClose}>Back to the song</button>
+        <button type="button" className="piano-round" onClick={onClose}>Back to the song</button>
         <span className="piano-end piano-soft">{song.title}, bar {bar + 1}</span>
       </header>
       <div className="piano-say" aria-live="polite">
@@ -181,7 +181,7 @@ export function FixBar({ arrangement, bar, tempo, onClose }: Props) {
           <>
             {easier
               ? <p className="piano-soft">Twice like this, and then a step harder.</p>
-              : <div className="piano-dots" role="img" aria-label={`${ladder.good} of 3 right in a row`}>{[0, 1, 2].map((i) => <i key={i} className={i < ladder.good ? 'on' : undefined}>{i < ladder.good ? '✓' : ''}</i>)}</div>}
+              : <div className="piano-dots" role="img" aria-label={`${ladder.good} of 3 right in a row`}>{[0, 1, 2].map((i) => <i key={i} className={i < ladder.good ? 'p-on' : undefined}>{i < ladder.good ? '✓' : ''}</i>)}</div>}
             <div className="piano-chips">
               {can.halves && <>{chip('The whole bar', ladder.part === 'whole', 'whole')}{chip('First half', ladder.part === 'first', 'first')}{chip('Second half', ladder.part === 'second', 'second')}</>}
               {can.alone && chip('Right hand only', ladder.alone, 'alone')}
@@ -204,7 +204,7 @@ function Breath() {
     <>
       <svg className="piano-ring" viewBox="0 0 118 118" aria-hidden="true" style={{ animationDuration: `${BREATH}s` }}>
         <circle cx="59" cy="59" r="50" />
-        <circle className="run" cx="59" cy="59" r="50" />
+        <circle className="p-run" cx="59" cy="59" r="50" />
       </svg>
       <p className="piano-soft">Hands in your lap. One breath.</p>
     </>

@@ -79,9 +79,9 @@ export function usePianoPlayer(song: PianoSong, { settings, onSettings, onPlayed
       sounds: ipad(mine),
       round: chosen !== null,
       onCount: setCount,
+      onBar: setHere,
       onNotes: (notes, next) => {
         const [{ bar, at }] = notes;
-        setHere(Math.max(0, bar));
         // The notes that the player plays are not lit, only the bar they are in.
         if (chart) setChord({ bar, at: arrangement.bars[bar].chords.filter((one) => one.at <= at).at(-1)?.at ?? 0 });
         else score.current?.sounding(notes, next, ipad(latest.current.now.mine));

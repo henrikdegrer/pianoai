@@ -23,7 +23,7 @@ export function ChordChart({ arrangement, label, onBar, chosen, here }: Props) {
           <button
             type="button"
             key={bar}
-            className={here === bar ? 'here' : undefined}
+            className={here === bar ? 'p-here' : undefined}
             aria-label={`Bar ${bar + 1}, ${chords.map((chord) => chord.name).join(' ')}`}
             aria-pressed={Boolean(chosen && bar >= chosen[0] && bar <= chosen[1])}
             onClick={() => onBar(bar)}

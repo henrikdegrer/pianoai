@@ -33,6 +33,8 @@ export interface PlayingOptions {
   round?: boolean;
   /** A beat of the count: 1, 2, 3 … It is null when the count is over. */
   onCount?: (count: number | null) => void;
+  /** A bar begins, from 0. The pickup belongs to the first one. */
+  onBar?: (bar: number) => void;
   /** What starts now in both hands, and what comes after it. */
   onNotes?: (now: Step[], next: Step | null) => void;
   /** A hand has let go of its keys and has nothing to play now. */
@@ -46,6 +48,8 @@ interface Cue {
   at: number;
   /** The beat of the bar, from 1. */
   beat?: number;
+  /** The bar that this beat begins. */
+  bar?: number;
   notes?: Step[];
   rest?: Hand;
 }
@@ -83,6 +87,8 @@ export class Playing {
   private sounds: Record<Hand, boolean>;
   private timer: ReturnType<typeof setInterval> | null = null;
   private counting = false;
+  /** The bar that was told last. */
+  private bar: number | null = null;
   private over = false;
 
   constructor(
@@ -208,6 +214,11 @@ export class Playing {
       this.counting = false;
       this.options.onCount?.(null);
     }
+    const bar = Math.max(0, cue.bar ?? cue.notes?.[0].bar ?? this.bar ?? this.music.firstBar);
+    if (bar !== this.bar) {
+      this.bar = bar;
+      this.options.onBar?.(bar);
+    }
     if (cue.rest) this.options.onRest?.(cue.rest);
     if (cue.notes) this.options.onNotes?.(cue.notes, this.nextNote(index));
   }
@@ -235,10 +246,11 @@ export class Playing {
 /** Everything that happens in one round from beat `from` on, in order. */
 function cuesOf(music: Music, from: number): Cue[] {
   const cues: Cue[] = [];
-  const { barLine, beatsPerBar } = music;
+  const { barLine, beatsPerBar, firstBar } = music;
   // The beats are counted from the bar line, also when the music begins between two of them.
   for (let at = barLine - Math.ceil((barLine - from) / beatsPerBar) * beatsPerBar; at < music.length - near; at++) {
-    if (at >= from - near) cues.push({ at, beat: ((((at - barLine) % beatsPerBar) + beatsPerBar) % beatsPerBar) + 1 });
+    const beat = ((((at - barLine) % beatsPerBar) + beatsPerBar) % beatsPerBar) + 1;
+    if (at >= from - near) cues.push({ at, beat, bar: at >= barLine && beat === 1 ? firstBar + (at - barLine) / beatsPerBar : undefined });
   }
   const starts = new Map<number, Step[]>();
   for (const { start, step } of music.notes) starts.set(start, [...(starts.get(start) ?? []), step]);

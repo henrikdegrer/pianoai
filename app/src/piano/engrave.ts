@@ -121,7 +121,7 @@ function attempt(table: HTMLElement, written: WrittenLine[], perLine: number, { 
   // Where words nearly touch, all of them are first set a little narrower.
   const pictures = result.lines.map((line) => line.picture);
   if (pictures.some(crowded)) {
-    for (const picture of pictures) picture.classList.add('tight');
+    for (const picture of pictures) picture.classList.add('p-tight');
     if (pictures.some(crowded)) result.wide = true;
   }
   return result;

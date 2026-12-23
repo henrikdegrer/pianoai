@@ -25,7 +25,7 @@ function measure() {
   const frame = document.querySelector('.piano-score');
   const box = frame.getBoundingClientRect();
   const lines = [...document.querySelectorAll('.piano-line')];
-  const whole = lines.filter((line) => !line.classList.contains('cut'));
+  const whole = lines.filter((line) => !line.classList.contains('p-cut'));
   const boxes = (line, what) => [...line.querySelectorAll(what)].map((one) => one.getBoundingClientRect()).filter((one) => one.width);
   const problems = [];
   if (whole.length < Math.min(2, lines.length)) problems.push(`only ${whole.length} whole line of ${lines.length}`);

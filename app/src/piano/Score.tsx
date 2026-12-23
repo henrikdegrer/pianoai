@@ -99,7 +99,7 @@ export function Score(props: Props) {
     if (!view || !page.current) return;
     const all = [...page.current.children] as HTMLElement[];
     const top = all.findIndex((line) => wholeLine(line, view));
-    for (const line of all) line.classList.toggle('cut', top >= 0 && !wholeLine(line, view));
+    for (const line of all) line.classList.toggle('p-cut', top >= 0 && !wholeLine(line, view));
     latest.current?.(all.some((line) => line.offsetTop + line.offsetHeight > view.scrollTop + view.clientHeight + 2));
   }, [latest]);
 
@@ -156,7 +156,7 @@ export function Score(props: Props) {
   const lit = useRef<Record<Hand, Element | null>>({ r: null, l: null });
   const dark = useCallback((hand?: Hand) => {
     for (const h of hand ? [hand] : (['r', 'l'] as const)) {
-      lit.current[h]?.classList.remove('now', 'left');
+      lit.current[h]?.classList.remove('p-now', 'p-left');
       lit.current[h] = null;
     }
   }, []);
@@ -170,8 +170,8 @@ export function Score(props: Props) {
         dark(step.hand);
         const note = shown[step.hand] ? drawing.notes.get(step) : undefined;
         if (!note) continue;
-        note.classList.add('now');
-        note.classList.toggle('left', step.hand === 'l');
+        note.classList.add('p-now');
+        note.classList.toggle('p-left', step.hand === 'l');
         lit.current[step.hand] = note;
       }
       const { bar } = now[0];
@@ -194,7 +194,7 @@ export function Score(props: Props) {
             <Picture of={line.picture} />
             {line.bars.map(({ bar, left, width }) => {
               const box = { left: `${left}%`, width: `${width}%` };
-              const look = `piano-bar${here === bar ? ' here' : ''}${picking ? ' pick' : ''}`;
+              const look = `piano-bar${here === bar ? ' p-here' : ''}${picking ? ' p-pick' : ''}`;
               return onBar
                 ? <button type="button" key={bar} className={look} style={box} aria-label={`Bar ${bar + 1}`} aria-pressed={inChoice(bar)} onClick={() => onBar(bar)}>{picking && <small>{bar + 1}</small>}</button>
                 : <span key={bar} className={look} style={box} />;

@@ -45,7 +45,7 @@ export function Demo() {
         song={song}
         settings={kept.songs[song.id]}
         onSettings={(settings) => setKept((old) => ({ ...old, songs: { ...old.songs, [song.id]: settings } }))}
-        back={<button type="button" className="round" onClick={() => { location.hash = ''; }}>Songs</button>}
+        back={<button type="button" className="piano-round" onClick={() => { location.hash = ''; }}>Songs</button>}
       />
     );
   }
