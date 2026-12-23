@@ -36,7 +36,7 @@ function topBar(current) {
 }
 
 const SCREENS = {
-  today: { tab: 'today', draw: today }, songs: { tab: 'songs', draw: songsScreen }, path: { tab: 'path', draw: pathScreen }, setup: { tab: 'setup', draw: setupScreen },
+  today: { tab: 'today', draw: today }, songs: { tab: 'songs', fit: true, draw: songsScreen }, path: { tab: 'path', draw: pathScreen }, setup: { tab: 'setup', draw: setupScreen },
   learn: { tab: 'learn', draw: learnScreen }, video: { tab: 'learn', draw: videoScreen }, add: { tab: 'songs', draw: addScreen },
   session: { full: true, draw: sessionScreen }, play: { full: true, draw: playerScreen },
 };
@@ -46,6 +46,7 @@ function render() {
   const name = location.hash.slice(1) || 'today';
   const guide = name.startsWith('guide-') ? name.slice(6) : null;
   const screen = guide ? { tab: 'learn', draw: (el) => guideScreen(el, guide) } : SCREENS[name] ?? SCREENS.today;
+  app.classList.toggle('fit', Boolean(screen.fit)); // the list and the song scroll, not the page
   app.innerHTML = `${screen.full ? '' : topBar(screen.tab)}<main id="main" tabindex="-1"></main>`;
   screen.draw($('#main'));
   window.scrollTo(0, 0);
@@ -203,6 +204,7 @@ actions.about = () => {
   box.innerHTML = `<h2 id="about-title">What works in this mockup</h2>
     <ul><li>The whole first session, all five parts. Away from the piano you can tap the keys on the screen.</li><li>${M.songs.length} songs from GuitAIr on five levels, with sound. ${M.songs.filter((s) => s.chart).length} of them are chord charts, because the songs are still under copyright.</li><li>Jumping in time on the Path screen, the drawings, the logos and the evening look.</li><li>Listening, if you turn it on in Set-up and open the page in Safari.</li></ul>
     <h2>What is only a picture</h2><ul><li>The weekly video and reading sheet music with the camera show made-up results.</li><li>Your progress is not saved, apart from the first session.</li></ul>
+    <h2>If the screen goes dark while you play</h2><p style="margin:10px 0 22px">A test page may not keep the iPad awake. Set Auto-Lock to 15 minutes, in Settings under Display and Brightness. The real app will do this by itself.</p>
     <p class="small soft" style="margin-bottom:20px">Piano sound: Salamander Grand Piano by Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, shortened and made smaller. Written notes: abcjs. Typeface: Instrument Sans.</p>
     <button class="go" data-do="close">Close</button>`;
   box.showModal();

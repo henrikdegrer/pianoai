@@ -58,7 +58,7 @@ async function open(browser, name, memory, hash = 'today') {
     look: async (label) => {
       const over = await page.evaluate(() => {
         const wide = document.documentElement.scrollWidth - innerWidth;
-        const stage = document.querySelector('.stage, .player');
+        const stage = document.querySelector(innerWidth > 820 ? '.stage, .player, .split' : '.stage, .player');
         return { wide, tall: stage ? document.documentElement.scrollHeight - innerHeight : 0 };
       });
       if (over.wide > 0) problems.push(`${name}, ${label}: ${over.wide} pixels too wide`);
