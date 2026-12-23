@@ -1,5 +1,5 @@
 // The song player, and the exercise that fixes one bar.
-import { $, $$, actions, begin, buttons, countUp, drawNotes, follow, keepInView, lightKeys, piano, playOrTap, save, soundReady, state, stayAwake, wait, wholeLines } from './ui.js';
+import { $, $$, actions, begin, buttons, countUp, drawNotes, follow, keepInView, lightKeys, piano, playOrTap, roomBelow, save, soundReady, state, stayAwake, wait, wholeLines } from './ui.js';
 import * as D from './draw.js';
 import * as M from './music.js';
 
@@ -37,7 +37,7 @@ export function playerScreen(main) {
       <p id="count" class="topcount" hidden></p>
       <div class="end"><span class="soft">${chart ? 'Hands' : 'Left hand'}</span><div class="group levels5${chart ? '' : ' lefthand'}" role="group" aria-label="${chart ? 'What your hands do' : 'What your left hand does'}">${levels.map((l) => `<button data-do="plevel ${l.n}" aria-label="Level ${l.n}, ${l.name}">${l.n}</button>`).join('')}</div><b id="levelname"></b>
       ${chart ? '' : `<button class="pill" data-do="words" aria-pressed="${words}">Words</button>`}</div></header>
-    <div class="player"><div class="sheet-frame"><section class="music" id="music"></section><button class="more" data-do="more" hidden>More below ↓</button></div><section id="under"></section>
+    <div class="player"><div class="sheet-frame"><section class="music" id="music"></section></div><section id="under"></section>
       <section class="deck">
         <button class="go big" id="playbutton" data-do="play">Play</button>
         <div class="group" role="group" aria-label="Tempo"><button data-do="tempo -4" aria-label="Slower">−</button><span class="num" id="tempo"></span><button data-do="tempo 4" aria-label="Faster">+</button></div>
@@ -69,7 +69,10 @@ export function playerScreen(main) {
       const shift = song.lead.length ? -1 : 0; // the first box is the pickup
       paper.insertAdjacentHTML('beforeend', drawn.bars().map((at, i) => (i + shift < 0 ? '' : `<button class="barhit" data-do="bar ${i + shift}" aria-label="Bar ${i + shift + 1}" style="${at}"></button>`)).join(''));
       music.scrollTop = 0;
-      more = wholeLines(music, (yes) => { $('.more').hidden = !yes || playing; });
+      roomBelow(music);
+      const tell = (yes) => { const el = $('.more'); if (el) el.style.visibility = yes ? '' : 'hidden'; };
+      more ??= wholeLines(music, tell);
+      music.dispatchEvent(new Event('scroll'));
     }
     marks();
   }
@@ -82,7 +85,8 @@ export function playerScreen(main) {
     const lit = Object.fromEntries(first.map((n) => [n.midi, { hand: n.hand, finger: n.finger }]));
     const low = Math.min(...first.map((n) => n.midi));
     const high = Math.max(...first.map((n) => n.midi));
-    $('#under').innerHTML = `<div class="row" style="flex-wrap:nowrap;max-width:1000px;margin:0 auto;gap:22px"><p class="soft" style="flex:none;width:7em">${where}</p>${D.keyboard({ from: low < 60 ? 45 : 57, to: high > 76 ? 84 : 79, height: 96, names: [60], lit, label: 'Where the hands start' })}</div>`;
+    $('#under').innerHTML = `<div class="row" style="flex-wrap:nowrap;max-width:1220px;margin:0 auto;gap:22px"><p class="soft" style="flex:none;width:7em">${where}</p>${D.keyboard({ from: low < 60 ? 45 : 57, to: high > 76 ? 84 : 79, height: 96, names: [60], lit, label: 'Where the hands start' })}<button class="more pill" data-do="more">More below ↓</button></div>`;
+    $('#music').dispatchEvent(new Event('scroll')); // tells whether there is more below
   }
 
   const showChord = (list) => lightKeys($('#under svg'), list.filter((n) => n.at < 1e-9 || n.first));
@@ -106,7 +110,6 @@ export function playerScreen(main) {
     playing = true;
     picking = false;
     marks();
-    $('.more').hidden = true;
     if (!chart) {
       // The keyboard goes out of sight and leaves its room, so that the notes do not move when the music starts.
       $('#under').style.visibility = 'hidden';

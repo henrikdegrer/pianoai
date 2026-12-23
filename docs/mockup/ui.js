@@ -215,16 +215,28 @@ export function wholeLines(frame, onMore) {
     const lines = $$('.abcjs-staff-wrapper', frame).map((l) => l.getBoundingClientRect());
     const cut = lines.find((l) => l.bottom > view.bottom + 2);
     const last = lines.filter((l) => l.bottom <= view.bottom + 2 && l.top >= view.top - 12).pop();
-    return { view, cut, last };
+    return { view, cut, last, lines };
   };
   const trim = () => {
-    const { view, cut, last } = measure();
-    frame.style.clipPath = cut && last ? `inset(0 0 ${Math.max(0, view.bottom - last.bottom - 11)}px 0)` : 'none';
+    const { view, cut, last, lines } = measure();
+    // The tips of a line that has gone up do not stay in sight either.
+    const over = Math.max(0, ...lines.map((l) => l.bottom - view.top).filter((d) => d < 16));
+    frame.style.clipPath = `inset(${over ? over + 1 : 0}px 0 ${cut && last ? Math.max(0, view.bottom - last.bottom - 11) : 0}px 0)`;
     onMore(Boolean(cut));
   };
   frame.addEventListener('scroll', trim, { passive: true });
   trim();
   return () => { const { view, cut } = measure(); if (cut) glide(frame, frame.scrollTop + cut.top - view.top - 8); };
+}
+
+/** Leaves room below the last line, so that a whole line is at the top when the page is turned to the end. */
+export function roomBelow(frame) {
+  const page = frame.firstElementChild;
+  const lines = $$('.abcjs-staff-wrapper', page).map((l) => l.getBoundingClientRect());
+  if (frame.scrollHeight <= frame.clientHeight + 4 || !lines.length) return;
+  const tall = (l) => lines[lines.length - 1].bottom - l.top;
+  const first = lines.find((l) => tall(l) <= frame.clientHeight - 20);
+  if (first) page.style.paddingBottom = `${Math.floor(frame.clientHeight - 14 - tall(first))}px`;
 }
 
 /** Lights the notes that sound now. The page turns while the last note of a line still sounds. */

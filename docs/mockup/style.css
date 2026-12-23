@@ -229,7 +229,7 @@ main.fixed { flex: none; height: 100dvh; }
 .player { flex: 1; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
 .sheet-frame { position: relative; min-height: 0; display: grid; }
 .music { padding: 6px 36px; overflow-y: auto; display: flex; flex-direction: column; } .music > * { margin-block: auto; flex: none; }
-.more { position: absolute; right: 36px; bottom: 10px; border-radius: 999px; box-shadow: 0 4px 18px rgba(0, 0, 0, .16); }
+.more { flex: none; } #under .row svg { min-width: 0; }
 #under { padding: 0 30px 10px; }
 .deck { padding: 12px 30px max(18px, env(safe-area-inset-bottom, 0px)); display: flex; gap: 14px; align-items: center; border-top: 1.5px solid var(--line); flex-wrap: wrap; justify-content: center; }
 .deck .go { min-width: 190px; }
