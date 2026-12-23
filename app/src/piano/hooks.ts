@@ -1,4 +1,7 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+/** A second tap that comes this soon was meant for the button that stood there before. In milliseconds. */
+export const DOUBLE_TAP = 350;
 
 /** The newest value, for code that runs later than the render that made it. */
 export function useLatest<T>(value: T) {
@@ -7,6 +10,20 @@ export function useLatest<T>(value: T) {
     latest.current = value;
   });
   return latest;
+}
+
+/** Something has been going on for a while, so it is time to say so. */
+export function useSlow(busy: boolean) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!busy) return;
+    const timer = window.setTimeout(() => setSlow(true), 400);
+    return () => {
+      window.clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [busy]);
+  return slow;
 }
 
 /**

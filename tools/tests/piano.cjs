@@ -3,7 +3,7 @@
 //   node tools/tests/piano.cjs [part of a check's name]
 //
 // The window has the size of the iPad Pro 13" in landscape. Every sound that is handed to the browser is written down,
-// so the lights can be compared with what is heard. Four checks run at a time, which takes about 45 seconds.
+// so the lights can be compared with what is heard. Five checks run at a time, which takes about a minute.
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -30,6 +30,12 @@ function listen() {
   AudioBufferSourceNode.prototype.start = function start(when = 0, ...rest) {
     window.heard.push({ time: at(this.context, Math.max(when, this.context.currentTime)), rate: this.playbackRate.value, source: this });
     return note.call(this, when, ...rest);
+  };
+  window.clicks = [];
+  const click = OscillatorNode.prototype.start;
+  OscillatorNode.prototype.start = function start(when = 0) {
+    window.clicks.push(when * 1000); // on the clock of the sound, to measure how long a beat takes
+    return click.call(this, when);
   };
   const stop = AudioScheduledSourceNode.prototype.stop;
   AudioScheduledSourceNode.prototype.stop = function halt(when) {
@@ -138,6 +144,78 @@ check('tempo and hands change while it plays', 'jb', async ({ page, button, ok, 
   await page.waitForFunction(() => !document.querySelector('.piano-bar.p-here, .piano-page .p-now'), null, { timeout: 1000 }).catch(() => ok(false, 'lights stay on after Stop'));
 });
 
+check('what is changed while the sound loads counts', 'jb', async ({ page, button, ok, slow }) => {
+  slow.wait = 900;
+  await button('Level 2, One note');
+  await button('Play');
+  for (let i = 0; i < 12; i++) await button('Faster');
+  await page.locator('.piano-who .p-r').click();
+  await page.waitForFunction(() => window.clicks.length > 3 && window.heard.length > 1, null, { timeout: 15000 });
+  const { clicks, heard } = await page.evaluate(() => ({ clicks: window.clicks.slice(0, 4), heard: window.heard.map((h) => h.time) }));
+  ok(Math.abs(clicks[1] - clicks[0] - 500) < 5, `a beat took ${Math.round(clicks[1] - clicks[0])} ms, not 500`);
+  ok(heard[1] - heard[0] > 1500, 'the iPad played the hand that is mine');
+}, true);
+
+check('chosen bars on two lines do not turn the page', 'sn', async ({ page, button, equal }) => {
+  await button('Level 4, Chord');
+  await button('Bar 4');
+  await button('Bar 5');
+  for (let i = 0; i < 24; i++) await button('Faster');
+  await button('Play bars 4–5');
+  await page.waitForSelector('.piano-page .p-now', { timeout: 10000 });
+  equal(await page.evaluate(() => new Promise((done) => { const frame = document.querySelector('.piano-score'); let turns = 0; frame.addEventListener('scroll', () => { turns++; }); setTimeout(() => done(turns), 6000); })), 0, 'page turns');
+});
+
+check('it goes on from the bar where it was stopped', 'jb', async ({ page, button, equal }) => {
+  for (let i = 0; i < 30; i++) await button('Faster');
+  await button('Play');
+  await page.waitForSelector('.piano-bar.p-here[aria-label="Bar 4"]', { timeout: 15000 });
+  await button('Stop');
+  equal(await page.locator('.piano-deck .piano-go').textContent(), 'Go on', 'the main button');
+  await button('Level 2, One note');
+  equal(await page.locator('.piano-under p').first().textContent(), 'Bar 4 starts here', 'the text');
+  await button('Go on');
+  await page.waitForSelector('.piano-bar.p-here', { timeout: 15000 });
+  equal(await page.locator('.piano-bar.p-here').getAttribute('aria-label'), 'Bar 4', 'the first bar that sounds');
+  await button('Stop');
+  await button('From the start');
+  equal(await page.locator('.piano-deck .piano-go').textContent(), 'Play', 'the main button after From the start');
+});
+
+check('a song counts as played when the player played', 'ts', async ({ page, button, ok, equal }) => {
+  // A chord song of two bars goes round eight times. On level 1 the right hand has nothing to play, and no button.
+  equal(await page.locator('.piano-who button').count(), 1, 'buttons for hands');
+  const played = () => page.evaluate(() => document.documentElement.dataset.played ?? '');
+  for (let i = 0; i < 36; i++) await button('Faster');
+  await button('Play');
+  await page.waitForSelector('.piano-chart .p-here', { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('.piano-deck .piano-go').textContent === 'Play', null, { timeout: 30000 });
+  ok((await page.evaluate(() => window.heard.length)) === 24, 'it did not go round eight times');
+  equal(await played(), '', 'told after listening');
+  await page.locator('.piano-who .p-l').click();
+  await page.locator('.piano-chart button').first().click();
+  await button('Play bar 1');
+  await page.waitForSelector('.piano-chart .p-here', { timeout: 10000 });
+  await button('Stop');
+  equal(await played(), '', 'told after one bar');
+});
+
+check('chord names have room', '', async ({ page, equal }) => {
+  const charts = await page.$$eval('.demo > section a', (links) => links.map((link) => link.getAttribute('href').slice(1)));
+  equal(charts.length, 36, 'chord songs');
+  const tight = [];
+  for (const id of charts) {
+    await page.evaluate((song) => { location.hash = song; }, id);
+    await page.waitForSelector('.piano-chart');
+    if (await page.evaluate(() => [...document.querySelectorAll('.piano-chart button')].some((bar) => {
+      const box = bar.getBoundingClientRect();
+      const names = [...bar.querySelectorAll('span')].map((name) => name.getBoundingClientRect());
+      return names.some((name, i) => name.left < box.left + 4 || name.right > box.right - 4 || (i && name.left < names[i - 1].right + 6));
+    }))) tight.push(id);
+  }
+  equal(tight.join(), '', 'songs with names that touch');
+});
+
 check('the notes stay in place when the music starts', 'am', async ({ page, button, equal }) => {
   await button('Level 3, Two notes');
   const place = () => page.evaluate(() => JSON.stringify([...document.querySelectorAll('.piano-line')].map((l) => l.getBoundingClientRect().top)));
@@ -145,8 +223,12 @@ check('the notes stay in place when the music starts', 'am', async ({ page, butt
   await button('Play');
   await page.waitForSelector('.piano-count b.p-on');
   equal(await place(), before, 'places during the count');
+  // The pickup comes on the third beat, after a whole bar. The number is marked in its own bar only.
+  equal(await page.locator('.piano-count b.p-entry').count(), 0, 'marks in the first bar of the count');
+  await page.waitForSelector('.piano-count b.p-entry');
   equal(await page.locator('.piano-count b.p-entry').textContent(), '3', 'the beat where the pickup begins');
   await page.waitForSelector('.piano-page .p-now', { timeout: 10000 });
+  equal(await page.locator('.piano-count b.p-on').textContent(), '3', 'the number that is lit when it begins');
   equal(await place(), before, 'places while it plays');
   await button('Stop');
   equal(await place(), before, 'places afterwards');
@@ -161,9 +243,18 @@ check('the page stays where it is when the level changes', 'sn', async ({ page, 
   await button('Level 5, Broken chord');
   await sleep(200);
   equal(await top(), 'Bar 9', 'the first bar in sight on another level');
+  // A change in the middle of a page turn leaves the page with whole lines too.
+  await button('More below ↓');
+  await button('Level 4, Chord');
+  await sleep(700);
+  ok(await page.locator('.piano-line:not(.p-cut)').count() >= 2, 'not two whole lines after a change during a page turn');
   await button('Play');
   await page.waitForSelector('.piano-page .p-now', { timeout: 10000 });
   equal(await top(), 'Bar 1', 'the first bar in sight when it plays from the beginning');
+  // Notes that are drawn again while they sound keep their lights.
+  await page.setViewportSize({ width: 1376, height: 1032 });
+  await sleep(60);
+  ok(await page.locator('.piano-page .p-now').count() > 0, 'the lights are gone after a change of the window');
   ok(await page.locator('.piano-bar.p-here').count() === 1, 'the bar that sounds is not shown');
 });
 
@@ -266,11 +357,18 @@ check('fix a bar, from two misses to three good ones', 'jw', async ({ page, butt
   await page.waitForSelector('.piano-page .p-now');
   await page.waitForSelector('text=Now you');
   await sleep(380);
+  // The words "You play" come after the count, never before it, and no light stays on from the iPad's turn.
+  await page.evaluate(() => { window.said = []; const look = () => { const h = document.querySelector('.piano-say h2')?.textContent; if (h !== undefined && window.said.at(-1) !== h) window.said.push(h); requestAnimationFrame(look); }; look(); });
   // A double tap on "Count me in" starts, and its second tap does not stop.
   await page.getByRole('button', { name: 'Count me in' }).dblclick();
   await sleep(200);
   equal(await page.getByRole('button', { name: 'Stop' }).count(), 1, 'Stop after a double tap');
+  await page.waitForSelector('text=You play', { timeout: 15000 });
+  equal(await page.locator('.piano-page .p-now').count(), 0, 'lights while I play');
   await page.waitForSelector('text=Not yet', { timeout: 15000 });
+  const said = await page.evaluate(() => window.said);
+  equal([...new Set(said.filter((text) => !/^1/.test(text)))].join(), 'Now you,You play,How was it?', 'what was said during a try');
+  ok(said.indexOf('You play') > said.indexOf('12'), '"You play" came before the count');
   await sleep(380);
   await button('Not yet');
   equal(await ask.textContent(), 'Once more', 'after one miss');
@@ -287,12 +385,15 @@ check('fix a bar, from two misses to three good ones', 'jw', async ({ page, butt
     await tried('Yes, that was it');
     if (i < 2) { equal(await page.locator('.piano-dots .p-on').count(), i + 1, 'good ones'); await button('Go on'); await sleep(380); }
   }
-  equal(await ask.textContent(), 'Now with the bar before', 'after three good ones');
+  equal(await ask.textContent(), 'Three in a row. Now with the bar before', 'after three good ones');
   await button('Count me in');
   await page.waitForSelector('.piano-foot .piano-go:has-text("Back to the song")', { timeout: 15000 });
+  equal(await ask.textContent(), 'Enough for this bar today', 'at the end');
   await sleep(380);
-  await page.locator('.piano-foot .piano-go').click();
+  await page.locator('.piano-foot .piano-go').dblclick();
   await page.waitForSelector('.piano-deck');
+  await sleep(100);
+  equal(await page.locator('.piano-deck .piano-go').textContent(), 'Play', 'Play after a double tap on "Back to the song"');
   equal(await page.locator('.piano-line:not(.p-cut) [aria-label="Bar 9"]').count(), 1, 'the fixed bar is in sight');
 });
 
@@ -345,7 +446,7 @@ check('a chord chart plays and shows its keys', 'wc', async ({ page, button, equ
   };
   // A few at a time, so that a busy machine does not make the music stumble.
   const waiting = [...names];
-  await Promise.all(Array.from({ length: 4 }, async () => { while (waiting.length) await run(waiting.shift()); }));
+  await Promise.all(Array.from({ length: 5 }, async () => { while (waiting.length) await run(waiting.shift()); }));
   await browser.close();
   server.close();
   if (wrong.length) { console.log(wrong.join('\n')); process.exit(1); }

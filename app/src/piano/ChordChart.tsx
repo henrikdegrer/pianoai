@@ -15,9 +15,11 @@ const PER_ROW = 4;
 
 export function ChordChart({ arrangement, label, onBar, chosen, here }: Props) {
   const { bars, song } = arrangement;
+  // The longest bar sets the size of the letters, so that no name runs into the next one.
+  const long = Math.max(...bars.map(({ chords }) => chords.map((chord) => chord.name).join('  ').length));
   const partAt = new Map((song.parts ?? []).map(({ bar, name }) => [bar - 1, name]));
   return (
-    <div className="piano-chart" role="group" aria-label={label} style={{ '--rows': Math.ceil(bars.length / PER_ROW) } as CSSProperties}>
+    <div className="piano-chart" role="group" aria-label={label} style={{ '--rows': Math.ceil(bars.length / PER_ROW), '--long': long } as CSSProperties}>
       <div>
         {bars.map(({ chords }, bar) => (
           <button

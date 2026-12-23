@@ -172,8 +172,8 @@ function convert(s) {
   const song = {
     id: s.id, title: own.title ?? s.title, by: own.by ?? s.meta.split('·')[0].trim(), ...(own.part && { part: own.part }), ...(own.swedish && { swedish: own.swedish }),
     shelf: s.shelf, stage: own.stage ?? 0, beats: s.beats, unit, tempo,
-    // A song opens at the tempo of a lesson. The tempo it is sung at is one tap away.
-    learn: own.learn ?? Math.min(tempo, unit === 8 ? 120 : tune ? 72 : 80),
+    // A song opens at the tempo of a lesson. The tempo it is sung at is one tap away. In 2/4 a beat holds more notes.
+    learn: own.learn ?? Math.min(tempo, unit === 8 ? 120 : !tune ? 80 : s.beats === 2 ? 48 : 72),
     key: keyName(key), chords,
   };
   if (!tune) {

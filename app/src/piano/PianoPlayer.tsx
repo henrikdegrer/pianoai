@@ -1,14 +1,15 @@
 // One song at the piano: its notes or its chords, on five levels, with a piano that plays one hand or both. This is a
 // plain layout for the full width of the iPad. What the buttons do is in usePianoPlayer.ts.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChordChart } from './ChordChart';
 import { ChordKeys, StartKeys } from './SongKeys';
 import { Count } from './Count';
 import { FixBar } from './FixBar';
 import { Score } from './Score';
-import { TEMPO, beatName, entryOf } from './music/timing';
-import { usePianoPlayer, type PlayerOptions } from './usePianoPlayer';
-import type { Arrangement, Hand, PianoSong } from './types';
+import { useSlow } from './hooks';
+import { TEMPO, beatName } from './music/timing';
+import { usePianoPlayer, type PianoPlayerState, type PlayerOptions } from './usePianoPlayer';
+import type { Hand, PianoSong } from './types';
 
 interface Props extends PlayerOptions {
   song: PianoSong;
@@ -22,27 +23,29 @@ export const PianoPlayer = (props: Props) => <OneSong key={props.song.id} {...pr
 
 const HANDS: [Hand, string][] = [['l', 'Left hand'], ['r', 'Right hand']];
 
-function OneSong({ song, back, actions, ...options }: Props) {
+function OneSong({ song: given, back, actions, ...options }: Props) {
+  // The app may make a new object of the same song. The notes would then be drawn again and lose their lights.
+  const [song] = useState(given);
   const player = usePianoPlayer(song, options);
-  const { chart, levels, arrangement, music, level, tempo, words, mine, hands, chosen, state, count, here, picking, fixing } = player;
+  const { chart, levels, arrangement, music, level, tempo, words, mine, hands, chosen, stopped, state, count, here, picking, fixing } = player;
   const [more, setMore] = useState(false);
+  const slowly = useSlow(state === 'loading');
   if (fixing !== null) return <FixBar arrangement={arrangement} bar={fixing} tempo={Math.min(tempo, song.tempo)} onClose={player.endFix} />;
 
-  const [from, to] = chosen ?? [0, 0];
-  const range = from === to ? `bar ${from + 1}` : `bars ${from + 1}–${to + 1}`;
   const still = state === 'still';
+  const [place, hint] = placeText(player);
   return (
     <section className="piano piano-player" aria-label={song.title}>
       <header className="piano-top">
         {back}
-        <div className="piano-title" hidden={count !== null}>
+        <div className="piano-title" hidden={count !== null || slowly}>
           <h2>{song.title}</h2>
           <p>{chart ? `Chords, in ${song.key}` : song.by}</p>
         </div>
-        {count !== null && <Count now={count} beats={song.beats} entry={entryOf(music)} />}
-        {state === 'loading' && <Loading />}
+        {count && <Count count={count} beats={song.beats} />}
+        {slowly && <p className="piano-count" role="status">Loading the piano…</p>}
         <div className="piano-end">
-          <span className="piano-soft">{chart ? 'Hands' : 'Left hand'}</span>
+          {!count && <span className="piano-soft">{chart ? 'Hands' : 'Left hand'}</span>}
           <div className={`piano-group${chart ? '' : ' p-left'}`} role="group" aria-label={chart ? 'What your hands do' : 'What your left hand does'}>
             {levels.map((one) => (
               <button type="button" key={one.level} aria-pressed={level === one.level} aria-label={`Level ${one.level}, ${one.name}`} onClick={() => player.setLevel(one.level)}>
@@ -51,7 +54,7 @@ function OneSong({ song, back, actions, ...options }: Props) {
             ))}
           </div>
           <b className="piano-level">{levels[level - 1].name}</b>
-          {hasWords(arrangement) && <button type="button" className="piano-round" aria-pressed={words} onClick={() => player.setWords(!words)}>Words</button>}
+          {player.hasWords && <button type="button" className="piano-round" aria-pressed={words} onClick={() => player.setWords(!words)}>Words</button>}
           {actions}
         </div>
       </header>
@@ -64,11 +67,14 @@ function OneSong({ song, back, actions, ...options }: Props) {
       {/* The keyboard goes out of sight and leaves its room, so that the notes do not move when the music starts. */}
       <div className={`piano-under${chart ? ' p-chords' : ''}`} style={{ visibility: chart || still ? undefined : 'hidden' }}>
         <div>
-          <p className="piano-soft">{placeText(chart, chosen)}</p>
-          {chosen && <button type="button" className="piano-round" onClick={player.wholeSong}>Whole song</button>}
+          <p>{place}</p>
+          <p className="piano-soft">{hint}</p>
         </div>
         {chart ? <ChordKeys song={song} level={level} chord={player.chord} /> : <StartKeys music={music} />}
-        <div>{more && <button type="button" className="piano-round" onClick={() => player.score.current?.more()}>More below ↓</button>}</div>
+        <div>
+          {(chosen || (stopped !== null && still)) && <button type="button" className="piano-round" onClick={player.wholeSong}>{chosen ? 'Whole song' : 'From the start'}</button>}
+          {more && <button type="button" className="piano-round" onClick={() => player.score.current?.more()}>More below ↓</button>}
+        </div>
       </div>
 
       <footer className="piano-deck">
@@ -80,7 +86,7 @@ function OneSong({ song, back, actions, ...options }: Props) {
           </div>
           {tempo !== song.tempo && <button type="button" onClick={() => player.setTempo(song.tempo)}>Singing tempo</button>}
         </div>
-        <button type="button" className="piano-go" onClick={player.press}>{still ? (chosen ? `Play ${range}` : 'Play') : 'Stop'}</button>
+        <button type="button" className="piano-go" onClick={player.press}>{still ? (chosen ? `Play ${bars(chosen)}` : stopped !== null ? 'Go on' : 'Play') : 'Stop'}</button>
         <div>
           <div className="piano-who" role="group" aria-label="Who plays which hand">
             {HANDS.filter(([hand]) => hands[hand]).map(([hand, name]) => (
@@ -90,7 +96,7 @@ function OneSong({ song, back, actions, ...options }: Props) {
               </button>
             ))}
           </div>
-          {!chart && <button type="button" aria-pressed={picking} onClick={player.fix}>{picking ? 'Tap the bar' : chosen ? `Fix bar ${from + 1}` : 'Fix a bar'}</button>}
+          {!chart && !player.silent && <button type="button" onClick={player.fix}>{picking ? 'Cancel' : chosen ? `Fix bar ${chosen[0] + 1}` : 'Fix a bar'}</button>}
         </div>
       </footer>
       {player.trouble && <p className="piano-trouble" role="alert">{player.trouble}</p>}
@@ -98,20 +104,15 @@ function OneSong({ song, back, actions, ...options }: Props) {
   );
 }
 
-const hasWords = ({ bars }: Arrangement) => bars.some((bar) => bar.right.some((step) => step.word));
+const bars = ([from, to]: [number, number]) => (from === to ? `bar ${from + 1}` : `bars ${from + 1}–${to + 1}`);
 
-function placeText(chart: boolean, chosen: [number, number] | null): string {
-  if (chart) return chosen ? 'The chord of the bar you chose' : 'The chord that sounds';
-  if (!chosen) return 'Your hands start here';
-  return chosen[0] === chosen[1] ? `Bar ${chosen[0] + 1} starts here` : `Bars ${chosen[0] + 1}–${chosen[1] + 1} start here`;
-}
-
-/** Says that the sound is on its way, if it takes a while. */
-function Loading() {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSlow(true), 400);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return slow ? <p className="piano-count piano-soft" role="status">Loading the piano…</p> : null;
+/** What the small keyboard shows, and what can be done with the bars. */
+function placeText({ chart, chosen, stopped, silent, picking, here }: PianoPlayerState): [string, string] {
+  if (chart && here !== null) return ['The chord that sounds', ''];
+  if (chart) return [chosen ? `The chord of bar ${chosen[0] + 1}` : stopped !== null ? `Bar ${stopped + 1} starts here` : 'The first chord', 'Tap a bar to repeat it.'];
+  if (picking) return ['Tap the bar that goes wrong', ''];
+  if (chosen && silent) return ['This bar is a rest', ''];
+  if (chosen && chosen[0] === chosen[1]) return [`Bar ${chosen[0] + 1} starts here`, 'Tap another bar to add it.'];
+  if (chosen) return [`Bars ${chosen[0] + 1}–${chosen[1] + 1} start here`, 'They go round until you stop.'];
+  return [stopped !== null ? `Bar ${stopped + 1} starts here` : 'Your hands start here', 'Tap a bar to repeat it.'];
 }

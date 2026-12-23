@@ -129,23 +129,36 @@ export function Score(props: Props) {
     view.scrollTo({ top: line.offsetTop - parseFloat(getComputedStyle(view).paddingTop), behavior: calm ? 'instant' : 'smooth' });
   }, []);
 
+  const lastChosen = chosen?.[1];
   const show = useCallback((bar: number, atOnce = false) => {
     const view = frame.current;
     const at = drawing?.lineOf.get(bar);
     if (!view || at === undefined || view.scrollHeight <= view.clientHeight + 4) return;
     const all = [...page.current!.children] as HTMLElement[];
-    // The player always sees what comes next: a line without a whole line below it moves to the top.
-    if (wholeLine(all[at], view) && wholeLine(all[at + 1] ?? all[at], view)) return;
+    // The player always sees what comes next: a line without a whole line below it moves to the top. When chosen bars go
+    // round, nothing comes after their last line.
+    const end = lastChosen === undefined ? all.length - 1 : drawing?.lineOf.get(lastChosen) ?? at;
+    if (wholeLine(all[at], view) && wholeLine(all[Math.max(at, Math.min(at + 1, end))], view)) return;
     turnTo(all[at], atOnce);
-  }, [drawing, turnTo]);
+  }, [drawing, turnTo, lastChosen]);
 
   // New notes open at the top, or where the player was.
+  const newest = useLatest(show);
   useLayoutEffect(() => {
+    const view = frame.current!;
     const bar = place.current;
-    frame.current!.scrollTop = 0;
-    show(bar, true);
+    view.scrollTop = 0;
+    newest.current(bar, true);
     trim();
-  }, [show, trim, below]);
+    // A page turn that was still running moves the new page a little in the next frames. It is put back.
+    const top = view.scrollTop;
+    let looks = 4;
+    let frameId = requestAnimationFrame(function again() {
+      if (view.scrollTop !== top) view.scrollTop = top;
+      if (--looks) frameId = requestAnimationFrame(again);
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [drawing, newest, trim, below]);
   const scrolled = () => {
     trim();
     const view = frame.current!;
@@ -153,13 +166,25 @@ export function Score(props: Props) {
     if (top >= 0) place.current = drawing?.lines[top].bars[0]?.bar ?? 0;
   };
 
-  const lit = useRef<Record<Hand, Element | null>>({ r: null, l: null });
+  /** What is lit now in each hand. */
+  const lit = useRef<Record<Hand, Step | null>>({ r: null, l: null });
+  const light = useCallback((hand: Hand, on: boolean) => {
+    const step = lit.current[hand];
+    const note = step && drawing?.notes.get(step);
+    note?.classList.toggle('p-now', on);
+    note?.classList.toggle('p-left', on && hand === 'l');
+  }, [drawing]);
   const dark = useCallback((hand?: Hand) => {
-    for (const h of hand ? [hand] : (['r', 'l'] as const)) {
-      lit.current[h]?.classList.remove('p-now', 'p-left');
-      lit.current[h] = null;
+    for (const one of hand ? [hand] : (['r', 'l'] as const)) {
+      light(one, false);
+      lit.current[one] = null;
     }
-  }, []);
+  }, [light]);
+  // Notes that are drawn again while they sound are lit again.
+  useLayoutEffect(() => {
+    light('r', true);
+    light('l', true);
+  }, [light]);
 
   useImperativeHandle(ref, () => ({
     dark,
@@ -168,11 +193,9 @@ export function Score(props: Props) {
       if (!drawing || !now.length) return;
       for (const step of now) {
         dark(step.hand);
-        const note = shown[step.hand] ? drawing.notes.get(step) : undefined;
-        if (!note) continue;
-        note.classList.add('p-now');
-        note.classList.toggle('p-left', step.hand === 'l');
-        lit.current[step.hand] = note;
+        if (!shown[step.hand]) continue;
+        lit.current[step.hand] = step;
+        light(step.hand, true);
       }
       const { bar } = now[0];
       show(next && drawing.lineOf.get(next.bar) !== drawing.lineOf.get(bar) ? next.bar : bar);
@@ -182,13 +205,13 @@ export function Score(props: Props) {
       const all = [...page.current!.children] as HTMLElement[];
       turnTo(all.find((line) => line.offsetTop + line.offsetHeight > view.scrollTop + view.clientHeight + 2));
     },
-  }), [dark, drawing, show, turnTo]);
+  }), [dark, drawing, light, show, turnTo]);
 
   const inChoice = (bar: number) => Boolean(chosen && bar >= chosen[0] && bar <= chosen[1]);
   return (
     <div className="piano-score" ref={frame} onScroll={scrolled}>
       <div className="piano-table piano-notes" ref={table} style={{ width: size.width }} aria-hidden="true" />
-      <div className="piano-page" ref={page} role={onBar ? 'group' : 'img'} aria-label={label} style={{ gap, paddingBottom: below }}>
+      <div className={`piano-page${typeof here === 'number' ? ' p-playing' : ''}`} ref={page} role={onBar ? 'group' : 'img'} aria-label={label} style={{ gap, paddingBottom: below }}>
         {drawing?.lines.map((line, i) => (
           <div className="piano-line" key={i}>
             <Picture of={line.picture} />

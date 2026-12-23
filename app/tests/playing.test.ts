@@ -61,7 +61,7 @@ function play(music: Music, options: Partial<PlayingOptions> = {}) {
   const playing = new Playing(paper, music, {
     tempo: 60,
     sounds: both,
-    onCount: (n) => told.push(n === null ? 'go' : `count ${n}`),
+    onCount: (n) => told.push(n === null ? 'go' : `count ${n.now}${n.entry ? ` in at ${n.entry}` : ''}`),
     onNotes: (now, next) => told.push(`${now.map((step) => step.hand + step.keys.join('+')).join(' ')} then ${next ? next.keys.join('+') : 'nothing'}`),
     onEnd: () => told.push('end'),
     ...options,
@@ -95,7 +95,15 @@ describe('from beginning to end', () => {
     seconds(20);
     expect(paper.heard('click').map((s) => s.at)).toEqual([0, 1, 2]);
     expect(paper.heard('r').slice(0, 3).map((s) => [s.at, s.key])).toEqual([[3, 60], [3.5, 62], [4, 64]]);
-    expect(told.slice(0, 5)).toEqual(['count 1', 'count 2', 'count 3', 'go', 'r60 then 62']);
+    // The number of the beat on which the music begins is marked, and lit when it does.
+    expect(told.slice(0, 7)).toEqual(['count 1 in at 4', 'count 2 in at 4', 'count 3 in at 4', 'count 4 in at 4', 'r60 then 62', 'r62 then 64', 'go']);
+  });
+
+  test('the beat where the music begins is marked in its own bar only', () => {
+    // When the Saints begins on the second beat, after a whole bar and one beat.
+    const { told } = play(bars('sa', 1, 0, 0));
+    seconds(20);
+    expect(told.slice(0, 7)).toEqual(['count 1', 'count 2', 'count 3', 'count 4', 'count 1 in at 2', 'count 2 in at 2', 'r60 then 64']);
   });
 
   test('a pickup of half a beat stands between two beats', () => {
@@ -103,6 +111,12 @@ describe('from beginning to end', () => {
     seconds(20);
     expect(paper.heard('click').map((s) => s.at)).toEqual([0, 1, 2, 3, 4, 5]);
     expect(paper.heard('r').slice(0, 2).map((s) => s.at)).toEqual([5.5, 6]);
+  });
+
+  test('and the count says "and" there', () => {
+    const { told } = play(bars('ot', 1, 0, 0));
+    seconds(20);
+    expect(told.slice(3, 9)).toEqual(['count 1 in at 3.5', 'count 2 in at 3.5', 'count 3 in at 3.5', 'count 3.5 in at 3.5', 'r67 then 72', 'go']);
   });
 
   test('without a count the music begins at once', () => {
@@ -123,9 +137,9 @@ describe('from beginning to end', () => {
     const { paper } = play(bars('jb', 4, 0, 0));
     seconds(20);
     const [first, second, third] = paper.heard('r');
-    expect(first.length).toBeCloseTo(0.86);
-    expect(second.length).toBeCloseTo(0.86);
-    expect(third.length).toBeCloseTo(2 * 0.96);
+    expect(first.length).toBeCloseTo(1 - 0.12);
+    expect(second.length).toBeCloseTo(1 - 0.12);
+    expect(third.length).toBeCloseTo(2 - 0.04);
     expect(paper.heard('l')[0].loud).toBeLessThan(first.loud / 2);
   });
 
@@ -157,7 +171,7 @@ describe('the bar that sounds', () => {
   });
 
   test('comes back in every round', () => {
-    expect(told(bars('jb', 1, 2, 3), { round: true }, 4 + 16.5).map(([bar]) => bar)).toEqual([2, 3, 2, 3, 2]);
+    expect(told(bars('jb', 1, 2, 3), { rounds: Infinity }, 4 + 16.5).map(([bar]) => bar)).toEqual([2, 3, 2, 3, 2]);
   });
 });
 
@@ -181,6 +195,20 @@ describe('who plays', () => {
     const { paper } = play(bars('jb', 1, 0, 0), { sounds: { r: false, l: true } });
     seconds(20);
     expect(paper.heard('click')).toHaveLength(8);
+  });
+
+  test('in a bar where the iPad has nothing to play, it clicks', () => {
+    // Ode to Joy on level 1: the left hand has one note in the whole song, in bar 12.
+    const { paper } = play(bars('oj', 1, 10, 12), { sounds: { r: false, l: true }, count: false });
+    seconds(20);
+    expect(paper.heard('click').map((s) => s.at)).toEqual([0, 1, 2, 3, 8, 9, 10, 11]);
+    expect(paper.heard('l').map((s) => [s.at, s.key])).toEqual([[6, 55]]);
+  });
+
+  test('a silent bar at the end stays silent when the iPad plays', () => {
+    const { paper } = play(bars('sn', 1, 22, 23), { count: false });
+    seconds(20);
+    expect(paper.heard('click')).toHaveLength(0);
   });
 
   test('a hand can be taken over and given back while it plays', () => {
@@ -230,7 +258,7 @@ describe('changes while it plays', () => {
 
 describe('round and round', () => {
   test('bars are repeated without a gap, and the count comes once', () => {
-    const { paper, told, playing } = play(bars('jb', 2, 0, 1), { round: true });
+    const { paper, told, playing } = play(bars('jb', 2, 0, 1), { rounds: Infinity });
     seconds(0.12 + 4 + 8 * 20);
     playing.stop();
     expect(paper.heard('click')).toHaveLength(4);
@@ -242,8 +270,23 @@ describe('round and round', () => {
     expect(told.some((line) => line.endsWith('nothing'))).toBe(false);
   });
 
+  test('with both hands mine, every beat of every round clicks, also before a pickup', () => {
+    const { paper, playing } = play(bars('os', 1, 0, 0), { rounds: Infinity, sounds: { r: false, l: false } });
+    seconds(0.12 + 27);
+    playing.stop();
+    expect(paper.heard('click').filter((s) => s.at < 27).map((s) => s.at)).toEqual(Array.from({ length: 27 }, (_, i) => i));
+  });
+
+  test('so many rounds, and then the end', () => {
+    const { paper, told } = play(bars('jb', 1, 0, 0), { rounds: 3 });
+    seconds(60);
+    expect(paper.heard('r').map((s) => s.at)).toEqual([4, 5, 6, 8, 9, 10, 12, 13, 14]);
+    expect(told.at(-1)).toBe('end');
+    expect(told.filter((line) => line.endsWith('nothing'))).toHaveLength(1);
+  });
+
   test('a pickup comes back in time with the beat', () => {
-    const { paper, playing } = play(bars('os', 1, 0, 0), { round: true });
+    const { paper, playing } = play(bars('os', 1, 0, 0), { rounds: Infinity });
     seconds(0.12 + 30);
     playing.stop();
     // Round 1: the count takes three beats. Every later round is a bar with the pickup at its end and bar 1.

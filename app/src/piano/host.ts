@@ -21,6 +21,13 @@ export function audio(): AudioContext | null {
   return shared;
 }
 
+/** Gives this way to the speaker up, because it stays silent. The next tap makes a new one. */
+export function giveUpAudio() {
+  const old = shared;
+  shared = null;
+  void old?.close().catch(() => {});
+}
+
 /** Keeps the screen on while this is wanted, the way a music stand does not go dark. */
 export function useScreenOn(wanted = true) {
   useEffect(() => {

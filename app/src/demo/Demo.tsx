@@ -46,6 +46,7 @@ export function Demo() {
         song={song}
         settings={kept.songs[song.id]}
         onSettings={(settings) => setKept((old) => ({ ...old, songs: { ...old.songs, [song.id]: settings } }))}
+        onPlayed={(settings) => { document.documentElement.dataset.played = JSON.stringify(settings); }}
         back={<button type="button" className="piano-round" onClick={() => { location.hash = ''; }}>Songs</button>}
       />
     );

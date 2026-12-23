@@ -23,16 +23,24 @@ export interface Instrument {
   close(): void;
 }
 
+/** What the count shows. */
+export interface Counted {
+  /** The beat that sounds now, from 1. */
+  now: number;
+  /** The beat on which the music begins, if that is inside this bar. 3.5 is between 3 and 4. */
+  entry: number | null;
+}
+
 export interface PlayingOptions {
   tempo: number;
-  /** Which hands the iPad plays. When nothing else would sound, it clicks on every beat. */
+  /** Which hands the iPad plays. In a bar where it has nothing to play, it clicks on every beat. */
   sounds: Record<Hand, boolean>;
   /** Count before the music begins. */
   count?: boolean;
-  /** Go round and round until stop() is called. */
-  round?: boolean;
-  /** A beat of the count: 1, 2, 3 … It is null when the count is over. */
-  onCount?: (count: number | null) => void;
+  /** How often the music goes round. Infinity goes on until stop() is called. */
+  rounds?: number;
+  /** A beat of the count. It is null when the count is over. */
+  onCount?: (count: Counted | null) => void;
   /** A bar begins, from 0. The pickup belongs to the first one. */
   onBar?: (bar: number) => void;
   /** What starts now in both hands, and what comes after it. */
@@ -85,8 +93,9 @@ export class Playing {
   /** At second `time` the music is at `place`, and goes on from there at `tempo`. */
   private anchor: { time: number; place: number; tempo: number };
   private sounds: Record<Hand, boolean>;
+  private readonly rounds: number;
   private timer: ReturnType<typeof setInterval> | null = null;
-  private counting = false;
+  private counting: 'over' | 'before' | 'entry' = 'before';
   /** The bar that was told last. */
   private bar: number | null = null;
   private over = false;
@@ -98,6 +107,7 @@ export class Playing {
   ) {
     const from = options.count === false ? music.begin : countFrom(music);
     this.sounds = options.sounds;
+    this.rounds = options.rounds ?? 1;
     this.cues = cuesOf(music, from);
     this.later = cuesOf(music, 0);
     this.again = repeatedIn(music);
@@ -141,7 +151,7 @@ export class Playing {
       this.tell(cue, index);
       if (this.over) return; // stopped by what was told
     }
-    if (!this.options.round && now >= this.music.length) {
+    if (now >= this.rounds * this.music.length) {
       this.finish();
       this.options.onEnd?.();
     }
@@ -166,12 +176,13 @@ export class Playing {
 
   /** Cue number `index` through all rounds, and its place on the line of beats. Later rounds begin at beat 0. */
   private cueAt(index: number): { cue: Cue; place: number } | null {
-    const { cues, later, music } = this;
+    const { cues, later, music, rounds } = this;
     if (index < cues.length) return { cue: cues[index], place: cues[index].at };
-    if (!this.options.round) return null;
     const i = index - cues.length;
+    const round = 1 + Math.floor(i / later.length);
+    if (round >= rounds) return null;
     const cue = later[i % later.length];
-    return { cue, place: (1 + Math.floor(i / later.length)) * music.length + cue.at };
+    return { cue, place: round * music.length + cue.at };
   }
 
   private handOver() {
@@ -184,14 +195,15 @@ export class Playing {
       const voices: Voice[] = [];
       // After a pause of the page some cues are late. Their time has passed, so they make no sound.
       if (at >= now - 0.05) {
-        if (cue.beat !== undefined && (place < music.begin || !this.audible())) voices.push(instrument.click(at, cue.beat === 1));
+        if (cue.beat !== undefined && (place < music.begin || !this.audible(cue.at))) voices.push(instrument.click(at, cue.beat === 1));
         for (const step of cue.notes ?? []) {
           if (!this.sounds[step.hand]) continue;
+          const full = (step.beats * 60) / this.anchor.tempo;
           // A key that comes again at once has to be let go in time, or it is not heard twice.
-          const length = step.beats * (this.again.has(step) ? 0.86 : 0.96) * (60 / this.anchor.tempo);
+          const early = this.again.has(step) ? Math.min(0.14 * full, 0.12) : Math.min(0.04 * full, 0.04);
           // A chord is several notes at once, so each of them is softer.
           const loud = LOUD[step.hand] / step.keys.length ** 0.4;
-          for (const key of step.keys) voices.push(instrument.note(step.hand, key, at, Math.max(0.12, length), loud));
+          for (const key of step.keys) voices.push(instrument.note(step.hand, key, at, full - early, loud));
         }
       }
       this.handed.push({ cue, index: this.index, place, voices });
@@ -199,21 +211,16 @@ export class Playing {
     }
   }
 
-  /** Something in this music is played by the iPad. */
-  private audible() {
-    return this.music.notes.some(({ step }) => this.sounds[step.hand]);
+  /** The iPad plays something in the bar of this beat. In a bar without any notes it depends on the whole music. */
+  private audible(at: number) {
+    const { notes, barLine, beatsPerBar } = this.music;
+    const bar = (beat: number) => Math.floor((beat - barLine) / beatsPerBar + near);
+    const here = notes.filter(({ start }) => bar(start) === bar(at));
+    return (here.length ? here : notes).some(({ step }) => this.sounds[step.hand]);
   }
 
   private tell(cue: Cue, index: number) {
-    if (cue.beat !== undefined && index < this.cues.length && cue.at < this.music.begin) {
-      this.counting = true;
-      this.options.onCount?.(cue.beat);
-      return;
-    }
-    if (this.counting) {
-      this.counting = false;
-      this.options.onCount?.(null);
-    }
+    if (this.counting !== 'over' && index < this.cues.length && this.count(cue)) return;
     const bar = Math.max(0, cue.bar ?? cue.notes?.[0].bar ?? this.bar ?? this.music.firstBar);
     if (bar !== this.bar) {
       this.bar = bar;
@@ -221,6 +228,31 @@ export class Playing {
     }
     if (cue.rest) this.options.onRest?.(cue.rest);
     if (cue.notes) this.options.onNotes?.(cue.notes, this.nextNote(index));
+  }
+
+  /**
+   * Tells the count. Returns true while only the count sounds. When the music begins inside a bar, the count stays for
+   * that one beat, so that its number is lit just when the player comes in.
+   */
+  private count(cue: Cue): boolean {
+    const { begin, barLine, beatsPerBar } = this.music;
+    /** The beat of the bar on which the music begins, from 1. Between two beats it is 3.5. */
+    const entry = ((((begin - barLine) % beatsPerBar) + beatsPerBar) % beatsPerBar) + 1;
+    if (cue.at < begin - near) {
+      if (cue.beat === undefined) return true;
+      // The number is marked in the bar where the music begins, and not in the bars before it.
+      const left = begin - cue.at;
+      this.options.onCount?.({ now: cue.beat, entry: entry > 1 && Math.abs(cue.beat + left - entry) < near ? entry : null });
+      return true;
+    }
+    if (entry > 1 && cue.at < Math.floor(begin + near) + 1 - near) {
+      if (this.counting === 'before' && this.options.count !== false) this.options.onCount?.({ now: entry, entry });
+      this.counting = 'entry';
+      return false;
+    }
+    this.counting = 'over';
+    if (this.options.count !== false) this.options.onCount?.(null);
+    return false;
   }
 
   private nextNote(index: number): Step | null {

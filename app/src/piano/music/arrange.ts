@@ -10,24 +10,24 @@ import { hasFlats, staffPlace } from './keys';
 
 export interface LevelInfo {
   level: Level;
+  /** What the left hand does in a tune, or what both hands do in a chord chart. */
   name: string;
-  what: string;
 }
 
 const TUNE_LEVELS: LevelInfo[] = [
-  { level: 1, name: 'Tune', what: 'The left hand rests' },
-  { level: 2, name: 'One note', what: 'One low note per chord' },
-  { level: 3, name: 'Two notes', what: 'Two notes of the chord' },
-  { level: 4, name: 'Chord', what: 'Three notes, held softly' },
-  { level: 5, name: 'Broken chord', what: 'The same notes, one by one' },
+  { level: 1, name: 'Rests' },
+  { level: 2, name: 'One note' },
+  { level: 3, name: 'Two notes' },
+  { level: 4, name: 'Chord' },
+  { level: 5, name: 'Broken chord' },
 ];
 
 const CHART_LEVELS: LevelInfo[] = [
-  { level: 1, name: 'Bass', what: 'One low note per chord, left hand' },
-  { level: 2, name: 'Chord', what: 'Three notes held, right hand' },
-  { level: 3, name: 'Both', what: 'Bass and chord together' },
-  { level: 4, name: 'On the beat', what: 'The chord again on every beat' },
-  { level: 5, name: 'Broken chord', what: 'The chord, one note at a time' },
+  { level: 1, name: 'Bass' },
+  { level: 2, name: 'Chord' },
+  { level: 3, name: 'Both' },
+  { level: 4, name: 'On the beat' },
+  { level: 5, name: 'Broken chord' },
 ];
 
 /** A song that has only chords: no tune and no written notes. */
@@ -43,6 +43,8 @@ interface Shape {
   /** Three close notes for the left hand, and which two of them are enough. */
   left: number[];
   two: [number, number];
+  /** Where the note that names the chord lies in the shapes of the left and the right hand: 0, 1 or 2. */
+  root: number[];
   /** One low note, near the other notes of the left hand. */
   bass: number;
   /** Three close notes for the right hand, and one deep note under them. */
@@ -56,22 +58,28 @@ function chordStarts(song: PianoSong, bar: number, chords: number): number[] {
   return Array.from({ length: chords }, (_, i) => (i * song.beats) / chords);
 }
 
-/** The shapes are chosen from the first bar on, so that each one lies close to the one before. */
+/** Where the hands lie at home: on the C chord. */
+const HOME = { left: [48, 52, 55], right: [60, 64, 67] };
+
+/**
+ * The shapes of every bar. Each is the one nearest to the home place, so a chord has one shape and one fingering in all
+ * songs, and the hands stay where they are.
+ */
 function shapesOf(song: PianoSong): Shape[][] {
-  let left = [48, 52, 55];
-  let right = [60, 64, 67];
   return song.chords.map((names, bar) => {
     const chords = names.split(' ').filter(Boolean).map(readChord);
     const starts = chordStarts(song, bar, chords.length);
     return chords.map((chord, i) => {
-      left = closeShape(chord, left, 46, 59);
-      right = closeShape(chord, right, 57, 73);
+      const left = closeShape(chord, HOME.left, 46, 59);
+      const right = closeShape(chord, HOME.right, 57, 73);
+      const isRoot = (key: number) => key % 12 === chord.root;
       return {
         name: chord.name,
         at: starts[i],
         until: starts[i + 1] ?? song.beats,
         left,
         two: twoOf(left, chord),
+        root: [left.findIndex(isRoot), right.findIndex(isRoot)],
         bass: chord.root + (chord.root >= 10 ? 36 : 48),
         right,
         deep: 36 + chord.root,
@@ -80,16 +88,19 @@ function shapesOf(song: PianoSong): Shape[][] {
   });
 }
 
-/** With one low note per chord the hand lies on C to G. For A it moves up one key. */
+/** With one low note per chord the hand lies on C to G. For A it moves up one key. In a chart it lies an octave lower. */
 const BASS_FINGER: Record<number, number> = { 48: 5, 50: 4, 52: 3, 53: 2, 55: 1, 57: 1 };
-/** The order in which a hand plays a broken chord, by the number of beats it has. */
-const BROKEN_LEFT: Record<number, number[]> = { 6: [0, 1, 2, 1, 2, 1], 4: [0, 2, 1, 2], 3: [0, 1, 2], 2: [0, 2] };
-const BROKEN_RIGHT: Record<number, number[]> = { 6: [0, 1, 2, 1, 2, 1], 4: [0, 1, 2, 1], 3: [0, 1, 2], 2: [0, 1] };
+/**
+ * The order in which a hand plays a broken chord, by the number of beats it has. With one or two beats there is no time
+ * for all of it, but it has to stay this chord: the left hand then plays the note that names it, and in a chart the
+ * right hand the other two, because the bass has that note already.
+ */
+const broken = (beats: number, few: number[], four: number[]) => (beats === 6 ? [0, 1, 2, 1, 2, 1] : beats === 4 ? four : beats === 3 ? [0, 1, 2] : few);
 
 type Played = Pick<Step, 'at' | 'beats' | 'keys' | 'fingers'>;
 
 function leftOf(shape: Shape, level: Level): Played[] {
-  const { at, until, left, two, bass } = shape;
+  const { at, until, left, two, root: [root], bass } = shape;
   const beats = until - at;
   const fingers = leftFingers(left);
   switch (level) {
@@ -102,7 +113,7 @@ function leftOf(shape: Shape, level: Level): Played[] {
     case 4:
       return [{ at, beats, keys: left, fingers }];
     case 5:
-      return (BROKEN_LEFT[beats] ?? [0]).map((i, k) => ({ at: at + k, beats: 1, keys: [left[i]], fingers: [fingers[i]] }));
+      return broken(beats, beats < 2 ? [root] : root === 1 ? two : [0, 2], [0, 2, 1, 2]).map((i, k) => ({ at: at + k, beats: 1, keys: [left[i]], fingers: [fingers[i]] }));
   }
 }
 
@@ -137,7 +148,8 @@ function tuneOf(notes: Note[], bar: number, flats: boolean, hold: { place: numbe
   for (const note of notes) {
     const { beats, keys } = note;
     if (note.left) taken.push({ at, beats, keys, fingers: note.fingers ?? keys.map(() => null) });
-    if (note.left || isRest(note)) right.push({ hand: 'r', bar, at, beats, keys: [], fingers: [], printed: false });
+    // The word stays under the tune when the left hand takes the note.
+    if (note.left || isRest(note)) right.push({ hand: 'r', bar, at, beats, keys: [], fingers: [], printed: false, word: note.word });
     else {
       if (note.fingers) hold.place = staffPlace(keys[0], flats) - note.fingers[0];
       const fingers = note.fingers ?? keys.map((key) => {
@@ -183,9 +195,10 @@ function arrangeTune(song: PianoSong, level: Level): Arrangement {
 
 /** The right hand of a chord chart. It holds the chord, repeats it on the beat (4) or plays it one note at a time (5). */
 function chordOf(shape: Shape, level: Level, beats: number): Played[] {
-  const { at, until, right: keys } = shape;
+  const { at, until, right: keys, root: [, root] } = shape;
   const fingers = rightFingers(keys);
-  if (level === 5) return (BROKEN_RIGHT[until - at] ?? [0]).map((i, k) => ({ at: at + k, beats: 1, keys: [keys[i]], fingers: [fingers[i]] }));
+  const others = [0, 1, 2].filter((i) => i !== root);
+  if (level === 5) return broken(until - at, others.slice(0, until - at), [0, 1, 2, 1]).map((i, k) => ({ at: at + k, beats: 1, keys: [keys[i]], fingers: [fingers[i]] }));
   // In 6/8 the beat that is felt has three eighths.
   const every = level < 4 ? until - at : beats === 6 ? 3 : 1;
   const played: Played[] = [];
@@ -196,7 +209,7 @@ function chordOf(shape: Shape, level: Level, beats: number): Played[] {
 function arrangeChart(song: PianoSong, level: Level): Arrangement {
   const bars = shapesOf(song).map((shapes, bar): Bar => ({
     beats: song.beats,
-    left: withRests(level === 2 ? [] : shapes.map(({ at, until, deep }) => ({ at, beats: until - at, keys: [deep], fingers: [null] })), song.beats, 'l', bar),
+    left: withRests(level === 2 ? [] : shapes.map(({ at, until, deep }) => ({ at, beats: until - at, keys: [deep], fingers: [BASS_FINGER[deep + 12] ?? null] })), song.beats, 'l', bar),
     right: withRests(level === 1 ? [] : shapes.flatMap((shape) => chordOf(shape, level, song.beats)), song.beats, 'r', bar),
     chords: shapes.map(({ at, name }) => ({ at, name })),
   }));
@@ -204,6 +217,12 @@ function arrangeChart(song: PianoSong, level: Level): Arrangement {
 }
 
 export const arrange = (song: PianoSong, level: Level): Arrangement => (isChart(song) ? arrangeChart(song, level) : arrangeTune(song, level));
+
+/** The same music for the right hand alone. */
+export const rightHandOnly = (arrangement: Arrangement): Arrangement => ({
+  ...arrangement,
+  bars: arrangement.bars.map((bar, i) => ({ ...bar, left: withRests([], bar.beats, 'l', i) })),
+});
 
 /** A hand has something to do. */
 export const plays = ({ bars }: Arrangement, hand: Hand) => bars.some((bar) => (hand === 'r' ? bar.right : bar.left).some((step) => step.keys.length > 0));

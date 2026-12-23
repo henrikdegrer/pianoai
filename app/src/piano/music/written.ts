@@ -22,7 +22,7 @@ export interface WrittenLine {
   abc: string;
   /** The bars on this line. The pickup is bar -1. */
   bars: number[];
-  /** The notes of each hand, without the rests, in the order in which they stand there. */
+  /** What each hand has on this line, with the rests, in the order in which it stands there. */
   right: Step[];
   left: Step[];
 }
@@ -102,8 +102,6 @@ function hand(steps: Step[], { song }: Arrangement, numbers: (step: Step) => boo
   return text;
 }
 
-const sounding = (steps: Step[]) => steps.filter((step) => step.keys.length > 0);
-
 /** Writes bars first..last, a few on every line. */
 export function write(arrangement: Arrangement, options: WriteOptions = {}): WrittenLine[] {
   const { song, bars } = arrangement;
@@ -112,13 +110,14 @@ export function write(arrangement: Arrangement, options: WriteOptions = {}): Wri
   const lead = pickup && first === 0 ? arrangement.pickup : null;
   // Where the player begins: a number that was printed earlier in the song is printed here again.
   const entry = lead ? null : bars[first].right.find((step) => step.keys.length > 0 && step.at >= begins);
-  /** The left hand's numbers are printed the first time that a shape stands on the page. */
-  const shown = new Set<string>();
+  /** The left hand's numbers are printed when a shape stands on the page for the first time, or gets other fingers. */
+  const shown = new Map<string, string>();
   const rightNumbers = (step: Step) => fingers && (step.printed || step === entry);
   const leftNumbers = (step: Step) => {
     const shape = step.keys.join();
-    if (!fingers || shown.has(shape) || step.fingers.includes(null)) return false;
-    shown.add(shape);
+    const numbers = step.fingers.join();
+    if (!fingers || shown.get(shape) === numbers || step.fingers.includes(null)) return false;
+    shown.set(shape, numbers);
     return true;
   };
 
@@ -134,7 +133,7 @@ export function write(arrangement: Arrangement, options: WriteOptions = {}): Wri
     const ends = here.map((_, i) => (numbers[i] === last ? ' |]' : ' | '));
     const right = here.map((bar, i) => hand(bar.right, arrangement, rightNumbers, chordNames ? bar.chords : []) + ends[i]).join('');
     const left = two ? here.map((bar, i) => hand(bar.left, arrangement, leftNumbers, []) + ends[i]).join('') : '';
-    const notes = here.flatMap((bar) => sounding(bar.right));
+    const notes = here.flatMap((bar) => bar.right.filter((step) => step.keys.length > 0));
     const sung = words && notes.some((step) => step.word);
     lines.push({
       abc: [
@@ -151,8 +150,8 @@ export function write(arrangement: Arrangement, options: WriteOptions = {}): Wri
         ...(two ? [`[V:L] ${left.trim()}`] : []),
       ].join('\n'),
       bars: numbers,
-      right: notes,
-      left: here.flatMap((bar) => sounding(bar.left)),
+      right: here.flatMap((bar) => bar.right),
+      left: two ? here.flatMap((bar) => bar.left) : [],
     });
   }
   return lines;

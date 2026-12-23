@@ -2,15 +2,6 @@
    the guitar app (--bg --text --muted --line-strong --blue --orange) and those of the layout drafts (--bg --ink --muted
    --line2 --right --left). Colour always means a hand: --right and --left, or else blue and orange. */
 
-/* The words under the notes. A typeface whose width can change, so that four bars fit on a line. */
-@font-face {
-  font-family: 'Piano Words';
-  src: url('./fonts/instrument-sans.woff2') format('woff2');
-  font-stretch: 75% 100%;
-  font-weight: 400 700;
-  font-display: block;
-}
-
 /* The keyboard also stands alone, outside a player. */
 .piano,
 .piano-keys {
@@ -21,7 +12,7 @@
   --p-right: var(--right, var(--blue, light-dark(#1c5fd4, #6ea4ff)));
   --p-left: var(--left, var(--orange, light-dark(#bd520d, #ff9a55)));
   /* The ground under the bar that sounds, and under the chosen bars. */
-  --p-here: color-mix(in srgb, var(--p-ink) 9%, transparent);
+  --p-here: color-mix(in srgb, var(--p-ink) 13%, transparent);
   --p-chosen: color-mix(in srgb, var(--p-ink) 6%, transparent);
   /* The room for the home indicator. An app that leaves this room itself sets --piano-bottom to 0px. */
   --p-bottom: var(--piano-bottom, env(safe-area-inset-bottom, 0px));
@@ -181,6 +172,10 @@
   box-shadow: 0 5px 0 var(--p-ink);
 }
 
+.piano-count small {
+  font-size: 0.5em;
+}
+
 /* The count stands in the middle of what is left beside the buttons. */
 .piano-top > .piano-count {
   margin: 0 auto;
@@ -265,15 +260,17 @@
   max-height: 100%;
 }
 
-.piano-under > :first-child {
+.piano-under > :last-child {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 14px;
+  height: 100%;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
 }
 
-.piano-under > :last-child {
-  text-align: right;
+.piano-under .piano-round {
+  min-height: 46px;
 }
 
 .piano-under > :nth-child(2) {
@@ -416,8 +413,8 @@
   position: absolute;
   top: -5px;
   bottom: -5px;
-  align-items: flex-end;
-  justify-content: flex-start;
+  align-items: flex-start;
+  justify-content: flex-end;
   min-height: 0;
   padding: 5px;
   border: 0;
@@ -435,11 +432,16 @@
   color: var(--p-ink);
 }
 
-.piano .piano-bar[aria-pressed='true'].p-here {
+/* While it plays, only the bar that sounds has a ground. */
+.piano .p-playing .piano-bar[aria-pressed='true']:not(.p-here) {
+  background: none;
+}
+
+.piano .p-playing .piano-bar.p-here {
   background: var(--p-here);
 }
 
-/* When a bar is asked for, every bar shows that it can be tapped. Its number stands in the corner that has no notes. */
+/* When a bar is asked for, every bar shows that it can be tapped. Its number stands in the corner that is nearly always empty. */
 .piano .piano-bar.p-pick {
   box-shadow: inset 0 0 0 2px var(--p-soft);
 }
@@ -544,17 +546,21 @@
   justify-content: space-around;
   min-height: 0;
   padding: 6px;
-  font-size: clamp(22px, min(calc(38cqh / var(--rows)), 5cqw), 68px);
+  font-size: clamp(22px, min(calc(38cqh / var(--rows)), 5cqw, calc((25cqw - 34px) / var(--long) / 0.6)), 68px);
   font-weight: 650;
 }
 
 .piano-chart small {
   position: absolute;
-  top: 6px;
+  top: 4px;
   left: 12px;
   color: var(--p-soft);
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 500;
+}
+
+.piano-chart .p-here small {
+  color: inherit;
 }
 
 .piano-chart button.p-here {
@@ -584,6 +590,9 @@
 }
 
 .piano-say h2 {
+  /* As high as the count, so that the line below stays where it is. */
+  height: 70px;
+  align-content: center;
   font-size: 44px;
   letter-spacing: -0.02em;
   line-height: 1.15;
@@ -595,7 +604,7 @@
 }
 
 .piano-say p {
-  margin-top: 6px;
+  margin-top: 4px;
   color: var(--p-soft);
   font-size: 23px;
 }

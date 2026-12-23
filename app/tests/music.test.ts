@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { arrange, levelsOf } from '../src/piano/music/arrange';
+import { arrange, isChart, levelsOf, plays, rightHandOnly } from '../src/piano/music/arrange';
 import { closeShape, leftFingers, readChord, rightFingers, twoOf } from '../src/piano/music/chords';
-import { keyName, staffPlace, whiteKeys } from '../src/piano/music/keys';
-import { countFrom, entryOf, musicOf } from '../src/piano/music/timing';
+import { keyName, recordingFor, staffPlace, whiteKeys } from '../src/piano/music/keys';
+import { countFrom, musicOf } from '../src/piano/music/timing';
 import { write } from '../src/piano/music/written';
-import { pianoSong } from '../src/piano/songs';
+import { pianoSong, pianoSongs } from '../src/piano/songs';
 import type { PianoSong } from '../src/piano/types';
 
 const song = (id: string) => pianoSong(id)!;
@@ -21,6 +21,16 @@ describe('keys', () => {
     expect(staffPlace(61, false)).toBe(staffPlace(60, false));
     expect(staffPlace(61, true)).toBe(staffPlace(62, true));
   });
+});
+
+test('every key is played from the nearest recording, in tune', () => {
+  const recorded = [36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84];
+  expect(recordingFor(60, recorded)).toEqual({ from: 60, speed: 1 });
+  expect(recordingFor(61, recorded).from).toBe(60);
+  expect(recordingFor(61, recorded).speed).toBeCloseTo(1.0595, 4); // a semitone higher runs faster
+  expect(recordingFor(62, recorded).from).toBe(63);
+  expect(recordingFor(62, recorded).speed).toBeCloseTo(0.9439, 4);
+  for (let key = 35; key <= 85; key++) expect(Math.abs(recordingFor(key, recorded).from - key)).toBeLessThanOrEqual(1);
 });
 
 describe('chords', () => {
@@ -63,6 +73,48 @@ describe('levels', () => {
     expect(left('jb', 5, 0)).toEqual([[48], [55], [52], [55]]);
   });
 
+  test('a chord has one shape in all songs', () => {
+    const shapes = new Map<string, string>();
+    for (const one of pianoSongs) {
+      for (const bar of arrange(one, isChart(one) ? 3 : 4).bars) {
+        for (const { at, name } of bar.chords) {
+          for (const steps of [bar.left, isChart(one) ? bar.right : []]) {
+            const step = steps.find((s) => s.at === at && s.keys.length > 1);
+            if (!step) continue;
+            const key = `${name} ${step.hand}`;
+            const shape = `${step.keys} with ${step.fingers}`;
+            expect(shapes.get(key) ?? shape, `${key} in ${one.title}`).toBe(shape);
+            shapes.set(key, shape);
+          }
+        }
+      }
+    }
+    expect(shapes.size).toBeGreaterThan(20);
+  });
+
+  test('a broken chord with little time is still that chord', () => {
+    // Twinkle, bar 2: F and C, two beats each. Räven raskar, bar 2: F for one beat.
+    expect(left('tw', 5, 1)).toEqual([[53], [57], [48], [55]]);
+    expect(left('rr', 5, 1)[0]).toEqual([53]);
+    // In a chart the bass has the note that names the chord, so the right hand plays the other two.
+    const [first] = arrange(song('lb'), 5).bars;
+    expect(first.left[0].keys).toEqual([36]);
+    expect(first.right.slice(0, 2).map((s) => s.keys)).toEqual([[64], [67]]);
+  });
+
+  test('the bass of a chart has fingers', () => {
+    for (const one of pianoSongs.filter(isChart)) {
+      for (const bar of arrange(one, 1).bars) for (const step of bar.left) if (step.keys.length) expect(step.fingers[0]).toBeGreaterThan(0);
+    }
+  });
+
+  test('which hand has something to play', () => {
+    expect(plays(arrange(song('jb'), 1), 'l')).toBe(false);
+    expect(plays(arrange(song('jb'), 2), 'l')).toBe(true);
+    expect(plays(arrange(song('wc'), 1), 'r')).toBe(false);
+    expect(plays(rightHandOnly(arrange(song('oj'), 3)), 'l')).toBe(false);
+  });
+
   test('a broken chord comes to rest in the last bar', () => {
     expect(left('jb', 5, 15)).toEqual([[48, 52, 55]]);
   });
@@ -103,14 +155,6 @@ describe('timing', () => {
     const saints = musicOf(arrange(song('sa'), 1));
     expect(saints).toMatchObject({ begin: 1, barLine: 4 });
     expect(countFrom(saints)).toBe(-4);
-  });
-
-  test('the beat where the music begins is known when it is not the first', () => {
-    expect(entryOf(musicOf(arrange(song('jb'), 1)))).toBeNull();
-    expect(entryOf(musicOf(arrange(song('os'), 1)))).toBe(4);
-    expect(entryOf(musicOf(arrange(song('sa'), 1)))).toBe(2);
-    expect(entryOf(musicOf(arrange(song('ot'), 1)))).toBeNull(); // between two beats
-    expect(entryOf(musicOf(arrange(song('jb'), 1), { first: 2, last: 2, from: 1 }))).toBe(2);
   });
 
   test('two bars are counted in two-time', () => {
@@ -159,6 +203,19 @@ describe('written notes', () => {
   test('the numbers of a chord stand in the order of its notes', () => {
     const [line] = write(arrange(song('jb'), 4), { first: 0, last: 1 });
     expect(row(line.abc, '[V:L]')).toBe('[V:L] !5!!3!!1![C,E,G,]8 | [C,E,G,]8 |]');
+  });
+
+  test('a number is printed again when the same key gets another finger', () => {
+    // We Three Kings, level 5: E is played by the middle finger in A minor, and by the ring finger in E7.
+    const lines = write(arrange(song('wk'), 5), { chordNames: false });
+    const numbers = new Map<number, number | null>();
+    for (const line of lines) {
+      const shown = [...row(line.abc, '[V:L]')!.matchAll(/((?:!\d!)*)[_^=]*[A-G],*/g)].map(([, n]) => n);
+      line.left.filter((s) => s.keys.length === 1).forEach((s, i) => {
+        if (shown[i]) numbers.set(s.keys[0], s.fingers[0]);
+        expect(numbers.get(s.keys[0]), `bar ${s.bar + 1}`).toBe(s.fingers[0]);
+      });
+    }
   });
 
   test('sharps and flats stand once in a bar', () => {

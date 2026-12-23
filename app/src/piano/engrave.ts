@@ -1,6 +1,7 @@
 // Draws written notes with the abcjs library, as large as they fit. Every line of music is a picture of its own, so the
 // page can be turned by the line and it is known where each bar and each note stands.
-import { renderAbc } from 'abcjs';
+import { renderAbc, type TuneObject } from 'abcjs';
+import wordsFile from './fonts/instrument-sans.woff2?url';
 import { write, type WriteOptions, type WrittenLine } from './music/written';
 import type { Arrangement, Step } from './types';
 
@@ -41,14 +42,13 @@ export interface Fit {
 
 /** The typeface of the words. It is narrow, and narrower still where words would touch, so that four bars fit on a line. */
 const WORDS = 'Piano Words';
+const face = new FontFace(WORDS, `url(${wordsFile}) format("woff2")`, { stretch: '75% 100%', weight: '400 700' });
+document.fonts.add(face);
 /**
  * Ready when the typeface is there, or when it cannot be had. The words are measured to place the notes, and abcjs
  * remembers what it measured, so nothing may be drawn before.
  */
-export const wordsReady: Promise<unknown> = Promise.race([
-  Promise.all([document.fonts.load(`13px "${WORDS}"`), document.fonts.load(`bold 13px "${WORDS}"`)]).catch(() => {}),
-  new Promise((done) => setTimeout(done, 3000)),
-]);
+export const wordsReady: Promise<unknown> = Promise.race([face.load().catch(() => {}), new Promise((done) => setTimeout(done, 3000))]);
 
 interface Attempt {
   lines: DrawnLine[];
@@ -83,8 +83,29 @@ function barsOf(picture: SVGSVGElement, line: WrittenLine): DrawnBar[] {
   });
 }
 
+/** What abcjs has read from one line of music: for each staff and voice the notes, rests and bar lines in order. */
+type ReadStaff = { voices?: { el_type: string; rest?: { type: string }; lyric?: { syllable: string; divider: string }[] }[][] };
+
+/**
+ * Two things that ABC cannot say on a line without a time signature. A silent bar gets the rest that means a whole bar,
+ * in every metre. And a word can stand under a rest: the count goes on in the tune while the left hand takes a note.
+ */
+function finish(tune: TuneObject, { right, left }: WrittenLine, bars: Arrangement['bars'], words: boolean): TuneObject {
+  const staves = tune.lines.flatMap((line) => (line.staff ?? []) as ReadStaff[]);
+  [right, left].forEach((steps, i) => {
+    const drawn = staves[i]?.voices?.[0]?.filter((one) => one.el_type === 'note') ?? [];
+    steps.forEach((step, k) => {
+      const rest = drawn[k]?.rest;
+      if (step.keys.length || !rest) return;
+      if (step.bar >= 0 && step.beats === bars[step.bar].beats) rest.type = 'whole';
+      if (words && step.word) drawn[k].lyric = [{ syllable: step.word, divider: ' ' }];
+    });
+  });
+  return tune;
+}
+
 /** Draws every line once at one size, on a table that nobody sees. */
-function attempt(table: HTMLElement, written: WrittenLine[], perLine: number, { width }: Fit, scale: number): Attempt {
+function attempt(table: HTMLElement, written: WrittenLine[], perLine: number, { width }: Fit, scale: number, adapt: (tune: TuneObject, line: WrittenLine) => TuneObject): Attempt {
   const result: Attempt = { lines: [], heights: [], wide: false, trouble: [] };
   const format = { vocalfont: `"${WORDS}" 13`, gchordfont: `"${WORDS}" 12`, annotationfont: `"${WORDS}" 13 bold`, stretchlast: 1 };
   table.replaceChildren();
@@ -102,6 +123,7 @@ function attempt(table: HTMLElement, written: WrittenLine[], perLine: number, { 
       paddingtop: 0,
       paddingbottom: 0,
       format,
+      afterParsing: (tuneRead) => adapt(tuneRead, line),
     });
     result.trouble.push(...(tune.warnings ?? []));
     // abcjs enlarges the finished drawing with a transform. The same size set through the viewBox also takes away the
@@ -145,35 +167,45 @@ const SMALLEST = 0.9;
 export function engrave(table: HTMLElement, arrangement: Arrangement, options: WriteOptions, fit: Fit): Drawing {
   const { gap, height, min } = fit;
   const max = Math.max(min, Math.min(fit.max, fit.width / 330));
+  const adapt = (tune: TuneObject, line: WrittenLine) => finish(tune, line, arrangement.bars, options.words !== false);
   let perLine = 4;
   let written = write(arrangement, { ...options, perLine });
-  let small = attempt(table, written, perLine, fit, min);
+  let small = attempt(table, written, perLine, fit, min, adapt);
   while (perLine > 1 && small.wide) {
     perLine /= 2;
     written = write(arrangement, { ...options, perLine });
-    small = attempt(table, written, perLine, fit, min);
+    small = attempt(table, written, perLine, fit, min, adapt);
   }
+  const count = written.length;
 
-  /** The largest size at which so many lines fit under each other, but not below the smallest one. */
-  const best = (count: number, smallest: number): Attempt => {
-    // The height follows the size almost exactly, so the first guess is nearly right. The width does not, so there the
-    // size goes down in small steps.
-    const guess = ((height - (count - 1) * gap) * min) / tallest(small.heights, count, 0);
-    for (let scale = Math.max(smallest, Math.min(max, guess)); ; ) {
-      const now = attempt(table, written, perLine, fit, scale);
-      const share = height / tallest(now.heights, count, gap);
-      if (scale <= smallest || (!now.wide && share >= 1)) return now;
+  // The height follows the size almost exactly, so the size at which some lines fit under each other can be worked out.
+  const sizeFor = (lines: number) => ((height - (lines - 1) * gap) * min) / tallest(small.heights, lines, 0);
+  /** The largest size at which so many lines fit, or the smallest size if they do not fit at any. */
+  const best = (lines: number, smallest: number): Attempt & { scale: number; fits: boolean } => {
+    for (let scale = Math.max(smallest, Math.min(max, sizeFor(lines))); ; ) {
+      const now = attempt(table, written, perLine, fit, scale, adapt);
+      const share = height / tallest(now.heights, lines, gap);
+      const fits = !now.wide && share >= 1;
+      if (scale <= smallest || fits) return { ...now, scale, fits };
+      // The width does not follow the size, so there it goes down in small steps.
       scale = Math.max(smallest, Math.min(now.wide ? scale - 0.09 : scale, share < 1 ? scale * share * 0.998 : scale));
     }
   };
-  const all = tallest(small.heights, written.length, gap) <= height;
-  const done = all || !fit.lines ? best(written.length, min) : best(Math.min(fit.lines, written.length), SMALLEST);
+  const inSight = !fit.lines || tallest(small.heights, count, gap) <= height;
+  let done = inSight ? best(count, min) : best(Math.min(fit.lines, count), SMALLEST);
+  // One more line is worth notes that are a little smaller.
+  const smaller = done.scale * 0.9;
+  if (!inSight && fit.lines < count && sizeFor(fit.lines + 1) >= smaller) {
+    const more = best(fit.lines + 1, smaller);
+    if (more.fits) done = more;
+  }
   table.replaceChildren();
 
   const drawing: Drawing = { lines: done.lines, notes: new Map(), lineOf: new Map(), trouble: done.trouble };
   written.forEach((line, i) => {
     for (const bar of line.bars) drawing.lineOf.set(bar, i);
-    [line.right, line.left].forEach((steps, voice) => {
+    [line.right, line.left].forEach((hand, voice) => {
+      const steps = hand.filter((step) => step.keys.length > 0);
       const drawn = done.lines[i].picture.querySelectorAll(`.abcjs-note.abcjs-v${voice}:not(.abcjs-rest)`);
       if (drawn.length !== steps.length) drawing.trouble.push(`Line ${i + 1}: ${drawn.length} notes drawn, ${steps.length} written`);
       steps.forEach((step, k) => {

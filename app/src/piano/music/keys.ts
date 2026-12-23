@@ -22,3 +22,9 @@ export const staffPlace = (key: number, flats: boolean) => Math.floor(key / 12) 
 
 const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 export const keyName = (key: number) => NAMES[key % 12];
+
+/** The recording from which a key is played, the nearest one, and how much faster or slower it has to run for that key. */
+export function recordingFor(key: number, recorded: number[]): { from: number; speed: number } {
+  const from = recorded.reduce((best, one) => (Math.abs(one - key) < Math.abs(best - key) ? one : best));
+  return { from, speed: 2 ** ((key - from) / 12) };
+}

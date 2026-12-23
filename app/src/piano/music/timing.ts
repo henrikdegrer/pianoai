@@ -72,12 +72,6 @@ export function countFrom({ begin, barLine, beatsPerBar }: Music): number {
   return start;
 }
 
-/** The beat of the bar on which the music begins, or null when that is the first one or lies between two beats. */
-export function entryOf({ begin, barLine, beatsPerBar }: Music): number | null {
-  const beat = (((begin - barLine) % beatsPerBar) + beatsPerBar) % beatsPerBar;
-  return beat && Number.isInteger(beat) ? beat + 1 : null;
-}
-
 /** The first and last bar of a choice, in order. */
 export const inOrder = ([a, b]: [number, number]): [number, number] => (a <= b ? [a, b] : [b, a]);
 

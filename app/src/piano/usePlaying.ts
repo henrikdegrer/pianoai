@@ -1,18 +1,24 @@
 // Plays music from a component: loads the sound, plays, and stops when the screen goes away.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Playing, type PlayingOptions } from './playing';
+import { audio } from './host';
 import type { Music } from './music/timing';
-import { Piano, loadPiano, onSoundLost } from './sound';
+import { Playing, type PlayingOptions } from './playing';
+import { Asleep, Piano, awake, loadPiano, onSoundLost } from './sound';
 
 /** still: nothing plays. loading: the sound is on its way. playing: it counts or plays. */
 export type PlayState = 'still' | 'loading' | 'playing';
 
-export const NO_SOUND = 'The piano sound could not be loaded. Check the connection and try again.';
+type Changes = Partial<Pick<PlayingOptions, 'tempo' | 'sounds'>>;
+
+const NOT_LOADED = 'The piano sound could not be loaded. Check the connection and try again.';
+const ASLEEP = 'The iPad gives no sound right now. Tap again.';
 
 export function usePlaying() {
   const [state, setState] = useState<PlayState>('still');
   const [trouble, setTrouble] = useState('');
   const playing = useRef<Playing | null>(null);
+  /** What was changed since the tap. While the sound loads there is no clock yet that could be told. */
+  const changed = useRef<Changes>({});
   /** Counts every start and stop, so that a stop also counts while the sound loads. */
   const turn = useRef(0);
   const release = useRef(() => {});
@@ -29,14 +35,16 @@ export function usePlaying() {
   const play = useCallback(async (music: Music, options: PlayingOptions) => {
     stop();
     const mine = turn.current;
+    changed.current = {};
     setTrouble('');
     setState('loading');
     try {
-      const piano = new Piano();
-      await loadPiano();
+      audio(); // still inside the tap
+      await Promise.all([loadPiano(), awake()]);
       if (mine !== turn.current) return;
-      const next = new Playing(piano, music, {
+      const next = new Playing(new Piano(), music, {
         ...options,
+        ...changed.current,
         onEnd: () => {
           release.current();
           playing.current = null;
@@ -48,12 +56,19 @@ export function usePlaying() {
       release.current = onSoundLost(stop);
       setState('playing');
       next.start();
-    } catch {
+    } catch (error) {
       if (mine !== turn.current) return;
       setState('still');
-      setTrouble(NO_SOUND);
+      setTrouble(error instanceof Asleep ? ASLEEP : NOT_LOADED);
     }
   }, [stop]);
+
+  /** Changes the tempo, or which hands sound, while the music goes on. */
+  const change = useCallback((next: Changes) => {
+    changed.current = { ...changed.current, ...next };
+    if (next.tempo !== undefined) playing.current?.setTempo(next.tempo);
+    if (next.sounds) playing.current?.setSounds(next.sounds);
+  }, []);
 
   useEffect(() => {
     // Music that goes on while nobody looks would only lose its place.
@@ -67,5 +82,5 @@ export function usePlaying() {
     };
   }, [stop]);
 
-  return { state, trouble, play, stop, playing };
+  return { state, trouble, play, stop, change };
 }

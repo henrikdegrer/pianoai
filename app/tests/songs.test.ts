@@ -76,7 +76,7 @@ describe.each(pianoSongs.map((song) => ({ title: song.title, song })))('$title',
     const full = song.beats * (song.unit === 8 ? 1 : 2);
     const drawn: Step[] = [];
     for (const line of lines) {
-      drawn.push(...line.right, ...line.left);
+      drawn.push(...[...line.right, ...line.left].filter((step) => step.keys.length > 0));
       for (const voice of ['R', 'L']) {
         const text = line.abc.split('\n').find((row) => row.startsWith(`[V:${voice}]`));
         if (!text) continue;
@@ -91,7 +91,7 @@ describe.each(pianoSongs.map((song) => ({ title: song.title, song })))('$title',
       const words = line.abc.split('\n').find((row) => row.startsWith('w: '));
       if (words) {
         const syllables = words.slice(3).replace(/\\-/g, '').match(/[^\s\-_*]+|[_*]/g) ?? [];
-        expect(syllables).toHaveLength(line.right.length);
+        expect(syllables).toHaveLength(line.right.filter((step) => step.keys.length > 0).length);
       }
     }
     // Everything that sounds stands on the page, once.

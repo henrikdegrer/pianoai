@@ -12,5 +12,5 @@ export { ChordKeys, StartKeys } from './SongKeys';
 export { Keyboard, type LitKey } from './Keyboard';
 export { Count } from './Count';
 export { FixBar } from './FixBar';
-export { TEMPO, beatName, entryOf } from './music/timing';
+export { TEMPO, beatName } from './music/timing';
 export { loadPiano, pressKey } from './sound';

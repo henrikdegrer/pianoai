@@ -87,7 +87,11 @@ export const PIANO = {
   am: { by: 'James R. Murray, 1887' },
   ag: { swedish: 'Oändlig nåd' },
   an: { bars: { 13: 'G', 19: 'G' } },
-  dh: { bars: { 11: 'G' } },
+  // The index finger passes over the thumb to F sharp, so that the thumb stays off the black key.
+  dh: {
+    bars: { 11: 'G' },
+    fingers: '5 4 3 2 | 1 2 3 1 | 2 3 4 2 3 2 | 1 2 1 | 5 4 3 2 | 1 2 3 1 | 2 3 4 2 3 2 | 1 2 1 | 1 2 3 1 | 2 3 4 1 | 2 3 1 2 3 4 | 3 2 1 | 5 4 3 2 | 1 2 3 1 | 5 5 5 5 4 3 | 2 1 2',
+  },
   fj: { swedish: 'Broder Jakob' },
   oc: { swedish: 'Dagen är kommen' },
   ot: { bars: { 5: 'G C' }, swap: { Dm: 'G7' }, early: [4, 5, 12] },
