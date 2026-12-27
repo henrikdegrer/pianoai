@@ -94,6 +94,36 @@ git am …/pianoai/app/easy-tunes.patch
 
 **Not tested:** nobody has heard the tunes or played them. Whether one evening is enough for a tune with both hands is a guess.
 
+## A better order of songs in steps 2, 4 and 5, on top of 0.10.0
+
+Two things were too much for this player: five new pieces for both hands on five evenings in step 4, and Jingle Bells on 14 of the first 30 evenings, also in the second half of January. `song-order.patch` was made on `bc383a3` (0.10.0) and has two commits:
+
+```
+git am …/pianoai/app/song-order.patch
+```
+
+| Commit | What it does |
+| --- | --- |
+| Gubben Noak opens step 2 of the piano, and every new piece for both hands gets two evenings | Other songs, cards and exercises in `part1.ts`; `order` on a step; tests for the evenings; the new test `piano-words.mjs` |
+| A song that was passed over is not the song of last time | The two points you asked for: "Skip" on a song, and the order of the songs in a backup |
+
+**What the player gets.** Step 2 begins with the whole of Gubben Noak and ends with it, then with a left hand from the app. Step 4: Mary Had a Little Lamb, When the Saints up to bar 12, Gubben Noak, the first line of Ode to Joy. Step 5: the whole of When the Saints, Ode to Joy, Gubben Noak, Vi äro musikanter, and the left hand of Let It Be. In both steps a new piece for both hands has two evenings in a row, so step 5 has nine evenings and not eight. Jingle Bells is left on 5 of the first 30 evenings, none after the seventh.
+
+**The guitar** is the same: 40 made-up players walked 6,400 evenings without one difference.
+
+**Good to know when you change something**
+
+- `order` on a step gives its exercises another order than the list has. Their results stay with their place.
+- `places.json` now also holds the song, its level and the bars of an exercise. An exercise can keep its name and get another tune, and then the speeds of the old tune would count for the new one.
+- `tools/tests/piano-words.mjs` quotes every sentence about notes, bars and fingers in steps 1 to 5 and holds it against the notes. When you change such a sentence, change the quote as well.
+- Songs that have reached their last speed go on taking turns. One in which the app plays a hand comes last there, also after a "Not yet".
+
+**It should be out before the player reaches step 4**, about the middle of January. If it comes later, delete once what is stored under `drill both-hands 1`, `drill both-hands 1 bars`, `drill two-whole-songs 0` and `drill two-whole-songs 0 bars`: these numbers are from Jingle Bells and would count for When the Saints.
+
+**Tested** on 0.10.0 with this patch: types, the node tests and all 15 browser parts, among them the update from 0.10.0. Each repair was undone once in a copy, and a test failed every time.
+
+**Not tested:** nobody has played these evenings. That two evenings are right for a new piece with both hands is what a reviewing teacher says, and a guess.
+
 ## The lessons
 
 How the piano is taught, and which teachers and studies that comes from: `../docs/TEACHING.md`.

@@ -1,0 +1,1356 @@
+From 3b8d4b61f895cd0f9f92ca8be3e1a73fd6860153 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 23:33:45 +0000
+Subject: [PATCH 1/2] Gubben Noak opens step 2 of the piano, and every new
+ piece for both hands gets two evenings
+
+The player asked for easy known tunes. Step 2 now begins with the whole of
+Gubben Noak and ends with it once more, with the app's left hand under it.
+The card, the exercise and the song of an evening are about the same tune.
+
+Step 4 has four songs and no longer five. When the Saints takes the place of
+Jingle Bells and the Largo, so no carol comes in the second half of January.
+It brings the new low F, which has an exercise of its own. The two whole
+songs of step 5 are When the Saints and Ode to Joy, and the step has nine
+evenings. In both steps a new piece for both hands has two evenings, one
+after the other.
+
+When all songs of a step have reached their last speed, one in which the app
+plays a hand comes last, also after a "Not yet". Before, step 4 could end
+with the right hand alone, two evenings in a row.
+
+A step can give its exercises an order of its own, while the results stay
+with their place. places.json now has the song, its level and the bars of
+every exercise about a song as well, so an exercise that gets another tune
+under its old name is noticed.
+
+Tests: the evenings of the three steps for three kinds of players; a mistake
+waits for the song it speaks of; goals, first bars and speeds in the words
+are the ones the page has; no dash and no exclamation mark on both roads. The
+new test piano-words.mjs quotes what the first five steps say about the
+notes and holds it against the notes.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015aF3b7ASnrc2xkCDR8Z4xm
+---
+ app/README.md                  |   1 +
+ app/src/lessons/piano/part1.ts |  97 +++++----
+ app/src/lessons/plan.ts        |  21 +-
+ app/src/lessons/types.ts       |   5 +
+ docs/TEACHING.md               |   2 +-
+ tools/tests/app/piano-days.js  |   7 +-
+ tools/tests/app/piano-shell.js |   2 +-
+ tools/tests/lessons.mjs        | 161 ++++++++++++++-
+ tools/tests/piano-road.mjs     |  50 ++++-
+ tools/tests/piano-words.mjs    | 345 +++++++++++++++++++++++++++++++++
+ tools/tests/places.json        |  62 +++---
+ 11 files changed, 655 insertions(+), 98 deletions(-)
+ create mode 100644 tools/tests/piano-words.mjs
+
+diff --git a/app/README.md b/app/README.md
+index 9d2a4e0..4ad3c18 100644
+--- a/app/README.md
++++ b/app/README.md
+@@ -73,6 +73,7 @@ The names in the storage (`guitair.…`) and of the caches (`guitair-…`) are f
+ ```
+ node tools/tests/lessons.mjs                    # plays both roads many times, without a browser
+ node tools/tests/piano-road.mjs                 # checks the words, songs and exercises of the piano's steps
++node tools/tests/piano-words.mjs                # holds what the first five steps of the piano say about the notes against the notes
+ node tools/tests/app.js                         # drives the built app in Chromium, all parts side by side
+ APP=/tmp/musicai node tools/tests/app.js songs  # one part, on a build in another folder
+ ```
+diff --git a/app/src/lessons/piano/part1.ts b/app/src/lessons/piano/part1.ts
+index 29fc1a9..a2c7911 100644
+--- a/app/src/lessons/piano/part1.ts
++++ b/app/src/lessons/piano/part1.ts
+@@ -13,6 +13,7 @@ const FIVE_NOTES: CheckItem['alone'] = { task: 'Let finger 3 fall on a D and lis
+ const NOAK_TUNE: CheckItem['alone'] = { task: 'Play the tune of Gubben Noak from start to end at 80. Right hand, the thumb begins on C.', tools: [{ kind: 'song', song: { id: 'gn', view: 'tune', level: 1, tempos: [80], how: '' }, minutes: 1 }] };
+ const ODE_TUNE: CheckItem['alone'] = { task: 'Play the tune of Ode to Joy from start to end at 72. The left thumb takes the low G in bar 12.', tools: [{ kind: 'song', song: { id: 'oj', view: 'tune', level: 1, tempos: [72], how: 'Now the tune of Ode to Joy from start to end at 72. The left thumb takes the low G in bar 12.' }, minutes: 1 }] };
+ const MARY_BOTH: CheckItem['alone'] = { task: 'Play Mary Had a Little Lamb with both hands at 72, one low note in each bar.', tools: [{ kind: 'song', song: { id: 'ml', view: 'tune', level: 2, tempos: [72], how: '' }, minutes: 1 }] };
++const SAINTS_BOTH: CheckItem['alone'] = { task: 'Play When the Saints with both hands at 84. The low notes are C with finger 5, F with 2, G with the thumb. In bar 14 there are two: C on 1, G on 3.', tools: [{ kind: 'song', song: { id: 'sa', view: 'tune', level: 2, tempos: [84], how: '' }, minutes: 1 }] };
+ const ODE_BOTH: CheckItem['alone'] = { task: 'Play Ode to Joy with both hands at 72. In bars 8 to 11, and in the last bar, there are two low notes: G on 1, C on 3.', tools: [{ kind: 'song', song: { id: 'oj', view: 'tune', level: 2, tempos: [72], how: 'Now Ode to Joy with both hands at 72. In bars 8 to 11, and in the last bar, there are two low notes: G on 1, C on 3.' }, minutes: 1 }] };
+ 
+ export const part1: Step[] = [
+@@ -79,45 +80,48 @@ export const part1: Step[] = [
+       show: { keys: { r: RIGHT_FIVE } },
+       tools: NOAK_TUNE.tools,
+       items: [
+-        { ask: 'Did you get from bar 1 to bar 12 without stopping?', fix: 0, alone: NOAK_TUNE },
+-        { ask: 'Were at most three notes wrong?', card: 4, alone: NOAK_TUNE },
++        { drill: 3, ask: 'Did you get from bar 1 to bar 12 without stopping?', fix: 0, alone: NOAK_TUNE },
++        { drill: 3, ask: 'Were at most three notes wrong?', card: 4, alone: NOAK_TUNE },
+         { drill: 2, ask: 'Did the long C in bar 4 last until the next 1?', fix: 1, alone: NOAK_TUNE },
+-        { ask: 'Did you look at your hand only once or twice?', fix: 2, alone: NOAK_TUNE },
++        { drill: 3, ask: 'Did you look at your hand only once or twice?', fix: 2, alone: NOAK_TUNE },
+       ],
+     },
+     points: [
+       { title: 'Ears first', text: 'In an exercise by ear you hear a few notes three times. The first time, only listen. Then hum along. Then find them on the piano. Was it the same? You decide, because the app cannot hear you. Only after that do you see the notes.', show: { keys: { r: [[64, 3]] } } },
+       { title: 'Five fingers, five keys', text: 'All tunes in this step lie on these five keys, so your hand never moves. Fingers that are not playing rest on their keys. In bar 3 of Jingle Bells you jump from finger 5 to finger 1. Do not look: the thumb is already there.', show: { keys: { r: RIGHT_FIVE } } },
+-      { title: 'Let the key come up', text: 'In bar 1 of the Largo the key G comes twice. Such a key has to go almost all the way up before it can sound again. Go up with it, then let the hand fall a few centimetres. Small gaps are fine until step 6.', show: { art: 'piano-drop' } },
++      { title: 'Let the key come up', text: 'In Gubben Noak the same key often comes again at once, and so does G in the slow Largo. Such a key has to go almost all the way up first. Go up with it, then let the hand fall. Small gaps are fine for now.', show: { art: 'piano-drop' } },
+       { title: 'Count to four', text: 'A beat is the steady pulse you could walk to. Here four beats make one bar. In Jingle Bells “all” starts on 3 and lasts a little past 4. “The” is short and comes just before the next 1. “Way” fills a whole bar.', show: { staff: { r: 'E4:1,3 G4:1,5 C4:1.5,1 D4:0.5,2 | E4:4,3', words: ['1', '2', '3, 4', 'and', '1, 2, 3, 4'] } } },
+       { title: 'Two misses? Make it smaller', text: 'If the same bit goes wrong twice, do not try it a third time. Take half of it, for example only bar 6 of Gubben Noak: 5 4 4. When that is right three times in a row, add the next bar: 2 2 2 2.', show: { staff: { r: 'G4:2,5 F4:1,4 F4:1,4 | D4:1,2 D4:1,2 D4:1,2 D4:1,2' } } },
+     ],
+     mistakes: [
+       { mistake: 'You start again from bar 1 after every slip.', notice: 'Bar 1 is perfect, and you have hardly played bar 8.', fix: 'Leave the slip behind and come in again on the next 1. When the tune is over, go back to that one bar, and then play it together with the bar before it.' },
+-      { mistake: 'Long notes are too short.', notice: 'After “bells” or “way” in Jingle Bells you are ahead of the app.', fix: 'Keep the key down and count out loud until the note is over: 3, 4 for “bells”, and 1, 2, 3, 4 for “way”.', show: { staff: { r: 'E4:1,3 E4:1 E4:2 | E4:4', words: ['1', '2', '3, 4', '1, 2, 3, 4'] } } },
++      { mistake: 'Long notes are too short.', notice: 'After a long note in the Largo, or after “way” in Jingle Bells, you are ahead of the app.', fix: 'Keep the key down and count out loud until the note is over. Here are bars 1 and 4 of the Largo: 3, 4 for the long G, and 1, 2, 3, 4 for the D.', show: { staff: { r: 'E4:1.5,3 G4:0.5,5 G4:2 | D4:4,2', words: ['1, 2', 'and', '3, 4', '1, 2, 3, 4'] } } },
+       { mistake: 'You look at your hand for every note.', notice: 'Your head goes up and down all the time.', fix: 'Look once, put the thumb on C, and then look straight ahead. Play 1 2 3 4 5 and back until your fingers trust their keys. Then play the tune.', show: { keys: { r: RIGHT_FIVE } } },
+       { mistake: 'The thumb hangs off the keys.', notice: 'While the other fingers play, your thumb hangs in the air in front of the keys.', fix: 'Lay it back on its C, on the side of its tip, and do not press. All five fingers stay over their five keys.', show: { art: 'piano-edge' } },
+     ],
+     drills: [
+-      { name: 'The first line by ear', how: 'Finger 3 begins on E. First bar 1. Bar 2 is the same, so bar 3 comes next, then bars 3 and 4, then the whole line. In bar 3, listen for the jump up and the big jump down.', goal: 'Bars 1 to 4 right without the notes', kind: 'copy', song: { id: 'jb', view: 'tune', level: 1, tempos: [66], how: '' }, bits: [[1, 1], [3, 3], [3, 4], [1, 4]] },
+-      { name: 'The second line and the end', how: 'Finger 4 begins on F and stays there for a while. Listen for the moment when the tune moves for the first time. Bars 9 to 14 are bars 1 to 6 again. So next comes the end, bars 15 and 16. It begins with finger 5.', goal: 'Bars 5 to 8 and 13 to 16 right without the notes', kind: 'copy', song: { id: 'jb', view: 'tune', level: 1, tempos: [66], how: '' }, bits: [[5, 6], [7, 8], [15, 16], [13, 16]] },
+-      { name: 'Only the rhythm', how: 'Two rhythms from Jingle Bells and one from a slow tune, the Largo, all on one key. Listen for the long notes. Then play the same, and keep the key down as long as each note lasts.', goal: 'All three sound like the ones you heard', kind: 'echo', rhythms: ['1 1 2 | 1 1 2', '1 1 1.5 0.5 | 4', '1.5 0.5 2 | 1.5 0.5 2'], tempo: 72 },
++      { name: 'The first line by ear', how: 'The beginning of Jingle Bells. Finger 3 begins on E. First comes bar 1. Bar 2 is the same, so bar 3 is next, then bars 3 and 4, then the whole line. In bar 3, listen for the jump up and the big jump down.', goal: 'Bars 1 to 4 right without the notes', kind: 'copy', song: { id: 'jb', view: 'tune', level: 1, tempos: [66], how: '' }, bits: [[1, 1], [3, 3], [3, 4], [1, 4]] },
++      { name: 'The second line and the end', how: 'Jingle Bells goes on. Finger 4 begins on F and stays there for a while. Listen for the moment when the tune moves. Bars 9 to 14 are bars 1 to 6 again. So next comes the end, bars 15 and 16. It begins with finger 5.', goal: 'Bars 5 to 8 and 13 to 16 right without the notes', kind: 'copy', song: { id: 'jb', view: 'tune', level: 1, tempos: [66], how: '' }, bits: [[5, 6], [7, 8], [15, 16], [13, 16]] },
++      { name: 'Only the rhythm', how: 'Three rhythms, all on G. The first is “jingle all the way”. The other two are the first half of a slow tune, the Largo. Listen for the long notes, and keep the key down just as long.', goal: 'All three sound like the ones you heard', kind: 'echo', rhythms: ['1 1 1.5 0.5 | 4', '1.5 0.5 2 | 1.5 0.5 2', '1.5 0.5 1.5 0.5 | 4'], tempo: 72 },
+       { name: 'Gubben Noak by ear', how: 'The middle of the tune, bars 5 to 8. Finger 3 begins on E and plays the same key four times. Listen for the jump up to a long note. After these bars the beginning comes again.', goal: 'Bars 5 to 8 right without the notes', kind: 'copy', song: { id: 'gn', view: 'tune', level: 1, tempos: [66], how: '' }, bits: [[5, 6], [7, 8], [5, 8]] },
+     ],
+-    // Gubben Noak waits for its exercise by ear. It stands first, so that it is also the first one to come again: the questions
+-    // at the end are about it.
++    // The card, the exercise and the song of an evening are about the same tune, and the first evening belongs to Gubben Noak. Its
++    // exercise was added last, so it has the last place.
++    order: [3, 0, 2, 1],
++    // After a "Not yet" the songs come again in the order of this list: first Gubben Noak, because the questions at the end are
++    // about it, and then the whole of Jingle Bells and not its first half. On its first evening it waits for its card.
+     songs: [
+-      { id: 'gn', view: 'tune', level: 1, after: 4, loop: [5, 8], tempos: [66, 80, 96], how: 'Fingers: 1 1 1 3, 2 2 2 4, 3 3 2 2, and a long 1. Then 3 3 3 3, 5 4 4, 2 2 2 2, 4 3. Then the beginning again. When a key comes again, let it come up first.' },
+-      { id: 'nw', view: 'tune', level: 4, hand: 'r', after: 5, tempos: [52, 60], how: 'You play the tune, and the app plays a left hand under it. Now it is a whole piece. Hold the long notes in bars 4 and 8 for four beats. The left hand first changes in bar 3. Can you hear it?' },
++      { id: 'gn', view: 'tune', level: 1, loop: [5, 8], tempos: [66, 80, 96], how: 'The beginning you know. The middle is from the exercise: 3 3 3 3, 5 4 4, 2 2 2 2, 4 3. Then the beginning comes back. When you play the same key again, let it come up first.' },
++      { id: 'jb', view: 'tune', level: 1, after: 4, loop: [13, 16], tempos: [72, 80], how: 'Bars 9 to 14 are the same as 1 to 6. Only the end is different: bar 15 goes 5 5 4 2, and bar 16 is the thumb on C. Start with bars 13 to 16, then play everything.' },
+       { id: 'jb', view: 'tune', level: 1, bars: [1, 8], tempos: [60, 72], how: 'You know the first four bars. From bar 5 finger 4 plays the same key five times, until “is” in bar 6: “Oh, what fun it is”. Bar 7 goes 3 2 2 3. Listen to all eight bars once before you play.' },
+-      { id: 'jb', view: 'tune', level: 1, loop: [13, 16], tempos: [72, 80], how: 'Bars 9 to 14 are the same as 1 to 6. Only the end is different: bar 15 goes 5 5 4 2, and bar 16 is the thumb on C. Start with bars 13 to 16, then play everything.' },
+       { id: 'nw', view: 'tune', level: 1, tempos: [52, 60], how: 'Listen to it once before you play. Fingers: 3 5 5, 3 2 1, 2 3 5 3, and a long 2. Bars 5 and 6 are like bars 1 and 2. The end is 2 3 2 1, and a long 1.' },
++      { id: 'gn', view: 'tune', level: 4, hand: 'r', after: 5, tempos: [72, 88], how: 'You play the tune, and the app plays a left hand under it. Now it is a whole piece. The left hand first changes in bar 2. Can you hear it? Hold the long C in bar 4 and in bar 12 for four beats.' },
+     ],
+-    enough: ['Did you play bars 1 to 4 of Jingle Bells right without looking at the notes?', 'Did you play Gubben Noak or Jingle Bells from start to end without starting over?'],
++    enough: ['Did you play a whole line by ear, without looking at the notes?', 'Did you play Gubben Noak or Jingle Bells from start to end without starting over?'],
+     note: 'Three wrong notes are allowed.',
+     fun: 'Look for another tune on the same five keys. “Imse vimse spindel” begins with the thumb: C C C D, then E.',
+     // From the songs of the step, and so in the next one. In the usual order each comes on the evening of its song.
+-    rhythms: ['1 1 1 1 | 2 2', '1.5 0.5 1.5 0.5 | 4', '1 1 2 | 1 1 2', '1 1 1 0.5 0.5 | 1 1 1 1', '1.5 0.5 2 | 1.5 0.5 2'],
++    rhythms: ['1 1 1 0.5 0.5 | 1 1 1 1', '1 1 1 1 | 2 2', '1 1 1 1 | 2 1 1', '1 1 2 | 1 1 2', '1.5 0.5 2 | 1.5 0.5 2'],
+     sessions: 5,
+     turn: 1,
+     from: [
+@@ -193,7 +197,7 @@ export const part1: Step[] = [
+     stage: 'Foundations',
+     title: 'Both hands together',
+     goal: 'You can play an easy song with both hands, such as Mary Had a Little Lamb: the tune, and one low note in each bar.',
+-    cue: 'Together on the 1',
++    cue: 'A low note on every 1',
+     chords: [],
+     check: {
+       task: 'Play Mary Had a Little Lamb with both hands at 72, twice through. Right finger 3 begins on E. The left hand plays one note on each 1 and holds it: C, C, G, C, and then the same again.',
+@@ -207,35 +211,40 @@ export const part1: Step[] = [
+       ],
+     },
+     points: [
+-      { title: 'Where the left hand lives', text: 'Find the next C to the left of middle C. Your left little finger, 5, goes there. The others follow to the right, and the thumb is on G. For the first songs you only need these two: finger 5 and the thumb.', show: { keys: { l: LEFT_FIVE } } },
++      { title: 'Where the left hand lives', text: 'Find the next C to the left of middle C. Your left little finger, 5, goes there. The others follow to the right, and the thumb is on G. For the first song you only need these two: finger 5 and the thumb.', show: { keys: { l: LEFT_FIVE } } },
+       { title: 'Together on the 1', text: 'On 1 both hands fall at the same moment: right E, left C. Then the right hand plays on, and the left hand does nothing but hold its key. On the next 1 both fall together again.', show: { staff: { r: 'E4:1,3 D4:1 C4:1 D4:1 | E4:1 E4:1 E4:2', l: 'C3:4,5 | C3:4' } } },
+       { title: 'The lower staff', text: 'The left hand has a staff of its own. Its big sign is the bass clef, and the two dots stand above and below the line where F sits. G is in the space just above F. C is in the second space from below.', show: { staff: { l: 'C3:1,5 F3:1,2 G3:2,1', words: ['C', 'F', 'G'] } } },
+-      { title: 'Tap it before you play it', text: 'Tap bar 5 of Jingle Bells on your thighs. The left hand taps once, on 1, and stays there. The right hand taps the rhythm of the tune: “Oh, what fun it”. When it works twice, play the bar. This helps with any bar that gets stuck.', show: { staff: { r: 'F4:1,4 F4:1 F4:1.5 F4:0.5', l: 'F3:4,2', words: ['1', '2', '3, 4', 'and'] } } },
+-      { title: 'Stop on the next 1', text: 'Most stops happen between two bars. So play one bar with both hands and the first beat of the next, and stop there. Hold it. Are both keys right? Then start from that beat and go on to the next 1.', show: { staff: { r: 'E4:1,3 E4:1 E4:2 | E4:1 -:1 -:2', l: 'C3:4,5 | C3:1 -:1 -:2', words: ['1', '2', '3, 4', 'stop'] } } },
++      { title: 'Tap it before you play it', text: 'Tap bar 2 of When the Saints on your thighs. Start with the right hand down. On 1 it comes up while the left hand goes down and stays. Then the right hand taps 2, 3, 4: “go march-ing”. When it works twice, play the bar.', show: { staff: { r: '-:1 C4:1,1 E4:1,3 F4:1,4', l: 'C3:4,5', words: ['1', '2', '3', '4'], rests: true } } },
++      { title: 'Stop on the next 1', text: 'Most stops happen between two bars. So play bar 6 of When the Saints with both hands, then the first beat of bar 7, and stop there. Hold it. Are both keys right? Then start from that beat and go on to the next 1.', show: { staff: { r: 'C4:2,1 E4:2,3 | D4:1,2 -:1 -:2', l: 'C3:4,5 | G3:1,1 -:1 -:2', words: ['1, 2', '3, 4', 'stop'] } } },
+       { title: 'A left hand without a sound', text: 'Play the tune as usual. On each 1 the left finger only touches its key and does not press it down. After two rounds give it a little weight, just enough for a soft note. That is how quiet it should be.', show: { art: 'piano-ghost' } },
+     ],
+     mistakes: [
+-      { mistake: 'The left hand lets go when the right hand moves.', notice: 'In Mary Had a Little Lamb the low note is gone by beat 3.', fix: 'Play bar 1, stop on beat 3 and look at your left hand. Is the key still down? Do the same in bar 4, where the right hand jumps and the left hand most wants to go along.' },
+-      { mistake: 'The left hand copies the right hand.', notice: 'In bar 1 of Jingle Bells you hear the low C three times and not once.', fix: 'Play only the first two beats of bar 1: both hands, then right alone. Say “both, right” as you play. When that is safe, add the long note.', show: { staff: { r: 'E4:1,3 E4:1 E4:2', l: 'C3:4,5', words: ['both', 'right', 'right'] } } },
++      { mistake: 'The left hand lets go when the right hand moves.', notice: 'The low note is gone by beat 3, and you hear only the tune.', fix: 'Play one bar, stop on beat 3 and look at your left hand. Is the key still down? Try bar 4 of Mary Had a Little Lamb, where the right hand jumps.' },
++      { mistake: 'The left hand copies the right hand.', notice: 'In bar 1 of Mary Had a Little Lamb you hear the low C four times and not once.', fix: 'Play only the first two notes of bar 1: both hands, then right alone. Say “both, right” as you play. When that is safe, play the whole bar: both, right, right, right.', show: { staff: { r: 'E4:1,3 D4:1,2 C4:1,1 D4:1,2', l: 'C3:4,5', words: ['both', 'right', 'right', 'right'] } } },
+       { mistake: 'You wait until each hand is perfect by itself.', notice: 'Each hand can play its part, but you have hardly tried them together.', fix: 'Playing together is a skill of its own. Two bars are enough to begin with. The first day feels slow and clumsy. That is normal, and what you learn with both hands stays well overnight.' },
+       { mistake: 'Your shoulders creep up.', notice: 'After a line with both hands your shoulders are nearer to your ears than before.', fix: 'Before a hard bar, pull both shoulders up on purpose while you breathe in. Breathe out and let them sink. Then play the bar, a little slower. Feel where your shoulders are after it.', show: { art: 'piano-shoulders' } },
+     ],
+     drills: [
+       { name: 'First line, both hands', how: 'Mary Had a Little Lamb. In bars 1 and 2 the left hand plays the same low C, so you can think of the tune. In bar 3 the tune goes to D, and the left thumb plays G. In bar 4 it is C again.', goal: 'Bars 1 to 4 clean at 72', kind: 'loop', song: { id: 'ml', view: 'tune', level: 2, tempos: [52, 72], how: '' }, bars: 2, within: [1, 4], from: 52, target: 72 },
+-      { name: 'Second line, both hands', how: 'Bars 5 to 8 of Jingle Bells, with a new low note: F with finger 2 in bar 5. Then C with finger 5 in bar 6, and G with the thumb in bars 7 and 8. Say the next finger before its bar begins.', goal: 'Bars 5 to 8 clean at 72', kind: 'loop', song: { id: 'jb', view: 'tune', level: 2, tempos: [52, 72], how: '' }, bars: 2, within: [5, 8], from: 52, target: 72 },
++      { name: 'The low F, both hands', how: 'When the Saints, bars 9 to 12. The low note is C, then F with finger 2, which is new. You begin with bars 10 and 11. On “num” the tune has G over this F. It sounds a little strange for one beat, but it is right.', goal: 'Bars 9 to 12 clean at 72', kind: 'loop', song: { id: 'sa', view: 'tune', level: 2, tempos: [56, 72], how: '' }, bars: 2, within: [9, 12], start: 10, from: 56, target: 72 },
+       { name: 'Touch, then sound', how: 'Bars 1 to 4 of Mary Had a Little Lamb, without the app. In the first round the left finger only touches its key on each 1. In the second round it plays very softly. These two rounds count as one try.', goal: 'The tune is clearly louder than the low notes.', kind: 'tries', show: { keys: { r: [[64, 3]], l: [[48, 5], [55, 1]] } } },
+     ],
++    // Two hands at once are new enough, so each song for both has two evenings, one after the other. When the Saints waits for the
++    // card about its bar 2, which comes with the exercise for the low F, and it stops before bar 14, which has two low notes. Then
++    // Gubben Noak is a rest: the player has only the tune, known since step 2, and hears low notes as soft as the card of that
++    // evening wants them. It has one speed and so one evening. The last evening goes to Mary Had a Little Lamb.
+     songs: [
+       { id: 'ml', view: 'tune', level: 2, tempos: [56, 66, 76], how: 'A whole tune with both hands, and only two low notes: C with finger 5, G with the thumb. G comes in bars 3 and 7, when the tune goes to D. Say “thumb” before it. Does every low note last until the next 1?' },
++      { id: 'sa', view: 'tune', level: 2, bars: [1, 12], after: 4, loop: [6, 9], tempos: [60, 72, 84], how: 'In the last count say 1, then begin on 2, 3, 4. The low note is C, then G on the second “in”, C again on “be”, F on “num-ber”. After “when the” the tune goes back to “saints”. The end comes in step 5.' },
++      { id: 'gn', view: 'tune', level: 2, hand: 'r', tempos: [80], how: 'You play the tune, and the app plays the low notes. Listen to how soft they are. In bars 3, 8 and 11 there are two of them, and the second one comes on beat 3. Can you hear the change?' },
+       { id: 'oj', view: 'tune', level: 2, bars: [1, 4], tempos: [56, 64, 72], how: 'The low note changes in every bar: C, G, C, G. That is little finger, thumb, little finger, thumb, and the hand stays where it is. In bar 2 both hands play a G: right finger 5, left thumb.' },
+-      { id: 'jb', view: 'tune', level: 2, bars: [1, 8], loop: [4, 5], tempos: [56, 72], how: 'The low note is C in bars 1 to 4. Then it is F, C, G, G, with fingers 2, 5, 1, 1. On “Oh” in bar 5 both hands change at once, so begin with bars 4 and 5.' },
+-      { id: 'nw', view: 'tune', level: 2, tempos: [52, 60], how: 'Two low notes under a slow tune: C, C, G, G, then C, C, G, C. Give them only a little weight. In bars 4 and 8 both hands hold for four beats. Listen there: is the tune louder?' },
+-      { id: 'gn', view: 'tune', level: 2, hand: 'r', tempos: [72, 88], how: 'You play the tune, and the app plays the low notes. Listen to how soft they are. In bars 3, 8 and 11 there are two of them, and the second one comes on beat 3. Can you hear the change?' },
+     ],
+-    enough: ['Did you play Mary Had a Little Lamb, or the first half of Jingle Bells, with both hands without stopping?', 'Does the left key stay down until the next 1?'],
++    enough: ['Did you play Mary Had a Little Lamb, or the first part of When the Saints, with both hands without stopping?', 'Does the left key stay down until the next 1?'],
+     note: 'Slow is fine here. The next step uses the same low notes.',
+     fun: 'Hold the low C with the left hand. Make up a tune with the right hand on its five keys. When the C has faded, play it again.',
+-    rhythms: ['1 1 2 | 4', '1 1 1.5 0.5 | 4', '2 2 | 1 1 2'],
++    // One from each song of the step: Gubben Noak, Mary Had a Little Lamb, Ode to Joy and When the Saints. An evening has two of
++    // them. In the usual order one of the two is from the song of that evening, but not on the last one.
++    rhythms: ['2 1 1 | 1 1 1 1', '1 1 1 1 | 1 1 2', '1 1 1 1 | 1.5 0.5 2', '2 2 | 1 3'],
+     reads: [
+       { kind: 'read', starts: [62, 65], rhythm: '1 1 2 | 1 1 2' },
+       { kind: 'read', hand: 'l', starts: [48, 55], rhythm: '2 2 | 4' },
+@@ -254,56 +263,58 @@ export const part1: Step[] = [
+     id: 'two-whole-songs',
+     stage: 'Foundations',
+     title: 'Two whole songs',
+-    goal: 'You can play Jingle Bells and Ode to Joy with both hands to the end, with the tune louder than the low notes.',
++    goal: 'You can play When the Saints and Ode to Joy with both hands to the end, with the tune louder than the low notes.',
+     cue: 'The tune sings, the left whispers',
+     chords: [],
+     check: {
+-      task: 'Play Jingle Bells with both hands at 76, and then Ode to Joy at 72. The left hand plays the low notes: C with finger 5, F with 2, G with the thumb. In bars 8 to 11 of Ode to Joy, and in the last bar, there are two of them: G on 1, C on 3.',
++      task: 'Play When the Saints with both hands at 84, and then Ode to Joy at 72. The low notes are C with finger 5, F with 2, G with the thumb. In bar 14 of When the Saints there are two: C on 1, G on 3.',
+       show: { keys: { l: [[48, 5], [53, 2], [55, 1]] } },
+-      tools: [{ kind: 'song', song: { id: 'jb', view: 'tune', level: 2, tempos: [76], how: '' }, minutes: 1 }, ...ODE_BOTH.tools],
++      tools: [...SAINTS_BOTH.tools, ...ODE_BOTH.tools],
+       items: [
+         { ask: 'Did you play Ode to Joy to the end without stopping?', card: 3, alone: ODE_BOTH },
+         { drill: 1, ask: 'Did the low note change on beat 3 in bars 8 to 11 of Ode to Joy?', card: 2, alone: { task: 'Play bars 8 to 11 of Ode to Joy with both hands, round and round. G on 1, C on 3.', tools: [{ kind: 'song', song: { id: 'oj', view: 'tune', level: 2, bars: [8, 11], tempos: [72], how: '' }, minutes: 1 }] } },
+         { drill: 2, ask: 'Was the tune louder than the low notes all the time?', card: 4, alone: ODE_BOTH },
+-        { ask: 'Did the left hand find its keys without your eyes?', card: 0, alone: ODE_BOTH },
++        { ask: 'Did the left hand find C, F and G in When the Saints without your eyes?', card: 0, alone: SAINTS_BOTH },
+       ],
+     },
+     points: [
+-      { title: 'Three low notes, one place', text: 'C with finger 5, F with 2, G with the thumb: that is all these two songs need. Ode to Joy has only C and G. Jingle Bells has F in bars 5 and 13. Close your eyes and play C, F, G, C a few times.', show: { keys: { l: [[48, 5], [53, 2], [55, 1]] } } },
+-      { title: 'Think of it on 4', text: 'A new low note begins in your head, one beat early. In bar 6 of Jingle Bells, say “thumb” on beat 4. Then the G falls on the next 1 by itself. Practise from beat 4 into the 1, not from 1 to 4.', show: { staff: { r: 'F4:1,4 E4:1 E4:1 E4:0.5 E4:0.5 | E4:1 D4:1 D4:1 E4:1', l: 'C3:4,5 | G3:4,1', words: ['1', '2', '3', 'thumb', '', '1', '2', '3', '4'] } } },
++      { title: 'Three low notes, one place', text: 'When the Saints and Ode to Joy need only three low notes: C with finger 5, F with 2, G with the thumb. F comes only in bars 11 and 12 of When the Saints. Close your eyes and play C, F, G, C a few times.', show: { keys: { l: [[48, 5], [53, 2], [55, 1]] } } },
++      { title: 'Think of it on 4', text: 'A new low note begins in your head, one beat early. In bar 10 of When the Saints, say “low F” on beat 4. Then the low F falls on the next 1 by itself. Practise from beat 4 into the 1, not from 1 to 4.', show: { staff: { r: 'E4:2,3 G4:2,5 | G4:1,5 F4:3,4', l: 'C3:4,5 | F3:4,2', words: ['1, 2', '3, low F', '1', '2, 3, 4'] } } },
+       { title: 'Two low notes in one bar', text: 'In bars 8 to 11 of Ode to Joy, and in the last bar, the left hand plays G on 1 and C on 3. Begin with bar 9, the easiest. On 3 the right hand goes up to E and the left hand down to C.', show: { staff: { r: 'D4:1,2 D4:1 E4:1 C4:1', l: 'G3:2,1 C3:2,5', words: ['1', '2', '3', '4'] } } },
+       { title: 'One line, not the whole song', text: 'When you play a whole song, you mostly practise bars that you can already play. So choose the four bars where you stopped last time, and play them until they are right three times in a row. Then start one bar earlier and play past them.' },
+       { title: 'The tune sings', text: 'Low notes are strong by nature, so the left hand needs less than you think. Let the right arm be heavy and the left arm light. Play E and the low C together and listen: which one stands out? It should be the E.', show: { keys: { r: [[64, 3]], l: [[48, 5]] } } },
+-      { title: 'Sleep on it', text: 'What does not work today often goes better tomorrow, because your brain goes on learning while you sleep. Let the hard bars be the last thing you practise, once and slowly. Do not learn another new tune after them. That can disturb what you have just learned.' },
++      { title: 'Sleep on it', text: 'What does not work today often goes better tomorrow, because your brain goes on learning while you sleep. If you play on after a session, end with the hard bars, once and slowly, and not with another new tune. That can disturb what you have just learned.' },
+     ],
+     mistakes: [
+       { mistake: 'The left hand is as loud as the tune.', notice: 'You hear a row of low notes, and the tune is hard to follow.', fix: 'Play the line twice with a left hand that only touches the keys, as in step 4. Then let it sound, but begin with the fingertips on the keys. From there a note is soft.', show: { art: 'piano-ghost' } },
+-      { mistake: 'You slow down before every new low note.', notice: 'The app is on the 1 before you are.', fix: 'Take only the two bars around that change, at a speed where nothing waits. Bars 6 and 7 of Jingle Bells are a good place. When it runs, add one bar in front.' },
++      { mistake: 'You slow down before every new low note.', notice: 'The app is on the 1 before you are.', fix: 'Take only the two bars around that change, at a speed where nothing waits. Bars 10 and 11 of When the Saints are a good place. When it runs, add one bar in front.' },
+       { mistake: 'In Ode to Joy the change on 3 is forgotten.', notice: 'On beat 3 of bar 9 only the right hand moves.', fix: 'Play bars 8 to 11 with the left hand alone and count out loud: G on 1, C on 3. After two rounds add the right hand, first only in bar 9.', show: { staff: { l: 'G3:2,1 C3:2,5 | G3:2 C3:2', words: ['1', '3', '1', '3'] } } },
+     ],
+     drills: [
+-      { name: 'From low note to low note', how: 'Bars 5 to 8 of Jingle Bells. The low notes are F, C, G, G, with fingers 2, 5, 1, 1. Listen to the first beat of each bar: do both hands sound as one?', goal: 'Bars 5 to 8 clean at 76', kind: 'loop', song: { id: 'jb', view: 'tune', level: 2, tempos: [56, 76], how: '' }, bars: 2, within: [5, 8], from: 56, target: 76 },
++      { name: 'From low note to low note', how: 'The end of When the Saints, bars 12 to 15. You begin with bars 14 and 15. Bar 14 has two low notes, C on 1 and G on 3. On 3 both hands move: do they sound as one? Bars 12 and 13 have F and C.', goal: 'Bars 12 to 15 clean at 84', kind: 'loop', song: { id: 'sa', view: 'tune', level: 2, tempos: [60, 84], how: '' }, bars: 2, within: [12, 15], start: 14, from: 60, target: 84 },
+       { name: 'Two low notes in a bar', how: 'In bars 9 to 11 of Ode to Joy the left hand plays G on 1 and C on 3. In bar 12 it waits for two beats. Then the left thumb plays the last note, as loud as the tune.', goal: 'Bars 9 to 12 clean at 66', kind: 'loop', song: { id: 'oj', view: 'tune', level: 2, tempos: [48, 66], how: '' }, bars: 2, within: [9, 12], from: 48, target: 66 },
+       { name: 'As soft as you can', how: 'The first line of Ode to Joy, without the app. The right hand sings. The left hand plays C, G, C, G as softly as the piano allows. If a low note stays silent now and then, that is fine.', goal: 'The tune is clearly louder, from the first bar to the last.', kind: 'tries', show: { keys: { r: [[64, 3]], l: [[48, 5], [55, 1]] } } },
+     ],
+-    // What has two low notes in a bar waits for the card about them, and the low notes under chord letters come last. Ode to Joy and
+-    // Jingle Bells stand first, so that both come a second time within the sessions of the step.
++    // As in step 4 each piece for both hands has two evenings, one after the other, and the two songs of the step come first. Ode to
++    // Joy and Gubben Noak have several bars with two low notes and wait for the card about them. When the Saints has one such bar,
++    // near its end, and the exercise of its two evenings begins there. The low notes under the names of chords come last.
+     songs: [
+       { id: 'oj', view: 'tune', level: 2, after: 3, loop: [8, 11], tempos: [56, 66, 76], how: 'Bars 8 to 11 first: G on 1, C on 3. Bar 16 has the same two notes. In bar 12 the left hand does not play on the 1. It waits for beat 3, where its G belongs to the tune.' },
+-      { id: 'jb', view: 'tune', level: 2, loop: [13, 16], tempos: [60, 72, 80], how: 'All 16 bars. For the end, bars 13 to 16, the low notes are F, C, G, C. In bar 15 both hands begin on a G: right finger 5, left thumb. The last C is held for four beats in both hands.' },
+-      { id: 'vm', view: 'tune', level: 2, tempos: [66, 76, 88], how: 'The left thumb begins, and in bar 4 it comes in once more on beat 4. These two notes are as loud as the tune. The low notes on each 1 are soft: C, C, G, C, four times. Say “thumb” before each G.' },
++      { id: 'sa', view: 'tune', level: 2, loop: [12, 15], tempos: [60, 72, 84, 96], how: 'Bar 14 is the only one with two low notes: C on 1, and G with the thumb on 3, together with the D of the right hand. So begin with bars 12 to 15.' },
+       { id: 'gn', view: 'tune', level: 2, after: 3, loop: [1, 4], tempos: [60, 72, 84], how: 'Bars 1 to 4 come again at the end, so play them first. Bar 3 has two low notes, C on 1 and G on 3. In bar 8 it is G, then C, and both hands change on 3. Do they sound as one?' },
++      { id: 'vm', view: 'tune', level: 2, tempos: [66, 76, 88], how: 'The left thumb begins, and in bar 4 it comes in once more on beat 4. These two notes are as loud as the tune. The low notes on each 1 are soft: C, C, G, C, four times. Say “thumb” before each G.' },
+       { id: 'lb', view: 'chords', level: 3, hand: 'l', after: 6, tempos: [56, 66], how: 'You are the bass player. The letters are names of chords. Play the note with the same letter, on 1 and on 3. Finger 5 plays the second C below middle C, 2 plays F, 1 plays G. For Am the thumb moves to A.' },
+     ],
+-    enough: ['Did you play Jingle Bells or Ode to Joy with both hands from start to end?', 'Was the tune louder than the low notes?'],
++    enough: ['Did you play When the Saints or Ode to Joy with both hands from start to end?', 'Was the tune louder than the low notes?'],
+     note: 'It may be slow, and it may have wrong notes.',
+     fun: 'Play the tune of Gubben Noak one octave higher: begin with the thumb on the next C to the right. There it sounds like a music box.',
+-    rhythms: ['1 1 1 1 | 1.5 0.5 2', '1 0.5 0.5 1 1 | 2 2', '1 1 1 0.5 0.5 | 2 2', '2 1 1 | 4'],
++    // From Vi äro musikanter, Gubben Noak, When the Saints and Ode to Joy, so that most evenings have one from their own song.
++    rhythms: ['1.5 0.5 1 1 | 2 1 1', '1 1 1 1 | 2 2', '2 2 | 1 3', '1 1 1 1 | 1 0.5 0.5 1 1'],
+     reads: [
+       { kind: 'read', starts: [60, 64, 67], rhythm: '1 1 1 1 | 1 1 2' },
+       { kind: 'read', hand: 'l', starts: [48, 52, 55], rhythm: '1 1 2 | 2 2' },
+     ],
+-    sessions: 8,
++    sessions: 9,
+     turn: 2,
+     from: [
+       ['Tim Topham', 'https://topmusic.co/using-ghosting-to-balance-the-hands/'],
+diff --git a/app/src/lessons/plan.ts b/app/src/lessons/plan.ts
+index c06815c..ae3b10c 100644
+--- a/app/src/lessons/plan.ts
++++ b/app/src/lessons/plan.ts
+@@ -235,8 +235,9 @@ const staysIn = (step: Step, list: StepSong[]) => Math.max(1, Math.min(STAYS, Ma
+ 
+ /**
+  * Today's song out of a list: one that has not reached its goal, a few sessions each. When only one of them is left, it takes
+- * turns with the finished ones, so that nobody plays the same song every evening. `all` are these songs and the ones that still
+- * wait for a card: at the piano they need their turns as well, so the others do not stay longer because of them.
++ * turns with the finished ones, so that nobody plays the same song every evening. Of the finished ones a song in which the app
++ * plays one hand comes last: it asks less than the others. `all` are these songs and the ones that still wait for a card: at
++ * the piano they need their turns as well, so the others do not stay longer because of them.
+  */
+ export function songToday(step: Step, list: StepSong[], songs: SongFacts[], progress: Progress, now: number, all = list): StepSong | undefined {
+   // Carols first, but a step with new chords begins with the song that was chosen for them. At the piano every song of a step
+@@ -251,6 +252,8 @@ export function songToday(step: Step, list: StepSong[], songs: SongFacts[], prog
+   const left = piano && ordered.some((entry) => !behind(entry)) ? ordered.filter((entry) => !behind(entry)) : ordered;
+   const [open, finished] = [left.filter(isOpen), left.filter((entry) => !isOpen(entry))];
+   const turns = (entry: StepSong) => turnsOf(progress, step, entry);
++  const helped = (entry: StepSong) => Number(!!entry.hand && !isOpen(entry));
++  const fewest = (some: StepSong[]) => [...some].sort((a, b) => helped(a) - helped(b) || turns(a) - turns(b))[0];
+   // After a "Not yet" the first song of the list comes again, because in nearly every step the questions are about that one.
+   // Next time it is another song, and of these the one with the fewest turns, whether the first one went through or not. Once
+   // that one is at its last speed, no song has this place, and none comes twice in a row. A finished one comes between when
+@@ -260,7 +263,7 @@ export function songToday(step: Step, list: StepSong[], songs: SongFacts[], prog
+     if (!since && open.length && open[0] === left[0]) return open[0];
+     const before = hadTurn([step], progress).at(-1)?.entry.id;
+     const others = [open, finished].map((some) => some.filter(({ id }) => id !== before)).find((some) => some.length);
+-    if (others) return [...others].sort((a, b) => turns(a) - turns(b))[0];
++    if (others) return fewest(others);
+     if (open.length) return open[0];
+   }
+   const rounds = (entry: StepSong) => Math.floor(turns(entry) / staysIn(step, piano ? all : list));
+@@ -268,7 +271,7 @@ export function songToday(step: Step, list: StepSong[], songs: SongFacts[], prog
+   const played = list.reduce((sum, entry) => sum + turns(entry), 0);
+   return open.length && !(last && played % 2)
+     ? [...open].sort((a, b) => rounds(a) - rounds(b))[0]
+-    : [...finished].sort((a, b) => turns(a) - turns(b))[0];
++    : fewest(finished);
+ }
+ 
+ /** The chords a card shows. The shape "G 1-2-3-4" is a way to play G. */
+@@ -333,8 +336,14 @@ export function reached(step: Step, progress: Progress): boolean {
+   return drill.kind === 'strings' && last >= 4;
+ }
+ 
+-/** The form of an exercise in a session of its step, counted from 0. It changes every three sessions, or as often as the step says. */
+-const formAt = (step: Step, session: number): number => Math.floor(session / (step.turn ?? 3)) % step.drills.length;
++/**
++ * The form of an exercise in a session of its step, counted from 0. It changes every three sessions, or as often as the step
++ * says, and in the order the step gives them.
++ */
++function formAt(step: Step, session: number): number {
++  const turn = Math.floor(session / (step.turn ?? 3)) % step.drills.length;
++  return step.order?.[turn] ?? turn;
++}
+ /** The form of the exercise for today. */
+ export const formToday = (step: Step, progress: Progress): number => formAt(step, sessionsOn(progress, step.id));
+ /** The chords of an exercise, called as the cards call them. */
+diff --git a/app/src/lessons/types.ts b/app/src/lessons/types.ts
+index da861d7..e453dd3 100644
+--- a/app/src/lessons/types.ts
++++ b/app/src/lessons/types.ts
+@@ -200,6 +200,11 @@ export interface Step {
+   mistakes: Mistake[];
+   /** One exercise in several forms. Every third session brings the next one, so that a long step does not get dull. */
+   drills: Drill[];
++  /**
++   * The exercises in the order in which they come, by their place in the list, when that is another one than in the list.
++   * Their results are kept by place, so a new first one cannot simply stand first.
++   */
++  order?: number[];
+   songs: StepSong[];
+   /** Questions that say whether it is good enough to go on. They ask for less than the check. */
+   enough: string[];
+diff --git a/docs/TEACHING.md b/docs/TEACHING.md
+index 124ff1c..cba8ad6 100644
+--- a/docs/TEACHING.md
++++ b/docs/TEACHING.md
+@@ -114,7 +114,7 @@ The cards and the common mistakes of any step can be read on the Road, behind "R
+ - Songs in which you play only one chord and the app plays the others, and songs of which you play only the first bars. They make a real song possible before all its chords are there.
+ - The first speed of a song, worked out from your own count of changes.
+ - That counting works better than a feeling. Studies only show that people judge themselves better once they have learned a clear scale (Kruse 2006), and that they expect too much right after a drill (Simon and Bjork 2001; Abushanab and Bishara 2013).
+-- At the piano, steps 2 to 7: five or six songs, or parts of songs, in a step, and one evening for each. The card, the exercise and the song of an evening are about the same bars where that was possible, and what the questions at the end of the step ask about comes more than once. After a "Not yet" the song of these questions comes again on the same evening, unless it has reached its last speed already; then the others go on taking turns. The evening after that brings another song, so nobody plays the same one every evening, also when none of them goes through, or when only that one is left. Five minutes repeat the exercise and the song of last time, and several short sessions in a row go back from there, song by song. Nobody has tried whether one evening is enough for a tune with both hands.
++- At the piano, steps 2 to 7: four to six songs, or parts of songs, in a step, and one evening for each. In steps 4 and 5, the first ones with both hands, a song for both hands has two evenings, one after the other. The card, the exercise and the song of an evening are about the same bars where that was possible, and what the questions at the end of the step ask about comes more than once. After a "Not yet" the song of these questions comes again on the same evening, unless it has reached its last speed already; then the others go on taking turns. The evening after that brings another song, so nobody plays the same one every evening, also when none of them goes through, or when only that one is left. Five minutes repeat the exercise and the song of last time, and several short sessions in a row go back from there, song by song. Nobody has tried whether one or two evenings are enough for a tune with both hands.
+ - Leaving steps out, in both ways. Nobody has tried them with a player: whether ten sentences place someone well, whether people tick too much, whether a week is the right wait before a step comes back, whether one short check is enough to find what was missed, and whether the checks should begin with the last step that was left out and not with the first.
+ - The whole road takes about 155 sessions from nothing, or 52 weeks. For comparison: Trinity counts 40 hours for its first level and 60 for Grade 1, lessons included. You will skip a good part of it.
+ 
+diff --git a/tools/tests/app/piano-days.js b/tools/tests/app/piano-days.js
+index 0120d5c..38a4e0f 100644
+--- a/tools/tests/app/piano-days.js
++++ b/tools/tests/app/piano-days.js
+@@ -64,12 +64,13 @@ module.exports = async ({ ok, newPage, site }) => {
+   // ---------- by ear ----------
+   {
+     // The first try of the day is the exercise of last time, and it says which song it means.
+-    const { read, tap, close, faults } = await openAt(before('tune-by-ear', 1, { tempos: { 'drill tune-by-ear 0': [{ at: NOW - DAY, n: 2 }] } }));
++    const { drills, order } = steps[stepAt('tune-by-ear')];
++    const [first, second] = order.map((place) => drills[place]);
++    const { read, tap, close, faults } = await openAt(before('tune-by-ear', 1, { tempos: { [`drill tune-by-ear ${order[0]}`]: [{ at: NOW - DAY, n: 2 }] } }));
+     let now = await read();
+     for (let i = 0; i < 12 && now.kind !== 'cold'; i++) now = now.running || now.answers.length ? await tap(now.answers.length ? 'answer' : 'main') : await tap(now.side.includes('Skip') ? 'side' : 'main', now.side.includes('Skip') ? 'Skip' : undefined);
+-    const [first, second] = steps[stepAt('tune-by-ear')].drills;
+     ok(now.kind === 'cold' && now.title === first.name, 'The first try of the day is the exercise of last time', now.title);
+-    ok(/Jingle Bells, bars 1 to 4\. Start on E with finger 3/.test(now.say), 'It says which song and which bars', now.say);
++    ok(/Gubben Noak, bars 5 to 8\. Start on E with finger 3/.test(now.say), 'It says which song and which bars', now.say);
+     for (let i = 0; i < 6 && now.kind !== 'drill'; i++) now = await tap(now.side.includes('Skip') ? 'side' : 'main', now.side.includes('Skip') ? 'Skip' : undefined);
+     ok(now.title === second.name, 'The exercise itself is the next one', now.title);
+     fits(faults, 'The start of an evening');
+diff --git a/tools/tests/app/piano-shell.js b/tools/tests/app/piano-shell.js
+index 3471e17..ae672ea 100644
+--- a/tools/tests/app/piano-shell.js
++++ b/tools/tests/app/piano-shell.js
+@@ -343,7 +343,7 @@ module.exports = async ({ ok, newPage, site }) => {
+ 
+       // The page before the skip.
+       await twice('.bp-card [data-do=skip]');
+-      ok((await text('.bp-move h1')) === 'Skip to step 6?' && /You leave out Step 5 · Two whole songs Songs: Ode to Joy, Jingle Bells, Vi äro musikanter and 2 more You did 2 of about 8 sessions You land on Step 6 · Notes without a gap Goal: /.test(await text('.bp-move .bp-card')), 'It opens the page before the skip, and a double tap skips nothing', await text('.bp-move .bp-card'));
++      ok((await text('.bp-move h1')) === 'Skip to step 6?' && /You leave out Step 5 · Two whole songs Songs: Ode to Joy, When the Saints Go Marching In, Gubben Noak and 2 more You did 2 of about 9 sessions You land on Step 6 · Notes without a gap Goal: /.test(await text('.bp-move .bp-card')), 'It opens the page before the skip, and a double tap skips nothing', await text('.bp-move .bp-card'));
+       ok(!(await wordsOf(page)) && (await page.locator('.bp-move .chordbox').count()) === 0, 'The page has no word and no picture of the guitar', await wordsOf(page));
+       await tap(`[data-stop=${STEPS[7]}]`);
+       ok((await text('.bp-move h1')) === 'Skip to step 8?' && /You leave out 5 · Two whole songs 6 · Notes without a gap 7 · The hand moves You land on Step 8 · Two notes: C and G7 Goal: .* New chords: C, G7 Tap a later stop/.test(await text('.bp-move .bp-card')), 'A later stop moves the landing place, and the new chords of the step are named', await text('.bp-move .bp-card'));
+diff --git a/tools/tests/lessons.mjs b/tools/tests/lessons.mjs
+index d5b78c4..cafde50 100644
+--- a/tools/tests/lessons.mjs
++++ b/tools/tests/lessons.mjs
+@@ -250,6 +250,8 @@ function checkScreenAndSound(step, taught) {
+ /** The app plays and counts. It must never say that it heard or saw the player. */
+ const PRETENDS = /\b(the app|it|we|i)\s+(hears?|heard|listens?|listened|sees?|saw|notices?|noticed|detects?|recogni[sz]es?)\b/i;
+ const everyText = (value) => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(everyText) : []);
++/** The tone of every text on both roads: it hears nothing, and it has no dash as a pause and no exclamation mark. One song has a mark in its title. */
++const checkTone = (step) => { for (const text of everyText(step)) { need(!PRETENDS.test(text), `sounds as if the app had heard something: ${text}`); need(!/[\u2013\u2014]| - |  /.test(text), `odd dash or space: ${text}`); need(!text.replaceAll('Oh! Susanna', '').includes('!'), `an exclamation mark: ${text}`); } };
+ 
+ const taught = new Set();
+ const ids = new Set();
+@@ -301,7 +303,7 @@ steps.forEach((step, n) => {
+   if (go) { const tool = tools.find((t) => t.kind === 'changes'); const drill = step.drills.find((d) => d.kind === 'changes'); need(drill.target === go && (!tool || (tool.enough ?? tool.target) === go), `${go} changes are enough to go on, but the exercise asks for ${drill.target} and a review for ${tool?.enough ?? tool?.target}`); }
+   need(step.sessions >= 2 && step.sessions <= 15, `${step.sessions} sessions`);
+   need(step.from.length >= 2 && step.from.every(([, page]) => /^https:\/\//.test(page)), 'the sources');
+-  for (const text of everyText(step)) { need(!PRETENDS.test(text), `sounds as if the app had heard something: ${text}`); need(!text.includes(' \u2014 ') && !text.includes('  '), `odd dash or space: ${text}`); }
++  checkTone(step);
+   checkScreenAndSound(step, taught);
+ });
+ 
+@@ -734,6 +736,7 @@ where = 'the steps after the F chord';
+   for (const [ask, name] of [
+     ['Did at most two chords in each round come late?', 'Two hard pairs'], ['In bars 7 and 8 of Jingle Bells', 'The hop'], ['In the blues, did you find', 'The end of the blues'],
+     ['Did the strum go on while you read?', 'Talk over it'], ['Did the low G in bar 12 come right on beat 3?', 'The third line'], ['Was the tune louder than the low notes', 'As soft as you can'],
++    ['Did you get from bar 1 to bar 12', 'Gubben Noak by ear'], ['Were at most three notes wrong?', 'Gubben Noak by ear'], ['Did the long C in bar 4 last', 'Only the rhythm'], ['Did the left hand find C, F and G', 'From low note to low note'],
+     ['Did F come on the 1 of bar 5', 'Oh, what fun'], ['Did you hold “world” in bar 2', 'Eight keys down'], ['Did you find Dm without looking it up?', 'One easy pair, one hard'], ['Were you as fast in the last line', 'When the click goes quiet'],
+   ]) {
+     const found = [...steps, ...pianoSteps].flatMap((one) => one.check.items.flatMap((item, i) => (item.ask.startsWith(ask) ? [one.drills[plan.gapForm(one, i)].name] : [])));
+@@ -824,6 +827,7 @@ where = 'the first evening';
+ 
+ if (keep) fs.mkdirSync(`${keep}-piano`, { recursive: true });
+ if (piano.steps.length) {
++  for (const step of piano.steps) { where = `piano, ${step.id}`; checkTone(step); }
+   const { walk: play, winter: placed, open: asked } = walkerOf(piano);
+   placed();
+   asked();
+@@ -902,7 +906,7 @@ if (piano.steps.length) {
+     }
+     return { progress: next.progress, played };
+   };
+-  const named = (entry) => `${entry?.id}${entry?.bars ? ` ${entry.bars}` : ''}, level ${entry?.level}`;
++  const named = (entry) => `${entry?.id}${entry?.bars ? ` ${entry.bars.join('-')}` : ''}, level ${entry?.level}${entry?.hand ? `, hand ${entry.hand}` : ''}`;
+   for (const step of piano.steps) {
+     where = `piano, ${step.id}, its songs`;
+     const [goal, other] = step.songs;
+@@ -911,12 +915,27 @@ if (piano.steps.length) {
+     const five = evening(middle, SPRING, 'short');
+     need(five.played.length === 1 && five.played[0] === other, `five minutes after ${named(other)} bring ${five.played.map(named)}`);
+     need(JSON.stringify(five.progress.turns) === JSON.stringify(middle.turns), `five minutes count as the evening of ${named(other)}`);
++    const repeated = days.begin(piano, middle, SPRING, 'short').blocks.find(({ kind }) => kind === 'drill')?.form;
++    const practised = plan.formToday(step, { ...middle, sessions: middle.sessions.slice(0, -1) });
++    need(repeated === practised, `five minutes bring "${step.drills[repeated]?.name}", and the exercise of last time was "${step.drills[practised].name}"`);
++    // When every song has reached its last speed they go on taking turns, also after a "Not yet". One in which the app plays a hand
++    // asks for less than the others, and it has fewer speeds and so fewer evenings: without a rule for it a step for both hands
++    // would end with one hand.
++    for (const asked of [{}, { [step.id]: 0 }]) {
++      let over = { ...inStep(step, []), asked, tempos: Object.fromEntries(step.songs.map((entry) => [pieces.songKey(entry), [{ at: SPRING - DAY, n: entry.tempos.at(-1) }]])) };
++      for (let i = 0; i < 2 * step.songs.length; i++) {
++        const entry = plan.songToday(step, step.songs, piano.songs, over, SPRING);
++        need(!entry.hand, `when all songs went through${asked[step.id] === 0 ? ', after a "Not yet"' : ''}, ${named(entry)} comes before the ones with nothing left out`);
++        over = plan.turned(over, step, entry);
++      }
++    }
+     // After a "Not yet" the song comes that the questions are about, also when it was the song of last time and has had more
+     // evenings than the others, and then another one. After that the app asks again.
+     const asked = evening(inStep(step, [...step.songs, goal], step.sessions), SPRING, 'long');
+     need(asked.played[0] === goal, `after a "Not yet" comes ${named(asked.played[0])}, not ${named(goal)}`);
+     const then = evening(asked.progress, SPRING + DAY, 'long');
+     need(then.played[0].id !== goal.id, `on the two evenings after a "Not yet" there is only ${named(goal)}`);
++    if (step.id === 'tune-by-ear') need(!then.played[0].bars, `the second evening after a "Not yet" goes back to ${named(then.played[0])}`);
+     need(!plan.enoughDue(step, asked.progress) && plan.enoughDue(step, then.progress), 'two sessions after a "Not yet" the app does not ask again');
+     // For someone who finds the step hard no song goes through. The song of the questions comes on every second evening, the
+     // others take turns between, and five minutes still repeat what was played last.
+@@ -957,25 +976,153 @@ if (piano.steps.length) {
+     const once = inStep(step, waiting.slice(0, 1), 1, 1);
+     if (waiting.length > 1 && waiting.length < step.songs.length && step.sessions - 1 < 2 * (step.songs.length - 1)) need(plan.songToday(step, waiting, piano.songs, once, SPRING, step.songs) !== waiting[0], `${named(waiting[0])} has two evenings, and then the time is short for the songs that wait`);
+   }
++
++  // --- the evenings of steps 2, 4 and 5 ---
++  // There the card, the exercise and the song of an evening are written for each other. This is how they come to somebody who
++  // begins from nothing and for whom all goes well. Whoever changes these steps reads their evenings anew and writes them here.
++  const EVENINGS = {
++    'tune-by-ear': [
++      'Ears first | Gubben Noak by ear | gn, level 1', 'Five fingers, five keys | The first line by ear | jb 1-8, level 1', 'Let the key come up | Only the rhythm | nw, level 1',
++      'Count to four | The second line and the end | jb, level 1', 'Two misses? Make it smaller | Gubben Noak by ear | gn, level 4, hand r',
++    ],
++    'both-hands': [
++      'Where the left hand lives, Together on the 1 | First line, both hands | ml, level 2', 'The lower staff | First line, both hands | ml, level 2',
++      'Tap it before you play it | The low F, both hands | sa 1-12, level 2', 'Stop on the next 1 | The low F, both hands | sa 1-12, level 2',
++      'A left hand without a sound | Touch, then sound | gn, level 2, hand r', '| Touch, then sound | oj 1-4, level 2',
++      '| First line, both hands | oj 1-4, level 2', '| First line, both hands | ml, level 2',
++    ],
++    'two-whole-songs': [
++      'Three low notes, one place | From low note to low note | sa, level 2', 'Think of it on 4 | From low note to low note | sa, level 2',
++      'Two low notes in one bar | Two low notes in a bar | oj, level 2', 'One line, not the whole song | Two low notes in a bar | oj, level 2',
++      'The tune sings | As soft as you can | gn, level 2', 'Sleep on it | As soft as you can | gn, level 2',
++      '| From low note to low note | vm, level 2', '| From low note to low note | vm, level 2', '| Two low notes in a bar | lb, level 3, hand l',
++    ],
++  };
++  /** The songs of the same evenings for somebody who does all speeds of a song at once. Each has one evening, and then they come again. */
++  const AT_ONCE = {
++    'both-hands': ['ml, level 2', 'gn, level 2, hand r', 'sa 1-12, level 2', 'oj 1-4, level 2', 'ml, level 2', 'sa 1-12, level 2', 'oj 1-4, level 2', 'ml, level 2'],
++    'two-whole-songs': ['sa, level 2', 'vm, level 2', 'oj, level 2', 'gn, level 2', 'oj, level 2', 'lb, level 3, hand l', 'sa, level 2', 'gn, level 2', 'vm, level 2'],
++  };
++  /** Two songs are called by less than their title. */
++  const CALLED = { sa: 'When the Saints', nw: 'Largo' };
++  const speaksOf = (text, { songs: own }) => new Set(own.map(({ id }) => id).filter((id) => text.includes(CALLED[id] ?? piano.songs.find((song) => song.id === id).title)));
++  /**
++   * The evenings of every step up to the fifth, by the step of their song. So many speeds of the song go through in each, and
++   * so many days lie between two of them. `own` says which of the two echoes at the start are from the song of the evening.
++   */
++  const walked = (speeds, every = 1.6) => {
++    const evenings = {};
++    let progress = { ...store.noProgress(), start: 'nothing' };
++    for (let now = SPRING; !progress.done['two-whole-songs'] && now < SPRING + 90 * DAY; now += every * DAY) {
++      let next = { day: days.begin(piano, progress, now, 'long'), progress };
++      const [cards, exercises, mistakes, sung] = [[], [], [], []];
++      let of;
++      while (!days.isOver(next.day)) {
++        const block = days.blockOf(next.day);
++        const step = piano.steps.find(({ id }) => id === block.step);
++        if (block.kind === 'enough') next = days.decided(next.day, piano, next.progress, true, now);
++        if (block.kind === 'check') next = days.checked(next.day, piano, next.progress, block.items.map(() => true), now);
++        if (block.kind === 'card') cards.push(...block.points.map((n) => step.points[n].title));
++        if (block.kind === 'drill') {
++          const { name, bits } = step.drills[block.form];
++          exercises.push(name);
++          // By ear two bits work on the first evening of an exercise and all of them on its second. So step 3 is over after five sessions.
++          if (bits) next.progress = plan.drilled(next.progress, step, block.form, next.progress.tempos[plan.drillKey(step, block.form)] ? bits.length : 2, now);
++        }
++        if (block.kind === 'watch' && !block.old) mistakes.push({ step, ...step.mistakes[block.mistake] });
++        if (block.kind === 'song') {
++          const entry = step.songs[block.nth];
++          const key = pieces.songKey(entry);
++          for (let i = 0; i < speeds; i++) next.progress = { ...next.progress, tempos: { ...next.progress.tempos, [key]: store.addScore(next.progress.tempos[key], pieces.nextTempo(entry, store.lastOf(next.progress.tempos[key])), now) } };
++          sung.push(entry);
++          of = step;
++        }
++        next = days.onward({ ...next.day, seconds: 900 }, piano, next.progress, now);
++      }
++      // The warm-up comes before "Good enough to go on?", so on the first evening of a step its echoes are from the step before.
++      const before = plan.currentStep(piano.steps, progress, now);
++      const bars = piano.songs.find(({ id }) => id === sung[0].id).piano.tune.map((notes) => notes.map(({ beats }) => beats).join(' '));
++      const own = of === before && bars.length > 0 && [0, 1].map((i) => before.rhythms[(progress.sessions.length + i) % before.rhythms.length]).map((echo) => bars.some((bar, i) => `${bar} | ${bars[i + 1]}` === echo));
++      (evenings[of.id] ??= []).push({ is: [cards, exercises, sung.map(named)].map((list) => list.join(', ')).join(' | ').trim(), sung, own });
++      // A mistake that sends the player to some bars of a song waits for that song: before it came in this step, its low notes are unknown.
++      for (const { step, mistake, notice, fix } of mistakes) for (const id of speaksOf(`${notice} ${fix}`, step)) need(evenings[step.id]?.some(({ sung: list }) => list.some((entry) => entry.id === id)), `"${mistake}" speaks of ${id}, which has not come in ${step.id} yet`);
++      progress = next.progress;
++    }
++    return evenings;
++  };
++  for (const [speeds, who] of [[1, 'one speed'], [2, 'two speeds'], [9, 'all speeds']]) {
++    where = `piano, the evenings of someone who plays ${who} of a song in an evening`;
++    const came = walked(speeds);
++    for (const [id, planned] of Object.entries(EVENINGS)) {
++      where = `piano, ${id}, the evenings of someone who plays ${who} of a song in an evening`;
++      const list = speeds === 9 && AT_ONCE[id] ? planned.map((evening, i) => evening.replace(/[^|]+$/, ` ${AT_ONCE[id][i]}`)) : planned;
++      need(came[id]?.length === list.length, `there are ${came[id]?.length}, not ${list.length}`);
++      list.forEach((evening, i) => need(came[id]?.[i]?.is === evening, `evening ${i + 1} is "${came[id]?.[i]?.is}", not "${evening}"`));
++      // The echo prepares the song: in step 2 the first of the two does, in steps 4 and 5 one of them, and there one evening may be without.
++      const echoes = (came[id] ?? []).flatMap(({ is, own }) => (own ? [{ is, own }] : []));
++      const without = echoes.filter(({ own }) => !(id === 'tune-by-ear' ? own[0] : own.includes(true)));
++      need(speeds === 9 || without.length <= (id === 'tune-by-ear' ? 0 : 1), `the echo is not from the song on these evenings: ${without.map(({ is }) => is).join(' / ')}`);
++      // In the first weeks with both hands a new piece has two evenings, one after the other. After a week without it, it is new again.
++      if (speeds < 9 && id !== 'tune-by-ear') for (const entry of piano.steps.find((step) => step.id === id).songs.filter(({ hand }) => !hand)) {
++        const first = (came[id] ?? []).findIndex(({ sung }) => sung.includes(entry));
++        need(first >= 0 && came[id][first + 1]?.sung.includes(entry), `${named(entry)} comes on evening ${first + 1} for the first time, and not again on the next one`);
++      }
++    }
++  }
++  // A question of an earlier step pushes a mistake back by an evening. Here none comes in between, so every mistake comes as early as it can.
++  where = 'piano, the evenings of someone who plays very often';
++  walked(1, 0.2);
++  // A tune that comes back whole has new bars for both hands. So it begins no faster than its first part did.
++  const [hands, wholes] = ['both-hands', 'two-whole-songs'].map((id) => piano.steps.find((step) => step.id === id));
++  where = `piano, ${wholes.id}, its speeds`;
++  for (const part of hands.songs.filter(({ bars }) => bars)) {
++    const whole = wholes.songs.find(({ id, hand }) => id === part.id && !hand);
++    need(whole?.tempos[0] <= part.tempos[0], `${named(whole)} begins at ${whole?.tempos[0]}, and ${named(part)} began at ${part.tempos[0]}`);
++  }
++  // When a question of step 1 takes the place of a card in step 2, the song that goes with this card waits as well.
++  where = 'piano, tune-by-ear, a card that is put off';
++  for (const cards of [3, 4]) {
++    const before = EVENINGS['tune-by-ear'].slice(0, cards).map((evening) => two.songs.find((entry) => evening.endsWith(`| ${named(entry)}`)));
++    const late = { ...inStep(two, before, cards, cards), gaps: { [one.id]: { items: [0], left: 3 } } };
++    const { nth } = plan.planSession(piano.steps, piano.songs, late, SPRING, 'long', 'piano').find(({ kind }) => kind === 'song');
++    need(before.includes(two.songs[nth]), `without card ${cards + 1} comes ${named(two.songs[nth])}`);
++  }
+ } else console.log('piano: there are no steps yet');
+ 
+ // ---------- what is stored by its place ----------
+ 
+ // How many cards of a step were shown is stored as a number, and a mistake or an exercise by its place in the list of the
+-// step. places.json has the cards, mistakes and exercises of every step as they stood in version 0.10.0. A new one goes to
+-// the end of its list. In the middle a new card would never come and an old one twice, and a new exercise would get the
+-// numbers of an old one. When one only gets another name, change its name in places.json as well.
++// step. places.json has the cards, mistakes and exercises of every step in their order. A new one goes to the end of its list.
++// In the middle a new card would never come and an old one twice, and a new exercise would get the numbers of an old one. When
++// one only gets another name, change its name in places.json as well. An exercise about a song stands there with this song, its
++// level and its bars, or its bits by ear. It can keep its name and get another tune, and then the speeds of the old tune count
++// for the new one: whoever wants that writes the new song into places.json.
+ {
+   const places = JSON.parse(fs.readFileSync(new URL('places.json', import.meta.url), 'utf8'));
++  const written = ({ name, song, within, bits }) => {
++    const bars = within ?? bits ?? song?.bars;
++    return song ? [name, [song.id, song.part, song.level && `level ${song.level}`].filter(Boolean).join(' '), ...(bars ? [bars] : [])] : name;
++  };
+   for (const { instrument, steps: all } of [guitar, piano]) for (const [id, lists] of Object.entries(places[instrument])) {
+     where = `${instrument}, ${id}`;
+     const step = all.find((one) => one.id === id);
+     if (!need(step, 'this step is gone')) continue;
+-    const now = [step.points.map(({ title }) => title), step.mistakes.map(({ mistake }) => mistake), step.drills.map(({ name }) => name)];
+-    lists.forEach((list, i) => list.forEach((name, n) => need(now[i][n] === name, `${['card', 'mistake', 'exercise'][i]} ${n + 1} was "${name}" and is "${now[i][n]}"`)));
++    const now = [step.points.map(({ title }) => title), step.mistakes.map(({ mistake }) => mistake), step.drills.map(written)].map((list) => list.map((one) => JSON.stringify(one)));
++    lists.forEach((list, i) => list.forEach((was, n) => need(now[i][n] === JSON.stringify(was), `${['card', 'mistake', 'exercise'][i]} ${n + 1} was ${JSON.stringify(was)} and is ${now[i][n]}`)));
+   }
+ }
+ 
++// A step can give its exercises another order than the list has. It names each place once, and they come in this order.
++for (const { instrument, steps: all } of [guitar, piano]) for (const step of all.filter(({ order }) => order)) {
++  where = `${instrument}, ${step.id}, the order of its exercises`;
++  need([...step.order].sort((a, b) => a - b).join() === [...step.drills.keys()].join(), `it is ${step.order} for ${step.drills.length} exercises`);
++  const after = (sessions) => ({ ...store.noProgress(), sessions: Array.from({ length: sessions }, () => ({ at: SPRING, step: step.id, minutes: 15, long: true })) });
++  const came = step.order.map((_, turn) => plan.formToday(step, after(turn * (step.turn ?? 3))));
++  need(came.join() === step.order.join(), `it is ${step.order}, and they come as ${came}`);
++  // An exercise with a chord that no card has shown yet gives way to the one before it in the list, not to the one before it in this order.
++  need(!step.drills.some(({ kind }) => ['changes', 'strum', 'strings'].includes(kind)), 'an exercise with chords needs the order of the list');
++}
++
+ // ---------- leaving steps out: skip ahead, place me again, and the way back ----------
+ 
+ /** The tiles of an instrument: every step exists, stands in the order of the road, and belongs to one tile only. */
+diff --git a/tools/tests/piano-road.mjs b/tools/tests/piano-road.mjs
+index d4d0b09..233197b 100644
+--- a/tools/tests/piano-road.mjs
++++ b/tools/tests/piano-road.mjs
+@@ -1,7 +1,9 @@
+ // Checks the road for the piano without a browser: the words are short enough for their pages, every song, bar, key,
+ // drawing and rhythm it names exists, no step asks for a chord before it was taught, and the speeds and sessions add up.
+-// What the words beside a tune say about its fingers and about bars that come again is compared with its notes.
+-// And every tune is whole on each of its five levels: no note is lost between the two hands.
++// What the words beside a tune say about its fingers and about bars that come again is compared with its notes, and the bars
++// and speeds they name with the ones the exercise, the button and the check have. What the sentences of the first five steps
++// say about the notes is in piano-words.mjs. And every tune is whole on each of its five levels: no note is lost between the
++// two hands.
+ //   node tools/tests/piano-road.mjs [id of a step …]
+ import fs from 'node:fs';
+ import path from 'node:path';
+@@ -132,6 +134,22 @@ function checkWords(text, { id }, what) {
+     need(to - from === last - first && Array.from({ length: to - from + 1 }, (_, i) => notes(from + i) && notes(from + i) === notes(first + i)).every(Boolean), `${what}: it is not so in ${song.title}: "${said}"`);
+   }
+ }
++/** The numbers in the words are the ones the page has: the bars and the speed of a goal, the bars an exercise begins with, the ones on the button "Bars 12 to 15 first", and the speed of a check. */
++function checkGoal({ how, goal, within, start, bars, target }, name) {
++  if (!within) return;
++  const [said, from, to] = /\bBars (\d+) to (\d+)/.exec(goal) ?? [];
++  need(!said || `${from},${to}` === `${within}`, `${name}: the goal says "${said}", and the exercise has the bars ${within}`);
++  const [, speed] = /\bat (?:speed )?(\d+)\b/.exec(goal) ?? [];
++  need(!speed || Number(speed) === target, `${name}: the goal says ${speed}, and it ends at ${target}`);
++  need(!start || new RegExp(`\\bbars ${start} and ${start + bars - 1}\\b`, 'i').test(how), `${name} begins with the bars ${start} to ${start + bars - 1}, and its words do not say so`);
++}
++const checkFirst = ({ how, loop }, name) => {
++  for (const [said, a, b, c, d] of how.matchAll(/\b(?:begin|start) with bars (\d+) to (\d+)|\bBars (\d+) to (\d+) first/gi)) need(`${loop}` === `${a ?? c},${b ?? d}`, `${name}: "${said}", and the button has the bars ${loop}`);
++};
++function checkSpeeds(task, tools, name) {
++  const played = tools.flatMap((tool) => (tool.kind === 'song' ? tool.song.tempos.slice(0, 1) : []));
++  for (const text of [task, ...tools.map((tool) => tool.song?.how ?? '')]) for (const [, speed] of played.length ? text.matchAll(/\bat (\d+)\b/g) : []) need(played.includes(Number(speed)), `${name}: "${text}" says ${speed}, and it is played at ${played}`);
++}
+ const known = (taught) => (chord) => need(taught.has(chord), `${chord} was not taught yet`);
+ function checkExercise(drill, taught, name) {
+   const barsOf = (entry) => (entry.bars ? entry.bars[1] - entry.bars[0] + 1 : songs.get(entry.id)?.chords.length ?? 0);
+@@ -139,7 +157,7 @@ function checkExercise(drill, taught, name) {
+     case 'tries': return checkShow(drill.show);
+     case 'click': return need(drill.beats >= 2 && drill.beats <= 6 && drill.tempo >= 40 && drill.tempo <= 140, `${name}: strange click`);
+     case 'changes': drill.pairs.flat().forEach(known(taught)); need(drill.hand && drill.notes, `${name}: say which hand and how many notes`); return need(drill.pairs.length > 0 && drill.pairs.length <= 3 && drill.target >= 12 && drill.target <= 40, `${name}: a strange goal`);
+-    case 'loop': checkSong(drill.song, taught, name); need(drill.within[0] >= 1 && drill.within[1] <= barsOf(drill.song) && drill.within[1] - drill.within[0] + 1 >= drill.bars && drill.bars >= 1, `${name}: bars ${drill.within} of ${barsOf(drill.song)}`); return need(drill.from < drill.target && drill.from >= 40, `${name}: speeds from ${drill.from} to ${drill.target}`);
++    case 'loop': checkSong(drill.song, taught, name); need(drill.within[0] >= 1 && drill.within[1] <= barsOf(drill.song) && drill.within[1] - drill.within[0] + 1 >= drill.bars && drill.bars >= 1, `${name}: bars ${drill.within} of ${barsOf(drill.song)}`); need(!drill.start || (drill.start >= drill.within[0] && drill.start + drill.bars - 1 <= drill.within[1]), `${name} cannot begin with bar ${drill.start}`); return need(drill.from < drill.target && drill.from >= 40, `${name}: speeds from ${drill.from} to ${drill.target}`);
+     case 'song': checkSong(drill.song, taught, name); return need(drill.minutes >= 1 && drill.minutes <= 4, `${name}: ${drill.minutes} minutes`);
+     case 'copy': checkSong(drill.song, taught, name); need(drill.bits.length >= 2 && drill.bits.length <= 5, `${name}: ${drill.bits.length} bits`); return drill.bits.forEach(([a, b]) => need(a >= 1 && a <= b && b <= barsOf(drill.song) && b - a < 4, `${name}: a bit of the bars ${a} to ${b}`));
+     case 'read': need(drill.starts.length > 0 && drill.starts.every((key) => (drill.hand === 'l' ? key >= 41 && key <= 60 : key >= 60 && key <= 77)), `${name}: strange first keys ${drill.starts}`); return need(checkRhythm(drill.rhythm, name) === 2, `${name}: the rhythm of a line has two bars`);
+@@ -170,19 +188,20 @@ for (const step of steps) {
+   short('the task of the check', task, 62); if (first) short('what to do first', first, 30); need(!read, 'a text to read out loud is only for the guitar'); checkShow(show);
+   need(items.length >= 3 && items.length <= 4, `the check has ${items.length} questions`);
+   tools.forEach((tool, i) => checkExercise(tool, taught, `tool ${i + 1} of the check`));
++  checkSpeeds(task, tools, 'the check');
+   need(tools.length <= 3, `${tools.length} tools in the check`);
+   for (const { ask, card, fix, alone } of items) {
+     need(ask.endsWith('?'), `not a question: ${ask}`); short(`"${ask}"`, ask, 26);
+     need(card === undefined || step.points[card], `card ${card} of "${ask}"`); need(fix === undefined || step.mistakes[fix], `mistake ${fix} of "${ask}"`); need(card !== undefined || fix !== undefined, `"${ask}" leads nowhere`);
+-    if (alone) { short(`alone "${ask}"`, alone.task, 40); checkShow(alone.show); need(!alone.read, 'read'); alone.tools.forEach((tool) => checkExercise(tool, taught, `alone "${ask}"`)); } else need(tools.length > 0, `"${ask}" comes back alone and has nothing to do`);
++    if (alone) { short(`alone "${ask}"`, alone.task, 40); checkShow(alone.show); need(!alone.read, 'read'); alone.tools.forEach((tool) => checkExercise(tool, taught, `alone "${ask}"`)); checkSpeeds(alone.task, alone.tools, `alone "${ask}"`); } else need(tools.length > 0, `"${ask}" comes back alone and has nothing to do`);
+     if (/or more changes/.test(ask)) need([...tools, ...(alone?.tools ?? [])].some((tool) => tool.kind === 'changes' && tool.pairs.some(([a, b]) => ask.includes(`${a} and ${b}`))), `no count belongs to "${ask}"`);
+   }
+   // Every exercise has its turn within the usual number of sessions.
+   need((step.turn ?? 3) >= 1 && Math.ceil(step.sessions / (step.turn ?? 3)) >= step.drills.length || step.id === 'sit-and-sound', `with ${step.turn ?? 3} sessions for each exercise ${step.drills.length} exercises do not fit into ${step.sessions}`);
+   need(step.drills.length >= 1 && (step.sessions <= 6 || step.drills.length > 1), `${step.drills.length} exercises for ${step.sessions} sessions`);
+-  for (const drill of step.drills) { need(words(drill.name) <= 6, `the name of "${drill.name}"`); short(`"${drill.name}"`, drill.how, 48); short(`the goal of "${drill.name}"`, drill.goal, 16); checkExercise(drill, taught, `"${drill.name}"`); if (drill.song) checkWords(drill.how, drill.song, `"${drill.name}"`); }
++  for (const drill of step.drills) { need(words(drill.name) <= 6, `the name of "${drill.name}"`); short(`"${drill.name}"`, drill.how, 48); short(`the goal of "${drill.name}"`, drill.goal, 16); checkExercise(drill, taught, `"${drill.name}"`); checkGoal(drill, `"${drill.name}"`); if (drill.song) checkWords(drill.how, drill.song, `"${drill.name}"`); }
+   need(step.songs.length >= 2 && step.songs.length <= 7, `${step.songs.length} songs`);
+-  for (const entry of step.songs) { checkSong(entry, taught); short(`"how" of ${entry.id}`, entry.how, 45); checkWords(entry.how, entry, `"how" of ${entry.id}`); }
++  for (const entry of step.songs) { checkSong(entry, taught); short(`"how" of ${entry.id}`, entry.how, 45); checkWords(entry.how, entry, `"how" of ${entry.id}`); checkFirst(entry, `"how" of ${entry.id}`); }
+   need(new Set(step.songs.map((s) => `${s.id} ${s.level} ${s.bars} ${s.part} ${s.hand}`)).size === step.songs.length, 'the same song twice in the same way');
+   need(step.enough.length >= 1 && step.enough.length <= 2 && step.enough.every((ask) => ask.endsWith('?')), 'the questions for going on');
+   need(step.sessions >= 2 && step.sessions <= 15, `${step.sessions} sessions`);
+@@ -209,6 +228,25 @@ if (!wanted.length) {
+   need(saints?.after === step.points.findIndex(({ show }) => show && 'staff' in show && show.staff.rests) + 1, 'When the Saints does not wait for the card that explains its rests');
+ }
+ 
++// ---------- the first songs for both hands: people stop where the low note changes, so the bars that are offered as the hard ones have such a change ----------
++if (!wanted.length) {
++  const { hardBars } = await load('lessons/songs.ts');
++  for (const step of steps.slice(3, 5)) for (const entry of step.songs.filter(({ level, hand }) => level === 2 && !hand)) {
++    where = step.id;
++    const song = songs.get(entry.id);
++    const { a, b } = hardBars(song, entry);
++    const low = arrange(excerpt(song.piano, entry), entry.level).bars.slice(a, b + 1).flatMap(({ left }) => left.flatMap(({ keys }) => keys));
++    need(new Set(low).size > 1, `the hard bars of ${song.title} are ${a + 1} to ${b + 1}, and the left hand has the same key in all of them`);
++  }
++}
++
++// ---------- the rhythms to echo in steps 2 to 5 are from two bars of a song of the same step ----------
++if (!wanted.length) for (const step of steps.slice(1, 5)) {
++  where = step.id;
++  const sung = new Set(step.songs.flatMap(({ id }) => { const bars = songs.get(id).piano.tune.map((notes) => notes.map(({ beats }) => beats).join(' ')); return bars.slice(1).map((bar, i) => `${bars[i]} | ${bar}`); }));
++  for (const rhythm of step.rhythms) need(sung.has(rhythm), `no song of the step has the rhythm ${rhythm}`);
++}
++
+ // ---------- the tunes: on every level each note is struck, by the right hand or, where the song says so, by the left thumb ----------
+ if (!wanted.length) {
+   const { standPiece } = await load('piano/stand.ts');
+diff --git a/tools/tests/piano-words.mjs b/tools/tests/piano-words.mjs
+new file mode 100644
+index 0000000..fc22629
+--- /dev/null
++++ b/tools/tests/piano-words.mjs
+@@ -0,0 +1,345 @@
++// What the sentences of the first five steps of the piano say about the notes, held against what the app plays: which finger,
++// which bar, which low note, on which beat. No rule can test this, because every sentence says something else. So each one is
++// quoted here, with the notes it speaks of. Whoever changes a sentence finds its old words missing here: then look at the notes
++// and write the new words down. A sentence that names a bar and is not quoted at all is a problem too. The pictures of a few
++// bars are compared with these bars as well: their notes, their fingers, and the beats that stand under them.
++// What can be said as a rule for every step is in piano-road.mjs.
++//   node tools/tests/piano-words.mjs
++import path from 'node:path';
++import { createRequire } from 'node:module';
++import { fileURLToPath, pathToFileURL } from 'node:url';
++
++globalThis.window = { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } };
++const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../app');
++const { runnerImport } = await import(pathToFileURL(createRequire(path.join(app, 'package.json')).resolve('vite')).href);
++const load = async (file) => (await runnerImport(path.join(app, 'src', file), { configFile: false, root: app, logLevel: 'error' })).module;
++const [{ steps }, { pianoLibrary }, { arrange }] = await Promise.all(['lessons/piano/road.ts', 'lessons/piano/songs.ts', 'piano/music/arrange.ts'].map(load));
++
++const problems = [];
++let count = 0;
++const plain = (text) => text.replaceAll('\u00a0', ' ');
++
++// ---------- the notes ----------
++
++const NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
++const nameOf = (key) => `${NAMES[key % 12]}${Math.floor(key / 12) - 1}`;
++const arranged = new Map();
++function piece(id, level) {
++  const name = `${id} ${level}`;
++  if (!arranged.has(name)) arranged.set(name, arrange(pianoLibrary.find((song) => song.id === id).piano, level));
++  return arranged.get(name);
++}
++/** The notes of one hand in a bar. Bars and beats are counted from 1, as on the page; bar 0 is what comes before the first bar. */
++const notes = (hand, id, bar, level) => ((bar ? piece(id, level).bars[bar - 1] : piece(id, level).pickup)?.[hand] ?? []).filter(({ keys }) => keys.length)
++  .map(({ keys, at, beats, fingers, word }) => ({ key: keys.map(nameOf).join('+'), at: at + 1, beats, finger: fingers[0], word }));
++/** Level 2 has the tune and one low note or two in a bar. That is how steps 4 and 5 play their songs. */
++const right = (id, bar, level = 2) => notes('right', id, bar, level);
++const left = (id, bar, level = 2) => notes('left', id, bar, level);
++/** The tune alone, as steps 1 to 3 play it. A few of its notes are for the left thumb. */
++const tune = (id, bar) => [...right(id, bar, 1), ...left(id, bar, 1)].sort((a, b) => a.at - b.at);
++const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
++const all = (id) => range(1, piece(id, 1).bars.length);
++const keys = (list) => list.map(({ key }) => key).join(' ');
++const fingers = (list) => list.map(({ finger }) => finger).join(' ');
++const beats = (list) => list.map((note) => note.beats).join(' ');
++const starts = (list) => list.map(({ at }) => at).join(' ');
++const sung = (list) => list.map(({ word }) => word).join(' ');
++/** Low notes by their letters: "C C G", or with their beats "G1 C3". */
++const lows = (id, bars) => bars.map((bar) => left(id, bar).map(({ key }) => key[0]).join('')).join(' ');
++const lowsOn = (id, bar) => left(id, bar).map(({ key, at }) => `${key[0]}${at}`).join(' ');
++const same = (id, bars, others) => bars.every((bar, i) => JSON.stringify(tune(id, bar)) === JSON.stringify(tune(id, others[i]).map((note, n) => ({ ...note, word: tune(id, bar)[n]?.word }))));
++/** Where a word is sung: every note with it. A bare word is found with its comma or its hyphen. */
++const where = (id, word) => [0, ...all(id)].flatMap((bar) => tune(id, bar).map((note) => ({ ...note, bar }))).filter((note) => note.word?.toLowerCase().replace(/[^\p{L}]/gu, '') === word);
++const white = (key) => 'CDEFGAB'.indexOf(key[0]) + 7 * Number(key.at(-1));
++
++// ---------- the sentences ----------
++
++const quoted = new Map();
++/** The text says these words, and what they say is so. `words` can be a pattern where two wordings are fine. */
++function says(text, words, is, should = true) {
++  count += 1;
++  const found = typeof words === 'string' ? (plain(text).includes(words) ? words : null) : words.exec(plain(text))?.[0] ?? null;
++  if (found === null) { problems.push(`these words are gone: "${words}", from "${plain(text).slice(0, 80)}…"`); return; }
++  quoted.set(text, [...(quoted.get(text) ?? []), found]);
++  if (JSON.stringify(is) !== JSON.stringify(should)) problems.push(`"${found}" is not so: it is ${JSON.stringify(is)}, not ${JSON.stringify(should)}`);
++}
++const step = (number) => steps[number - 1];
++const song = (number, id, which = () => true) => step(number).songs.find((entry) => entry.id === id && which(entry));
++const both = (id, bar) => [right(id, bar).map(({ at }) => at), left(id, bar).map(({ at }) => at)];
++
++// Step 1: three first lines.
++says(song(1, 'gn').how, 'Fingers: 1 1 1 3, then 2 2 2 4, then 3 3 2 2, and a long 1', [...range(1, 4).map((bar) => fingers(tune('gn', bar))), beats(tune('gn', 4))], ['1 1 1 3', '2 2 2 4', '3 3 2 2', '1', '4']);
++says(song(1, 'oj').how, '3 3 4 5, then 5 4 3 2, then 1 1 2 3, and last 3 2 2', range(1, 4).map((bar) => fingers(tune('oj', bar))), ['3 3 4 5', '5 4 3 2', '1 1 2 3', '3 2 2']);
++says(song(1, 'jb').how, 'finger 3 on E. Bars 1 and 2 are all E: short, short, long', [1, 2].map((bar) => [keys(tune('jb', bar)), fingers(tune('jb', bar)), beats(tune('jb', bar))]), Array(2).fill(['E4 E4 E4', '3 3 3', '1 1 2']));
++says(song(1, 'jb').how, 'Bar 3 jumps up and then far down: 3 5 1 2', [keys(tune('jb', 3)), fingers(tune('jb', 3))], ['E4 G4 C4 D4', '3 5 1 2']);
++says(song(1, 'jb').how, 'Bar 4 is one long 3', [fingers(tune('jb', 4)), beats(tune('jb', 4))], ['3', '4']);
++
++// Step 2, the cards and the mistakes.
++{
++  const { check, points, mistakes, drills, fun } = step(2);
++  const five = ['C4', 'D4', 'E4', 'F4', 'G4'];
++  const line = all('gn').flatMap((bar) => tune('gn', bar).map(({ key }) => key));
++  const again = line.filter((key, i) => key === line[i - 1]).length;
++  says(check.task, 'The thumb begins', [tune('gn', 1)[0].key, tune('gn', 1)[0].finger], ['C4', 1]);
++  says(check.items[0].ask, 'from bar 1 to bar 12', all('gn').length, 12);
++  says(check.items[2].ask, 'the long C in bar 4 last until the next 1', [keys(tune('gn', 4)), beats(tune('gn', 4))], ['C4', '4']);
++  says(points[1].text, 'All tunes in this step lie on these five keys', [...new Set(step(2).songs.flatMap(({ id }) => all(id).flatMap((bar) => tune(id, bar).map(({ key }) => key))))].sort(), five);
++  says(points[1].text, 'In bar 3 of Jingle Bells you jump from finger 5 to finger 1', fingers(tune('jb', 3)).includes('5 1'));
++  says(points[2].text, 'In Gubben Noak the same key often comes again at once', again > line.length / 3);
++  says(points[2].text, 'so does G in the slow Largo', keys(tune('nw', 1)), 'E4 G4 G4');
++  const [every, the, way] = ['all', 'the', 'way'].map((word) => where('jb', word).map(({ at, beats: long }) => [at, long]));
++  says(points[3].text, '“all” starts on 3 and lasts a little past 4', every, [[3, 1.5], [3, 1.5]]);
++  says(points[3].text, '“The” is short and comes just before the next 1', the, [[4.5, 0.5], [4.5, 0.5]]);
++  says(points[3].text, '“Way” fills a whole bar', way, [[1, 4], [1, 4]]);
++  says(points[4].text, 'only bar 6 of Gubben Noak: 5 4 4', fingers(tune('gn', 6)), '5 4 4');
++  says(points[4].text, /add (?:bar 7|the next bar): 2 2 2 2/, fingers(tune('gn', 7)), '2 2 2 2');
++  says(mistakes[0].notice, 'Bar 1 is perfect, and you have hardly played bar 8', step(2).songs.every(({ id }) => all(id).length >= 8));
++  says(mistakes[1].notice, 'After a long note in the Largo, or after “way” in Jingle Bells', beats(tune('nw', 4)), '4');
++  says(mistakes[1].fix, 'bars 1 and 4 of the Largo: 3, 4 for the long G, and 1, 2, 3, 4 for the D', [tune('nw', 1).at(-1), tune('nw', 4)[0]].map(({ key, at, beats: long }) => [key, at, long]), [['G4', 3, 2], ['D4', 1, 4]]);
++  says(fun, 'begins with the thumb: C C C D, then E', [keys([...tune('iv', 1), ...tune('iv', 2)].slice(0, 5)), tune('iv', 1)[0].finger], ['C4 C4 C4 D4 E4', 1]);
++
++  // Its exercises. The bits by ear come in the order the words give.
++  const [first, second, rhythm, noak] = drills;
++  says(first.how, 'The beginning of Jingle Bells. Finger 3 begins on E', [first.song.id, tune('jb', 1)[0].key, tune('jb', 1)[0].finger], ['jb', 'E4', 3]);
++  says(first.how, 'First comes bar 1. Bar 2 is the same, so bar 3 is next, then bars 3 and 4, then the whole line', [first.bits, same('jb', [2], [1])], [[[1, 1], [3, 3], [3, 4], [1, 4]], true]);
++  says(first.how, 'In bar 3, listen for the jump up and the big jump down', keys(tune('jb', 3)), 'E4 G4 C4 D4');
++  says(first.goal, 'Bars 1 to 4 right', first.bits.at(-1), [1, 4]);
++  says(second.how, 'Jingle Bells goes on. Finger 4 begins on F and stays there for a while', [second.song.id, second.bits[0], keys(tune('jb', 5)), fingers(tune('jb', 5))], ['jb', [5, 6], 'F4 F4 F4 F4', '4 4 4 4']);
++  says(second.how, 'Bars 9 to 14 are bars 1 to 6 again', same('jb', range(9, 14), range(1, 6)));
++  says(second.how, 'So next comes the end, bars 15 and 16. It begins with finger 5', [second.bits[2], all('jb').length, tune('jb', 15)[0].finger], [[15, 16], 16, 5]);
++  says(second.goal, 'Bars 5 to 8 and 13 to 16 right', second.bits, [[5, 6], [7, 8], [15, 16], [13, 16]]);
++  says(rhythm.how, 'The first is “jingle all the way”', [sung([...tune('jb', 3), ...tune('jb', 4)]), rhythm.rhythms[0]], ['jin- gle all the way!', `${beats(tune('jb', 3))} | ${beats(tune('jb', 4))}`]);
++  says(rhythm.how, 'The other two are the first half of a slow tune, the Largo', [rhythm.rhythms.slice(1), all('nw').length], [[[1, 2], [3, 4]].map((bars) => bars.map((bar) => beats(tune('nw', bar))).join(' | ')), 8]);
++  says(noak.how, 'The middle of the tune, bars 5 to 8. Finger 3 begins on E and plays the same key four times', [noak.song.id, noak.bits, keys(tune('gn', 5)), fingers(tune('gn', 5))], ['gn', [[5, 6], [7, 8], [5, 8]], 'E4 E4 E4 E4', '3 3 3 3']);
++  says(noak.how, 'the jump up to a long note', [keys(tune('gn', 6)), beats(tune('gn', 6))], ['G4 F4 F4', '2 1 1']);
++  says(noak.how, 'After these bars the beginning comes again', same('gn', range(9, 12), range(1, 4)));
++  says(noak.goal, 'Bars 5 to 8 right', noak.bits.at(-1), [5, 8]);
++
++  // Its songs.
++  const whole = song(2, 'gn', ({ hand }) => !hand).how;
++  says(whole, 'The beginning you know', step(1).songs.find(({ id }) => id === 'gn').bars, [1, 4]);
++  says(whole, 'The middle is from the exercise: 3 3 3 3, 5 4 4, 2 2 2 2, 4 3', range(5, 8).map((bar) => fingers(tune('gn', bar))), ['3 3 3 3', '5 4 4', '2 2 2 2', '4 3']);
++  says(whole, 'Then the beginning comes back', [same('gn', range(9, 12), range(1, 4)), all('gn').length], [true, 12]);
++  // The card about this comes two evenings later, with the Largo. This tune needs it more.
++  says(whole, 'When you play the same key again, let it come up first', again > line.length / 3);
++  const half = song(2, 'jb', ({ bars }) => bars).how;
++  says(half, 'You know the first four bars', step(1).songs.find(({ id }) => id === 'jb').bars, [1, 4]);
++  says(half, 'From bar 5 finger 4 plays the same key five times, until “is” in bar 6: “Oh, what fun it is”', [keys([...tune('jb', 5), ...tune('jb', 6)].slice(0, 6)), sung([...tune('jb', 5), ...tune('jb', 6)].slice(0, 5)), fingers(tune('jb', 5))], ['F4 F4 F4 F4 F4 E4', 'Oh, what fun it is', '4 4 4 4']);
++  says(half, 'Bar 7 goes 3 2 2 3', fingers(tune('jb', 7)), '3 2 2 3');
++  const bells = song(2, 'jb', ({ bars }) => !bars).how;
++  says(bells, 'Bars 9 to 14 are the same as 1 to 6. Only the end is different: bar 15 goes 5 5 4 2, and bar 16 is the thumb on C', [same('jb', range(9, 14), range(1, 6)), fingers(tune('jb', 15)), keys(tune('jb', 16)), fingers(tune('jb', 16))], [true, '5 5 4 2', 'C4', '1']);
++  says(bells, 'Start with bars 13 to 16', song(2, 'jb', ({ bars }) => !bars).loop, [13, 16]);
++  const largo = song(2, 'nw').how;
++  says(largo, 'Fingers: 3 5 5, 3 2 1, 2 3 5 3, and a long 2', [...range(1, 4).map((bar) => fingers(tune('nw', bar))), beats(tune('nw', 4))], ['3 5 5', '3 2 1', '2 3 5 3', '2', '4']);
++  says(largo, 'Bars 5 and 6 are like bars 1 and 2. The end is 2 3 2 1, and a long 1', [same('nw', [5, 6], [1, 2]), fingers(tune('nw', 7)), fingers(tune('nw', 8)), beats(tune('nw', 8))], [true, '2 3 2 1', '1', '4']);
++  const over = song(2, 'gn', ({ hand }) => hand === 'r');
++  const chords = (bar) => keys(left('gn', bar, over.level));
++  says(over.how, 'You play the tune, and the app plays a left hand under it', all('gn').every((bar) => chords(bar).includes('+')));
++  says(over.how, 'The left hand first changes in bar 2', [left('gn', 1, over.level).length, chords(1) === chords(2)], [1, false]);
++  says(over.how, 'Hold the long C in bar 4 and in bar 12 for four beats', [4, 12].map((bar) => [keys(right('gn', bar, over.level)), beats(right('gn', bar, over.level))]), [['C4', '4'], ['C4', '4']]);
++}
++
++// Step 3: the tunes from the page, two of them with the left thumb.
++{
++  const { check, points, mistakes, drills } = step(3);
++  const thumb = left('oj', 12, 1);
++  const low = [thumb.map(({ key }) => key), thumb.map(({ finger }) => finger), thumb.map(({ at }) => at)];
++  const alone = check.items.map((item) => item.alone);
++  for (const text of new Set([check.task, ...check.tools.map((tool) => tool.song?.how ?? ''), ...alone.map(({ task }) => task)])) if (text.includes('The left thumb takes')) says(text, 'The left thumb takes the low G in bar 12', low, [['G3'], [1], [3]]);
++  says(check.items[3].ask, 'the low G in bar 12 come right on beat 3', low, [['G3'], [1], [3]]);
++  says(alone[3].task, 'Play bars 9 to 12 of Ode to Joy, round and round. Listen to the low G in bar 12', [alone[3].tools[0].song.bars, ...low], [[9, 12], ['G3'], [1], [3]]);
++  says(points[3].text, 'In bar 12 of Ode to Joy the tune goes down to the G below middle C, and the left thumb plays it', low, [['G3'], [1], [3]]);
++  says(points[5].text, 'These are bars 2 and 12 of When the Saints, and a silent bar', [2, 12].map((bar) => starts(tune('sa', bar))), ['2 3 4', '3 4']);
++  says(mistakes[1].mistake, 'late in bar 12', low[2], [3]);
++  says(mistakes[1].fix, 'Look for the G before you start, not in bar 12', low[0], ['G3']);
++  says(mistakes[1].fix, 'play only bar 12 a few times: right 1, right 2, left 1', [fingers(right('oj', 12, 1)), fingers(thumb)], ['1 2', '1']);
++  says(mistakes[2].fix, 'Bar 4 of Ode to Joy ends with two beats on D. While it sounds, look at the start of bar 5', [tune('oj', 4).at(-1).key, tune('oj', 4).at(-1).beats], ['D4', 2]);
++  says(drills[0].how, 'The first line of Ode to Joy. Finger 3 begins on E', [drills[0].song.id, drills[0].bits.at(-1), tune('oj', 1)[0].key, tune('oj', 1)[0].finger], ['oj', [1, 4], 'E4', 3]);
++  says(drills[0].how, 'the tune goes up, down to C, and up again', range(1, 3).map((bar) => keys(tune('oj', bar))), ['E4 E4 F4 G4', 'G4 F4 E4 D4', 'C4 C4 D4 E4']);
++  says(drills[0].goal, 'Bars 1 to 4 by ear', drills[0].bits.at(-1), [1, 4]);
++  says(drills[2].how, 'Finger 2 begins on D. In bars 10 and 11 fingers 3 and 4 play two quick notes, which together last one beat', [keys(tune('oj', 9)).slice(0, 2), fingers(tune('oj', 9))[0], ...[10, 11].map((bar) => [fingers(tune('oj', bar)).slice(2, 5), beats(tune('oj', bar))])], ['D4', '2', ['3 4', '1 0.5 0.5 1 1'], ['3 4', '1 0.5 0.5 1 1']]);
++  says(drills[2].how, 'Bar 12 ends with the left thumb on the low G', low, [['G3'], [1], [3]]);
++
++  const ode = song(3, 'oj', ({ bars }) => !bars).how;
++  says(ode, 'Only bars 9 to 12 are new, so begin with those', [song(3, 'oj', ({ bars }) => bars).bars, song(3, 'oj', ({ bars }) => !bars).loop], [[1, 8], [9, 12]]);
++  says(ode, 'The last note of bar 12 is for the left thumb: the G below middle C', low, [['G3'], [1], [3]]);
++  says(ode, 'Bars 13 to 16 are the same as 5 to 8', same('oj', range(13, 16), range(5, 8)));
++  const lines = song(3, 'oj', ({ bars }) => bars).how;
++  says(lines, 'Bars 5 to 7 are the same as 1 to 3', same('oj', range(5, 7), range(1, 3)));
++  says(lines, 'Bars 4 and 8 have the same rhythm, but bar 8 is one step lower and ends on C', [beats(tune('oj', 4)) === beats(tune('oj', 8)), tune('oj', 4).map(({ key }, i) => white(key) - white(tune('oj', 8)[i].key)), keys(tune('oj', 8))], [true, [1, 1, 1], 'D4 C4 C4']);
++  const mary = song(3, 'ml').how;
++  const line = all('ml').flatMap((bar) => tune('ml', bar).map((note) => ({ ...note, bar })));
++  const jumps = line.slice(1).filter(({ key }, i) => Math.abs(white(key) - white(line[i].key)) > 1).map(({ key, bar, finger }) => [key, bar, finger]);
++  says(mary, 'Finger 3 begins on E', [line[0].key, line[0].finger], ['E4', 3]);
++  says(mary, 'The tune jumps only twice: up to G in bar 4, finger 5, and back to E in bar 5', jumps, [['G4', 4, 5], ['E4', 5, 3]]);
++  says(mary, 'Filled notes last one beat, hollow ones two, the last one four', [[...new Set(line.map((note) => note.beats))].sort(), line.at(-1).beats], [[1, 2, 4], 4]);
++  const musicians = song(3, 'vm').how;
++  says(musicians, 'Left thumb on the G below middle C, right thumb on C', [left('vm', 0, 1)[0].key, right('vm', 1, 1)[0].key, right('vm', 1, 1)[0].finger], ['G3', 'C4', 1]);
++  says(musicians, 'The left thumb has the first note and the last of bar 4', [0, ...all('vm')].flatMap((bar) => left('vm', bar, 1).map(({ at }) => [bar, bar ? at : 1])), [[0, 1], [4, 4]]);
++  says(musicians, /Bars 5 to 7 (?:are 1 to 3 again|repeat 1 to 3)/, same('vm', range(5, 7), range(1, 3)));
++  const saints = song(3, 'sa').how;
++  says(saints, 'In the last count say 1, then begin on beats 2, 3, 4 with fingers 1, 3, 4', [piece('sa', 1).pickup.beats, fingers(tune('sa', 0))], [3, '1 3 4']);
++  says(saints, 'Count the rests aloud: one beat in bars 2, 4 and 8, two in bar 12', all('sa').flatMap((bar) => (tune('sa', bar)[0]?.at > 1 ? [[bar, tune('sa', bar)[0].at - 1]] : [])), [[2, 1], [4, 1], [8, 1], [12, 2]]);
++}
++
++// Step 4: both hands, one low note in each bar.
++{
++  const { goal, cue, check, points, mistakes, drills, enough } = step(4);
++  const eight = range(1, 8);
++  says(cue, 'A low note on every 1', step(4).songs.every(({ id, level, bars = [1, all(id).length] }) => range(...bars).every((bar) => left(id, bar, level)[0]?.at === 1)));
++  says(goal, 'one low note in each bar', eight.map((bar) => left('ml', bar).length), Array(8).fill(1));
++  says(check.task, 'Right finger 3 begins on E. The left hand plays one note on each 1 and holds it: C, C, G, C, and then the same again', [right('ml', 1)[0].key, right('ml', 1)[0].finger, lows('ml', eight), eight.every((bar) => starts(left('ml', bar)) === '1' && beats(left('ml', bar)) === '4')], ['E4', 3, 'C C G C C C G C', true]);
++  says(check.items[2].ask, 'the eight bars', all('ml').length, 8);
++  const first = step(4).songs[0];
++  says(points[0].text, 'For the first song you only need these two: finger 5 and the thumb', [first.id, [...new Set(all(first.id).flatMap((bar) => left(first.id, bar, first.level).map(({ finger }) => finger)))].sort()], ['ml', [1, 5]]);
++  says(points[1].text, 'On 1 both hands fall at the same moment: right E, left C', [1, 2].map((bar) => [right('ml', bar)[0].key, right('ml', bar)[0].at, keys(left('ml', bar))]), Array(2).fill(['E4', 1, 'C3']));
++  says(points[3].text, 'Tap bar 2 of When the Saints on your thighs. Start with the right hand down. On 1 it comes up while the left hand goes down and stays', [beats(right('sa', 1)), right('sa', 2)[0].at > 1, starts(left('sa', 2)), beats(left('sa', 2))], ['4', true, '1', '4']);
++  says(points[3].text, 'Then the right hand taps 2, 3, 4: “go march-ing”', [starts(right('sa', 2)), sung(right('sa', 2))], ['2 3 4', 'go march- ing']);
++  says(points[4].text, 'play bar 6 of When the Saints with both hands, then the first beat of bar 7, and stop there', [keys(left('sa', 6)), keys(left('sa', 7)), right('sa', 7)[0].at], ['C3', 'G3', 1]);
++  says(mistakes[0].fix, 'stop on beat 3 and look at your left hand', beats(left('ml', 4)), '4');
++  says(mistakes[0].fix, 'Try bar 4 of Mary Had a Little Lamb, where the right hand jumps', [keys(right('ml', 4)), right('ml', 4).some(({ at }) => at === 3)], ['E4 G4 G4', true]);
++  says(mistakes[1].notice, 'In bar 1 of Mary Had a Little Lamb you hear the low C four times and not once', [right('ml', 1).length, keys(left('ml', 1))], [4, 'C3']);
++  says(mistakes[1].fix, 'the first two notes of bar 1: both hands, then right alone', both('ml', 1), [[1, 2, 3, 4], [1]]);
++  says(mistakes[1].fix, 'play the whole bar: both, right, right, right', both('ml', 1), [[1, 2, 3, 4], [1]]);
++
++  const [line, lowF, touch] = drills;
++  says(line.how, 'In bars 1 and 2 the left hand plays the same low C', [line.song.id, line.song.level, lows('ml', [1, 2])], ['ml', 2, 'C C']);
++  says(line.how, 'In bar 3 the tune goes to D, and the left thumb plays G. In bar 4 it is C again', [right('ml', 3)[0].key, fingers(left('ml', 3)), lows('ml', [3, 4])], ['D4', '1', 'G C']);
++  says(lowF.how, 'When the Saints, bars 9 to 12. The low note is C, then F with finger 2, which is new', [lowF.song.id, lowF.song.level, lowF.within, lows('sa', range(9, 12)), fingers(left('sa', 11)), all('ml').some((bar) => lows('ml', [bar]).includes('F'))], ['sa', 2, [9, 12], 'C C F F', '2', false]);
++  says(lowF.how, 'You begin with bars 10 and 11', [lowF.start, lowF.bars], [10, 2]);
++  says(lowF.how, 'On “num” the tune has G over this F. It sounds a little strange for one beat', where('sa', 'num').map(({ key, bar, at, beats: long }) => [key, bar, at, long, keys(left('sa', bar))]), [['G4', 11, 1, 1, 'F3']]);
++  says(touch.how, 'Bars 1 to 4 of Mary Had a Little Lamb', touch.show.keys.l.map(([key, finger]) => `${nameOf(key)} ${finger}`), [...new Set(range(1, 4).map((bar) => `${keys(left('ml', bar))} ${fingers(left('ml', bar))}`))]);
++
++  const mary = song(4, 'ml').how;
++  says(mary, 'only two low notes: C with finger 5, G with the thumb. G comes in bars 3 and 7, when the tune goes to D', [lows('ml', eight), [...new Set(eight.map((bar) => `${keys(left('ml', bar))} ${fingers(left('ml', bar))}`))], [3, 7].map((bar) => right('ml', bar)[0].key)], ['C C G C C C G C', ['C3 5', 'G3 1'], ['D4', 'D4']]);
++  const saints = song(4, 'sa');
++  says(saints.how, 'In the last count say 1, then begin on 2, 3, 4', [piece('sa', 2).pickup.beats, starts(right('sa', 0))], [3, '1 2 3']);
++  says(saints.how, 'The low note is C, then G on the second “in”, C again on “be”, F on “num-ber”', [saints.bars, lows('sa', range(...saints.bars)), where('sa', 'in')[1].bar, where('sa', 'be').map(({ bar }) => bar), where('sa', 'num').map(({ bar }) => bar)], [[1, 12], 'C C C C C C G G C C F F', 7, [9], [11]]);
++  says(saints.how, 'After “when the” the tune goes back to “saints”', [sung(right('sa', saints.bars[1])), sung(right('sa', saints.bars[0]))], ['when the', 'saints']);
++  says(saints.how, 'The end comes in step 5', !song(5, 'sa').bars);
++  const noak = song(4, 'gn');
++  says(noak.how, 'You play the tune, and the app plays the low notes', noak.hand, 'r');
++  says(noak.how, 'In bars 3, 8 and 11 there are two of them, and the second one comes on beat 3', all('gn').flatMap((bar) => (left('gn', bar, noak.level).length > 1 ? [[bar, left('gn', bar, noak.level)[1].at]] : [])), [[3, 3], [8, 3], [11, 3]]);
++  const ode = song(4, 'oj');
++  says(ode.how, 'The low note changes in every bar: C, G, C, G. That is little finger, thumb, little finger, thumb', [ode.bars, lows('oj', range(1, 4)), range(1, 4).map((bar) => fingers(left('oj', bar))).join(' ')], [[1, 4], 'C G C G', '5 1 5 1']);
++  says(ode.how, 'In bar 2 both hands play a G: right finger 5, left thumb', [right('oj', 2)[0].key, right('oj', 2)[0].finger, keys(left('oj', 2)), fingers(left('oj', 2))], ['G4', 5, 'G3', '1']);
++  says(enough[0], 'the first part of When the Saints', saints.bars, [1, 12]);
++}
++
++// Step 5: whole songs, some bars with two low notes.
++{
++  const { check, points, mistakes, drills } = step(5);
++  const twoIn = (id) => all(id).flatMap((bar) => (left(id, bar).length > 1 ? [`${bar} ${lowsOn(id, bar)}`] : []));
++  const saintsTwo = ['14 C1 G3'];
++  const odeTwo = [...range(8, 11), 16].map((bar) => `${bar} G1 C3`);
++  const lowFingers = (...ids) => [...new Set(ids.flatMap((id) => all(id).flatMap((bar) => left(id, bar).map(({ key, finger }) => `${key[0]} ${finger}`))))].sort();
++  const places = ['C 5', 'F 2', 'G 1'];
++  const whole = 'In bars 8 to 11, and in the last bar, there are two low notes: G on 1, C on 3';
++  says(check.task, 'The low notes are C with finger 5, F with 2, G with the thumb', lowFingers('sa', 'oj'), places);
++  says(check.task, 'In bar 14 of When the Saints there are two: C on 1, G on 3', twoIn('sa'), saintsTwo);
++  for (const text of [...check.tools.map(({ song: { how } }) => how), ...check.items.flatMap(({ alone }) => [alone.task, ...alone.tools.map(({ song: { how } }) => how)])].filter((one) => plain(one).includes('in the last bar'))) says(text, whole, twoIn('oj'), odeTwo);
++  says(check.items[1].ask, 'the low note change on beat 3 in bars 8 to 11 of Ode to Joy', range(8, 11).map((bar) => left('oj', bar)[1].at), [3, 3, 3, 3]);
++  says(check.items[1].alone.task, 'bars 8 to 11 of Ode to Joy with both hands, round and round. G on 1, C on 3', [check.items[1].alone.tools[0].song.bars, range(8, 11).map((bar) => lowsOn('oj', bar))], [[8, 11], Array(4).fill('G1 C3')]);
++  says(check.items[3].alone.task, 'C with finger 5, F with 2, G with the thumb. In bar 14 there are two: C on 1, G on 3', [lowFingers('sa'), twoIn('sa')], [places, saintsTwo]);
++  says(points[0].text, 'When the Saints and Ode to Joy need only three low notes: C with finger 5, F with 2, G with the thumb', lowFingers('sa', 'oj'), places);
++  says(points[0].text, 'F comes only in bars 11 and 12 of When the Saints', ['sa', 'oj'].map((id) => all(id).filter((bar) => lows(id, [bar]).includes('F'))), [[11, 12], []]);
++  says(points[1].text, 'In bar 10 of When the Saints, say “low F” on beat 4. Then the low F falls on the next 1', [lowsOn('sa', 10), lowsOn('sa', 11)], ['C1', 'F1']);
++  says(points[2].text, 'In bars 8 to 11 of Ode to Joy, and in the last bar, the left hand plays G on 1 and C on 3', twoIn('oj'), odeTwo);
++  says(points[2].text, 'Begin with bar 9, the easiest. On 3 the right hand goes up to E and the left hand down to C', [beats(right('oj', 9)), right('oj', 9)[2].key, left('oj', 9)[1].key], ['1 1 1 1', 'E4', 'C3']);
++  says(mistakes[1].fix, 'Bars 10 and 11 of When the Saints are a good place', lows('sa', [10, 11]), 'C F');
++  says(mistakes[2].notice, 'On beat 3 of bar 9 only the right hand moves', both('oj', 9), [[1, 2, 3, 4], [1, 3]]);
++  says(mistakes[2].fix, 'Play bars 8 to 11 with the left hand alone and count out loud: G on 1, C on 3', range(8, 11).map((bar) => lowsOn('oj', bar)), Array(4).fill('G1 C3'));
++  says(mistakes[2].fix, 'add the right hand, first only in bar 9', lowsOn('oj', 9), 'G1 C3');
++
++  const [end, two, soft] = drills;
++  says(end.how, 'The end of When the Saints, bars 12 to 15. You begin with bars 14 and 15', [end.song.id, end.song.level, end.within, end.start, end.bars, all('sa').filter((bar) => tune('sa', bar).length).at(-1)], ['sa', 2, [12, 15], 14, 2, 15]);
++  says(end.how, 'Bar 14 has two low notes, C on 1 and G on 3. On 3 both hands move', [lowsOn('sa', 14), both('sa', 14)], ['C1 G3', [[1, 3], [1, 3]]]);
++  says(end.how, 'Bars 12 and 13 have F and C', lows('sa', [12, 13]), 'F C');
++  says(two.how, 'In bars 9 to 11 of Ode to Joy the left hand plays G on 1 and C on 3. In bar 12 it waits for two beats. Then the left thumb plays the last note', [two.song.id, two.within, ...range(9, 12).map((bar) => lowsOn('oj', bar)), fingers(left('oj', 12)), right('oj', 12).at(-1).at], ['oj', [9, 12], 'G1 C3', 'G1 C3', 'G1 C3', 'G3', '1', 2]);
++  says(soft.how, 'The first line of Ode to Joy, without the app', soft.kind, 'tries');
++  says(soft.how, 'The left hand plays C, G, C, G', lows('oj', range(1, 4)), 'C G C G');
++
++  const ode = song(5, 'oj');
++  says(ode.how, 'Bars 8 to 11 first: G on 1, C on 3. Bar 16 has the same two notes', [ode.loop, twoIn('oj')], [[8, 11], odeTwo]);
++  says(ode.how, 'In bar 12 the left hand does not play on the 1. It waits for beat 3, where its G belongs to the tune', [lowsOn('oj', 12), keys(left('oj', 12, 1))], ['G3', 'G3']);
++  const saints = song(5, 'sa');
++  says(saints.how, 'Bar 14 is the only one with two low notes: C on 1, and G with the thumb on 3, together with the D of the right hand', [twoIn('sa'), fingers(left('sa', 14)), right('sa', 14).find(({ at }) => at === 3).key], [saintsTwo, '5 1', 'D4']);
++  says(saints.how, 'So begin with bars 12 to 15', saints.loop, [12, 15]);
++  const noak = song(5, 'gn');
++  says(noak.how, 'Bars 1 to 4 come again at the end, so play them first', [same('gn', range(9, 12), range(1, 4)), lows('gn', range(9, 12)) === lows('gn', range(1, 4)), noak.loop], [true, true, [1, 4]]);
++  says(noak.how, 'Bar 3 has two low notes, C on 1 and G on 3. In bar 8 it is G, then C, and both hands change on 3', [lowsOn('gn', 3), lowsOn('gn', 8), both('gn', 8)], ['C1 G3', 'G1 C3', [[1, 3], [1, 3]]]);
++  const musicians = song(5, 'vm');
++  says(musicians.how, 'The left thumb begins, and in bar 4 it comes in once more on beat 4', [left('vm', 0).map(({ key, finger }) => [key, finger]), left('vm', 4).at(-1).at, left('vm', 4).at(-1).finger], [[['G3', 1]], 4, 1]);
++  says(musicians.how, 'The low notes on each 1 are soft: C, C, G, C, four times', all('vm').map((bar) => left('vm', bar).find(({ at }) => at === 1).key[0]).join(' '), Array(4).fill('C C G C').join(' '));
++  const bass = song(5, 'lb');
++  const deep = piece('lb', bass.level).bars.flatMap(({ chords }, i) => left('lb', i + 1, bass.level).map((note, n) => ({ ...note, chord: chords[n].name })));
++  says(bass.how, 'Play the note with the same letter, on 1 and on 3', [deep.every(({ key, chord }) => key[0] === chord[0]), [...new Set(deep.map(({ at }) => at))]], [true, [1, 3]]);
++  says(bass.how, 'Finger 5 plays the second C below middle C, 2 plays F, 1 plays G. For Am the thumb moves to A', [...new Set(deep.map(({ key, finger, chord }) => `${chord} ${key} ${finger}`))].sort(), ['Am A2 1', 'C C2 5', 'F F2 2', 'G G2 1']);
++}
++
++// ---------- what nobody has looked at ----------
++
++/** The texts of a step that the player reads. The goal of an exercise with bars is compared by a rule. */
++const textsOf = ({ goal, check, points, mistakes, drills, songs, enough, note, fun }) => [
++  goal, check.task, check.first, ...check.tools.map((tool) => tool.song?.how), ...check.items.flatMap(({ ask, alone }) => [ask, alone?.task, ...(alone?.tools ?? []).map((tool) => tool.song?.how)]),
++  ...points.map(({ text }) => text), ...mistakes.flatMap(({ mistake, notice, fix }) => [mistake, notice, fix]), ...drills.flatMap((drill) => [drill.how, drill.within ? '' : drill.goal]), ...songs.map(({ how }) => how), ...enough, note, fun,
++].filter(Boolean);
++for (const [i, one] of steps.slice(0, 5).entries()) for (const text of new Set(textsOf(one))) {
++  const rest = (quoted.get(text) ?? []).reduce((left, words) => left.replace(words, ''), plain(text));
++  // "A bar lies between upright lines" names none, and neither does "bar 1" in "You start again from bar 1".
++  const [named] = /[^.?]*\bbars? \d+[^.?]*/i.exec(rest.replace('You start again from bar 1 after every slip', '')) ?? [];
++  if (named) problems.push(`step ${i + 1}: nobody has held this against the notes: "${named.trim()}", from "${plain(text).slice(0, 60)}…"`);
++}
++
++// ---------- the pictures of a few bars ----------
++
++/** A hand of a picture: "E4:1,3 -:1 | …" as notes with their bar and their beat. */
++const drawn = (text) => text.split('|').map((bar) => { let at = 1; return bar.trim().split(/\s+/).map((one) => { const [key, long, finger] = one.split(/[:,]/); const note = { key, at, beats: Number(long), finger: finger && Number(finger) }; at += note.beats; return note; }); });
++/** A picture shows these bars of a song. 0 is a bar of silence. In the bar `cut` the player stops early, so its notes are shorter than in the tune. */
++function shows(show, id, bars, level, cut = 0) {
++  const { staff } = show;
++  const hands = { r: staff.r && drawn(staff.r), l: staff.l && drawn(staff.l) };
++  for (const [hand, name] of [['r', 'right'], ['l', 'left']]) hands[hand]?.forEach((list, i) => {
++    count += 1;
++    const real = bars[i] ? notes(name, id, bars[i], level) : [];
++    const seen = list.filter(({ key }) => key !== '-');
++    const what = `the picture of bar ${bars[i]} of ${id}, ${name} hand,`;
++    if (seen.map(({ key, at }) => `${key}@${at}`).join(' ') !== real.map(({ key, at }) => `${key}@${at}`).join(' ')) problems.push(`${what} shows ${keys(seen)} on ${starts(seen)}, and the tune has ${keys(real)} on ${starts(real)}`);
++    else if (bars[i] !== cut && beats(seen) !== beats(real)) problems.push(`${what} shows the lengths ${beats(seen)}, and the tune has ${beats(real)}`);
++    else seen.forEach(({ finger, key }, n) => { if (finger && finger !== real[n].finger) problems.push(`${what} has finger ${finger} on ${key}, and the tune has ${real[n].finger}`); });
++  });
++  // The numbers under a note are the beats on which it sounds. A word among them takes the place of one, like "low F" in "3, low F".
++  const upper = (hands.r ?? hands.l).flat().filter(({ key }) => key !== '-' || staff.rests);
++  staff.words?.forEach((words, i) => {
++    const { at, beats: long } = upper[i];
++    words.split(', ').forEach((one, n) => { count += 1; if (/^\d$/.test(one) && (Number(one) !== Math.floor(at) + n || Number(one) >= at + long)) problems.push(`the picture of ${id} has "${words}" under the note on beat ${at}`); });
++  });
++}
++const [, two, three, four, five] = steps;
++shows(two.points[3].show, 'jb', [3, 4], 1);
++shows(two.points[4].show, 'gn', [6, 7], 1);
++shows(two.mistakes[1].show, 'nw', [1, 4], 1);
++shows(three.points[3].show, 'oj', [12], 1);
++shows(three.points[5].show, 'sa', [2, 12, 0], 1);
++shows(three.mistakes[2].show, 'oj', [4, 5], 1);
++shows(four.points[1].show, 'ml', [1, 2], 2);
++shows(four.points[3].show, 'sa', [2], 2);
++shows(four.points[4].show, 'sa', [6, 7], 2, 7);
++shows(four.mistakes[1].show, 'ml', [1], 2);
++shows(five.points[1].show, 'sa', [10, 11], 2);
++shows(five.points[2].show, 'oj', [9], 2);
++shows(five.mistakes[2].show, 'oj', [9, 10], 2);
++// The words of one picture name a low note, one beat before it is played, and those of another one the hands.
++{
++  count += 2;
++  const [, said] = five.points[1].show.staff.words;
++  if (said !== `3, low ${left('sa', 11)[0].key[0]}`) problems.push(`the picture with a low note in the head says "${said}", and the next low note is ${left('sa', 11)[0].key}`);
++  const [together, alone] = both('ml', 1);
++  const should = together.map((at) => (alone.includes(at) ? 'both' : 'right'));
++  if (four.mistakes[1].show.staff.words.join() !== should.join()) problems.push(`the picture of both hands says ${four.mistakes[1].show.staff.words}, and it is ${should}`);
++}
++
++console.log(`${count} statements about the notes`);
++for (const problem of problems) console.log(`  ${problem}`);
++console.log(problems.length ? `${problems.length} problems` : 'no problems');
++process.exitCode = problems.length ? 1 : 0;
+diff --git a/tools/tests/places.json b/tools/tests/places.json
+index 1026439..5f3be69 100644
+--- a/tools/tests/places.json
++++ b/tools/tests/places.json
+@@ -4,44 +4,44 @@
+     "two-chords-one-song": [["Hold the pick lightly","Em and D6/9","Small steps","Strum on 1, then move"],["You wait until the chord is perfect.","A finger leans on the string next to it.","You pinch the pick."],["Step apart, step back"]],
+     "light-clean-touch": [["E, one finger more","On the tip, near the wire","A quiet thumb","As light as it will ring"],["You press too hard.","One string stays dead, so you press everything harder."],["Buzz and back"]],
+     "steady-hand": [["Swing, do not push","Your hand is the clock","Count with the click"],["The right hand waits for the left.","The arm gets stiff."],["Swing and click"]],
+-    "one-finger-stays": [["A: three side by side","D: a small triangle","The finger that stays","Land together","Two fingers, big sound"],["The thick strings boom under D.","String 1 is dead in D.","One finger always lands last."],["Count the changes","Four bars, round and round","Hover and land"]],
+-    "tune-from-tab": [["One finger for each fret","Read before you play","Small strokes down","Pass the note on"],["You go back to bar 1 after every slip.","You lift each finger too early.","The resting fingers fly up."],["Two bars round"]],
+-    "down-and-up": [["The up stroke is already there","Leave a little early","Tilt the pick","D is down, U is up"],["The up strokes hit all the strings.","The strums are not even."],["Add the ups","On a real chord","Through the change"]],
+-    "wide-g": [["G uses all six strings","From D to G","Which G is yours?","A small G for now"],["A finger leans on string 4.","String 1 rattles in G."],["D to G, G to A","From your knee","Four bars, round and round"]],
+-    "c-and-am": [["Am: E, one string over","C: only finger 3 moves","C to G: move the stair","Songs that count to three","An easy F"],["String 1 or string 3 is dead in C.","You let go of the whole chord between Am and C.","The thickest string hums under C.","Your shoulder creeps up at the hard chord."],["Two pairs","Four bars, round and round","From your knee"]],
+-    "never-a-late-beat": [["Late fingers, never a late beat","D to C: the stair jumps","Repair the bar, not the song"],["You slow down in hard bars and rush the easy ones.","You go back to put a wrong chord right."],["Loop and widen","Two hard pairs","Alone for two bars"]],
+-    "chords-that-lead-home": [["D7: finger 1 stays","A7 and E7: leave a gap","A7 to D7: hop","D7 to G"],["You mix up D and D7.","The open string in the gap is muted."],["Home and back","The end of the blues","The hop"]],
++    "one-finger-stays": [["A: three side by side","D: a small triangle","The finger that stays","Land together","Two fingers, big sound"],["The thick strings boom under D.","String 1 is dead in D.","One finger always lands last."],["Count the changes",["Four bars, round and round","wt",[1,4]],"Hover and land"]],
++    "tune-from-tab": [["One finger for each fret","Read before you play","Small strokes down","Pass the note on"],["You go back to bar 1 after every slip.","You lift each finger too early.","The resting fingers fly up."],[["Two bars round","jb level 2",[1,4]]]],
++    "down-and-up": [["The up stroke is already there","Leave a little early","Tilt the pick","D is down, U is up"],["The up strokes hit all the strings.","The strums are not even."],["Add the ups","On a real chord",["Through the change","wt",[1,4]]]],
++    "wide-g": [["G uses all six strings","From D to G","Which G is yours?","A small G for now"],["A finger leans on string 4.","String 1 rattles in G."],["D to G, G to A","From your knee",["Four bars, round and round","ts",[1,4]]]],
++    "c-and-am": [["Am: E, one string over","C: only finger 3 moves","C to G: move the stair","Songs that count to three","An easy F"],["String 1 or string 3 is dead in C.","You let go of the whole chord between Am and C.","The thickest string hums under C.","Your shoulder creeps up at the hard chord."],["Two pairs",["Four bars, round and round","rt",[1,4]],"From your knee"]],
++    "never-a-late-beat": [["Late fingers, never a late beat","D to C: the stair jumps","Repair the bar, not the song"],["You slow down in hard bars and rush the easy ones.","You go back to put a wrong chord right."],[["Loop and widen","cr Chorus",[5,8]],"Two hard pairs","Alone for two bars"]],
++    "chords-that-lead-home": [["D7: finger 1 stays","A7 and E7: leave a gap","A7 to D7: hop","D7 to G"],["You mix up D and D7.","The open string in the gap is muted."],["Home and back",["The end of the blues","bl",[9,12]],["The hop","jb",[7,8]]]],
+     "strum-with-a-gap": [["Miss on beat three","Say it, then play it","When the strum breaks"],["Your hand stops in the gap.","Every strum is equally loud."],["Miss on three","With a change in every bar","Talk over it"]],
+-    "tunes-down-and-up": [["The same swing, much smaller","Count the tune first","Swap parts","Long and short on purpose"],["Every quick note is a stroke down.","Other strings ring along, most of all on the electric."],["Down, up on one string","Two quick bars"]],
+-    "four-fingers-b7": [["Finger 2 is already there","Learn it in two halves","B7 leads home to Em"],["String 2 is dead.","Finger 4 arrives late."],["From your knee","Out and home","The two bars that matter"]],
++    "tunes-down-and-up": [["The same swing, much smaller","Count the tune first","Swap parts","Long and short on purpose"],["Every quick note is a stroke down.","Other strings ring along, most of all on the electric."],["Down, up on one string",["Two quick bars","ds level 2",[1,4]]]],
++    "four-fingers-b7": [["Finger 2 is already there","Learn it in two halves","B7 leads home to Em"],["String 2 is dead.","Finger 4 arrives late."],["From your knee","Out and home",["The two bars that matter","ww",[5,6]]]],
+     "five-songs-by-heart": [["Finish a few, leave the rest","Learn it in lines","Soft and loud"],["You start again whenever you slip.","You forget your old songs."],["Chart away","Five first lines"]],
+-    "one-finger-two-strings": [["Lay finger 1 down","The small F","When F does not ring","Dm, the dark D"],["You squeeze with the whole hand.","One of the two strings lies in the fold of a finger joint."],["Down the neck","Two pairs with F","In and out of F"]],
++    "one-finger-two-strings": [["Lay finger 1 down","The small F","When F does not ring","Dm, the dark D"],["You squeeze with the whole hand.","One of the two strings lies in the fold of a finger joint."],["Down the neck","Two pairs with F",["In and out of F","lb Verse",[3,5]]]],
+     "one-finger-more-or-less": [["D with finger 4","The same with A","D without finger 2","Colour in time","The capo","Capo on, capo off"],["The other fingers move too.","Finger 4 lies flat.","The strum waits for the finger.","The capo makes the guitar sound sour."],["On and off","A small tune in D","The same in A","Capo on"]],
+     "fingers-that-stay": [["G with four fingers","Dsus4 and A7sus4","Cadd9","One shape, four chords","Two fingers get tired"],["Fingers 3 and 4 lift with the others.","You squeeze, and the hand aches.","An open string in the middle is dead."],["One finger walks","One string over","Two stay, the rest walk"]],
+     "the-muted-stroke": [["A stroke that only clicks","Muted on 2 and 4","Between the beats","Keep it short"],["The muted stroke still has notes in it.","The strum stops for the muted stroke.","Your strokes slide onto the beat.","You hit the strings with your hand."],["Ring, mute","Only the “and”","Muted inside the strum","Alone for two bars"]],
+-    "bass-note-then-strum": [["One string, then the rest","Two bass notes in turn","C7 and G7 lead on","Three notes walk","Bass and strum in three","The same walk to F"],["The pick hits the wrong string.","The pick gets stuck on the bass string.","The strum is as loud as the bass note.","The walk comes late."],["Bass, strum","To the 7th and home","The walk, round and round","Four chords, four bass notes"]]
++    "bass-note-then-strum": [["One string, then the rest","Two bass notes in turn","C7 and G7 lead on","Three notes walk","Bass and strum in three","The same walk to F"],["The pick hits the wrong string.","The pick gets stuck on the bass string.","The strum is as loud as the bass note.","The walk comes late."],["Bass, strum","To the 7th and home",["The walk, round and round","bw level 2",[2,5]],"Four chords, four bass notes"]]
+   },
+   "piano": {
+     "sit-and-sound": [["Set the bench once","Your hand has its shape already","Find C and D","One good sound","The thumb is 1"],["You sit too low.","You go on pushing after the note has sounded.","The last joint of the finger gives way.","The hand lies flat."],["Five slow notes"]],
+-    "tune-by-ear": [["Ears first","Five fingers, five keys","Let the key come up","Count to four","Two misses? Make it smaller"],["You start again from bar 1 after every slip.","Long notes are too short.","You look at your hand for every note.","The thumb hangs off the keys."],["The first line by ear","The second line and the end","Only the rhythm","Gubben Noak by ear"]],
+-    "read-by-step": [["Two places to know","Up, down or the same","How long a note lasts","One note for the left thumb","Eyes on the page","Signs for silence"],["You look for the name of every note.","The left thumb is late in bar 12.","Your eyes wait on the note you are playing."],["Hear it, then see it","Find the key","The third line"]],
+-    "both-hands": [["Where the left hand lives","Together on the 1","The lower staff","Tap it before you play it","Stop on the next 1","A left hand without a sound"],["The left hand lets go when the right hand moves.","The left hand copies the right hand.","You wait until each hand is perfect by itself.","Your shoulders creep up."],["First line, both hands","Second line, both hands","Touch, then sound"]],
+-    "two-whole-songs": [["Three low notes, one place","Think of it on 4","Two low notes in one bar","One line, not the whole song","The tune sings","Sleep on it"],["The left hand is as loud as the tune.","You slow down before every new low note.","In Ode to Joy the change on 3 is forgotten."],["From low note to low note","Two low notes in a bar","As soft as you can"]],
+-    "connected-notes": [["Walk from key to key","A new place for the hand","One line, one breath","The arm goes along","Separate or connected"],["Two keys stay down together.","Every note gets a push of its own.","The fingers fly up.","You use other fingers every time."],["Five up and back","Aura Lea as one line"]],
+-    "moving-hand": [["What the small numbers say","Move during the long note","The eyes go first","Six keys, five fingers","Land, do not grab"],["Finger 5 plays every G.","The finger moves, but the hand does not.","You stop before the move.","You sit too close."],["Up and back again","Oh! Susanna, the middle","Which key is it?"]],
+-    "c-and-g7": [["C: two notes you know","G7: F and G","Two keys, one movement","Move on 4, play on 1","Letters above the notes"],["The two notes come one after the other.","With two notes the left hand gets louder.","The hand stays stiff after the chord."],["One minute of changes","A chord on every 1","Two chords in one bar"]],
+-    "f-chord": [["F: finger 2 and the thumb","From C to F","From F to G7","Hear the change coming","Three chords, very many songs"],["The thumb stays on G when F comes.","The tune stops until the left hand is ready.","The left hand follows the tune."],["Two pairs with F","Oh, what fun"]],
+-    "three-beats": [["ONE, two, three","It begins on 3","New fingers on the same key","A note that fills the bar","Listen until the note ends"],["Beat 3 is late, because the hand has to move.","A fourth beat gets in.","The left hand lets go on 2."],["Low notes in three","Echo in three","Chords in three"]],
+-    "thumb-under": [["Eight keys, five fingers","The thumb sets off early","Going down: over the thumb","From G to the high G","A carol that is a scale","The arm carries the hand","Sharp, flat and natural"],["“Hap-py” takes two beats.","There is a gap before the thumb.","The elbow swings out to help the thumb."],["Four notes, then eight","From “birthday dear” to the end","Finger 3 over the thumb"]],
+-    "read-jumps": [["From line to line","C, E and G, left hand","Four notes to know by sight","Leave a finger out too","Wide jumps: look where they land","The same bars again"],["You name every note before you play it.","The hand moves although every key lies under a finger.","Every jump becomes a small one."],["Jump without moving","The last line","Find the key"]],
+-    "whole-chords": [["One more note in each chord","From C to G7","From C to F","Sink in, do not press","Four bars, the same change","The shape before the keys","From F to G7","Too loud? Leave one out"],["One of the three notes does not sound.","The fingers look for their keys one by one.","The wrist gets stiff."],["What stays, what moves","The first line with chords","Finger 2 stays"]],
+-    "pedal": [["The heel stays on the floor","Down just after the chord","Up exactly with the next one","Same chord, new pedal","Two chords at once","Songs without the pedal"],["Hand and foot go down together.","There is a gap between the chords.","The pedal knocks."],["Four chords with the foot","One chord, many pedals","Back and forth with the pedal"]],
+-    "songs-from-chords": [["What a name asks for","C and G","C, Am, F: one note moves","Five deep notes","Dm","Read the next name early","And now with the pedal","Where is the tune?","A chord on every beat"],["The deep note and the chord do not come together.","The whole hand jumps up at every change.","You stop until the right hand has found its chord.","In G the thumb stays on C."],["Move only what has to move","Four bars of Let It Be","The first line of Country Roads"]],
+-    "dotted-notes": [["The dot adds half","Say “one, two-and”","The same pair, smaller","The short note leads on","Slow, and still long"],["The long note and the short one become nearly equal.","The short note pushes you forward.","The left hand joins in with the short note."],["Long and short, by ear","Two sizes of long and short","Eight keys down"]],
+-    "broken-chords": [["The fingers take turns","Be there before the bar line","The thumb is too loud","Four beats: low, high, middle, high","Let the forearm turn","Now add the pedal"],["The three notes are not even.","The left hand waits for the short notes of the tune.","The left forearm gets stiff."],["Low, middle, high","Left hand alone, in four","Two hands, note for note"]],
+-    "minor-songs": [["From C to Am: one key","E7 has a black key","Dm: the thumb stays","Two black keys in bar 14","E7 leads home to Am"],["G sharp is missing in E7.","The long notes in bars 7 and 8 lose their count.","You search for the shape after the bar has begun."],["Am and E7","One easy pair, one hard","Over the black keys"]],
+-    "play-through": [["A wrong note is soon over","The hardest bar sets the speed","Three places to come back in","Practise the joins","Record today, listen tomorrow","For someone, if you like"],["You go back to correct a note.","You get faster where it is easy.","You stop because the left hand has lost its chord."],["From one line to the next","No stopping","When the click goes quiet"]],
+-    "christmas-set": [["Choose your four","The first line by heart","Hands first, then count","Four songs, four speeds","The quiet between two songs","When others sing along"],["You start before you are ready.","The first carol gets all the practice.","By heart, only the right hand knows the way."],["First lines by heart","Soft, fuller, soft","Joy to the World climbs back"]],
+-    "song-of-your-own": [["Listen with a question","Find the three hardest bars","The order that works","From paper to the app","Make your sheet easier","One new thing at a time","Decide the next day"],["You always begin with bar 1.","The song is too hard for now.","You start many songs and finish none."],["A song by ear","Hardest bars: Auld Lang Syne","Hardest bars: We Three Kings"]]
++    "tune-by-ear": [["Ears first","Five fingers, five keys","Let the key come up","Count to four","Two misses? Make it smaller"],["You start again from bar 1 after every slip.","Long notes are too short.","You look at your hand for every note.","The thumb hangs off the keys."],[["The first line by ear","jb level 1",[[1,1],[3,3],[3,4],[1,4]]],["The second line and the end","jb level 1",[[5,6],[7,8],[15,16],[13,16]]],"Only the rhythm",["Gubben Noak by ear","gn level 1",[[5,6],[7,8],[5,8]]]]],
++    "read-by-step": [["Two places to know","Up, down or the same","How long a note lasts","One note for the left thumb","Eyes on the page","Signs for silence"],["You look for the name of every note.","The left thumb is late in bar 12.","Your eyes wait on the note you are playing."],[["Hear it, then see it","oj level 1",[[1,2],[3,4],[1,4]]],"Find the key",["The third line","oj level 1",[9,12]]]],
++    "both-hands": [["Where the left hand lives","Together on the 1","The lower staff","Tap it before you play it","Stop on the next 1","A left hand without a sound"],["The left hand lets go when the right hand moves.","The left hand copies the right hand.","You wait until each hand is perfect by itself.","Your shoulders creep up."],[["First line, both hands","ml level 2",[1,4]],["The low F, both hands","sa level 2",[9,12]],"Touch, then sound"]],
++    "two-whole-songs": [["Three low notes, one place","Think of it on 4","Two low notes in one bar","One line, not the whole song","The tune sings","Sleep on it"],["The left hand is as loud as the tune.","You slow down before every new low note.","In Ode to Joy the change on 3 is forgotten."],[["From low note to low note","sa level 2",[12,15]],["Two low notes in a bar","oj level 2",[9,12]],"As soft as you can"]],
++    "connected-notes": [["Walk from key to key","A new place for the hand","One line, one breath","The arm goes along","Separate or connected"],["Two keys stay down together.","Every note gets a push of its own.","The fingers fly up.","You use other fingers every time."],["Five up and back",["Aura Lea as one line","al level 1",[1,4]]]],
++    "moving-hand": [["What the small numbers say","Move during the long note","The eyes go first","Six keys, five fingers","Land, do not grab"],["Finger 5 plays every G.","The finger moves, but the hand does not.","You stop before the move.","You sit too close."],[["Up and back again","tw level 1",[1,4]],["Oh! Susanna, the middle","os level 1",[9,12]],"Which key is it?"]],
++    "c-and-g7": [["C: two notes you know","G7: F and G","Two keys, one movement","Move on 4, play on 1","Letters above the notes"],["The two notes come one after the other.","With two notes the left hand gets louder.","The hand stays stiff after the chord."],["One minute of changes",["A chord on every 1","oj level 3",[1,4]],["Two chords in one bar","oj level 3",[9,12]]]],
++    "f-chord": [["F: finger 2 and the thumb","From C to F","From F to G7","Hear the change coming","Three chords, very many songs"],["The thumb stays on G when F comes.","The tune stops until the left hand is ready.","The left hand follows the tune."],["Two pairs with F",["Oh, what fun","jb level 3",[5,8]]]],
++    "three-beats": [["ONE, two, three","It begins on 3","New fingers on the same key","A note that fills the bar","Listen until the note ends"],["Beat 3 is late, because the hand has to move.","A fourth beat gets in.","The left hand lets go on 2."],[["Low notes in three","am level 2",[1,4]],"Echo in three",["Chords in three","am level 3",[5,8]]]],
++    "thumb-under": [["Eight keys, five fingers","The thumb sets off early","Going down: over the thumb","From G to the high G","A carol that is a scale","The arm carries the hand","Sharp, flat and natural"],["“Hap-py” takes two beats.","There is a gap before the thumb.","The elbow swings out to help the thumb."],["Four notes, then eight",["From “birthday dear” to the end","hb level 3",[5,8]],["Finger 3 over the thumb","jw level 1",[1,4]]]],
++    "read-jumps": [["From line to line","C, E and G, left hand","Four notes to know by sight","Leave a finger out too","Wide jumps: look where they land","The same bars again"],["You name every note before you play it.","The hand moves although every key lies under a finger.","Every jump becomes a small one."],[["Jump without moving","sn level 2",[17,20]],["The last line","sn level 3",[21,23]],"Find the key"]],
++    "whole-chords": [["One more note in each chord","From C to G7","From C to F","Sink in, do not press","Four bars, the same change","The shape before the keys","From F to G7","Too loud? Leave one out"],["One of the three notes does not sound.","The fingers look for their keys one by one.","The wrist gets stiff."],["What stays, what moves",["The first line with chords","oj level 4",[1,4]],"Finger 2 stays"]],
++    "pedal": [["The heel stays on the floor","Down just after the chord","Up exactly with the next one","Same chord, new pedal","Two chords at once","Songs without the pedal"],["Hand and foot go down together.","There is a gap between the chords.","The pedal knocks."],["Four chords with the foot",["One chord, many pedals","sn level 4",[1,4]],"Back and forth with the pedal"]],
++    "songs-from-chords": [["What a name asks for","C and G","C, Am, F: one note moves","Five deep notes","Dm","Read the next name early","And now with the pedal","Where is the tune?","A chord on every beat"],["The deep note and the chord do not come together.","The whole hand jumps up at every change.","You stop until the right hand has found its chord.","In G the thumb stays on C."],["Move only what has to move",["Four bars of Let It Be","lb level 3",[1,4]],["The first line of Country Roads","cr level 3",[1,4]]]],
++    "dotted-notes": [["The dot adds half","Say “one, two-and”","The same pair, smaller","The short note leads on","Slow, and still long"],["The long note and the short one become nearly equal.","The short note pushes you forward.","The left hand joins in with the short note."],["Long and short, by ear",["Two sizes of long and short","ot level 3",[1,4]],["Eight keys down","jw level 3",[1,4]]]],
++    "broken-chords": [["The fingers take turns","Be there before the bar line","The thumb is too loud","Four beats: low, high, middle, high","Let the forearm turn","Now add the pedal"],["The three notes are not even.","The left hand waits for the short notes of the tune.","The left forearm gets stiff."],[["Low, middle, high","sn level 5",[1,8]],"Left hand alone, in four",["Two hands, note for note","oj level 5",[1,4]]]],
++    "minor-songs": [["From C to Am: one key","E7 has a black key","Dm: the thumb stays","Two black keys in bar 14","E7 leads home to Am"],["G sharp is missing in E7.","The long notes in bars 7 and 8 lose their count.","You search for the shape after the bar has begun."],["Am and E7","One easy pair, one hard",["Over the black keys","vk level 3",[13,16]]]],
++    "play-through": [["A wrong note is soon over","The hardest bar sets the speed","Three places to come back in","Practise the joins","Record today, listen tomorrow","For someone, if you like"],["You go back to correct a note.","You get faster where it is easy.","You stop because the left hand has lost its chord."],[["From one line to the next","jb level 4",[7,10]],["No stopping","sn level 4"],"When the click goes quiet"]],
++    "christmas-set": [["Choose your four","The first line by heart","Hands first, then count","Four songs, four speeds","The quiet between two songs","When others sing along"],["You start before you are ready.","The first carol gets all the practice.","By heart, only the right hand knows the way."],["First lines by heart",["Soft, fuller, soft","sn level 5"],["Joy to the World climbs back","jw level 3",[4,7]]]],
++    "song-of-your-own": [["Listen with a question","Find the three hardest bars","The order that works","From paper to the app","Make your sheet easier","One new thing at a time","Decide the next day"],["You always begin with bar 1.","The song is too hard for now.","You start many songs and finish none."],[["A song by ear","nj level 1",[[1,2],[3,4],[1,4]]],["Hardest bars: Auld Lang Syne","au level 4",[5,8]],["Hardest bars: We Three Kings","wk level 4",[26,29]]]]
+   }
+ }
+-- 
+2.43.0
+
+
+From 890062470d2e6acc7966fd29c7fe98c5e142d8c1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 27 Dec 2026 23:34:16 +0000
+Subject: [PATCH 2/2] A song that was passed over is not the song of last time
+
+With "Skip" a song has its turn, but it was not played. Five minutes on the
+next day now repeat the song that was really played last, and so does the
+evening after a "Not yet". The same when the player ends the session on the
+page of a song that never began.
+
+Two backups put together keep the order in which the songs were played: the
+side that was used last has the last word.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015aF3b7ASnrc2xkCDR8Z4xm
+---
+ app/src/lessons/day.ts  | 18 ++++++++++--------
+ app/src/lessons/plan.ts | 13 +++++++++----
+ app/src/lib/progress.ts |  6 +++++-
+ tools/tests/lessons.mjs | 30 ++++++++++++++++++++++++------
+ 4 files changed, 48 insertions(+), 19 deletions(-)
+
+diff --git a/app/src/lessons/day.ts b/app/src/lessons/day.ts
+index 70044cc..4a3a5a6 100644
+--- a/app/src/lessons/day.ts
++++ b/app/src/lessons/day.ts
+@@ -104,24 +104,26 @@ export function decided(day: Day, course: Course, progress: Progress, goOn: bool
+ }
+ 
+ /**
+- * What a part leaves behind when the player goes on from it: a card or a mistake was shown, a song had its turn. Five minutes
+- * at the piano only repeat the song of last time. That is no turn, or the songs would run ahead of their cards.
++ * What a part leaves behind when the player goes on from it: a card or a mistake was shown, a song had its turn, also when it
++ * was passed over. Five minutes at the piano only repeat the song of last time. That is no turn, or the songs would run ahead
++ * of their cards.
+  */
+-function leaves(day: Day, { instrument, steps }: Course, progress: Progress, now: number): Progress {
++function leaves(day: Day, { instrument, steps }: Course, progress: Progress, now: number, passed: boolean): Progress {
+   const block = blockOf(day);
+   const step = 'step' in block ? steps.find((s) => s.id === block.step) : undefined;
+   if (!step) return progress;
+   if (block.kind === 'card') return shown(progress, step, block.points);
+   if (block.kind === 'watch') return watched(progress, step, block.mistake, now);
+   if (instrument === 'piano' && day.length === 'short') return progress;
+-  return block.kind === 'song' || block.kind === 'other' ? turned(progress, step, step.songs[block.nth]) : progress;
++  return block.kind === 'song' || block.kind === 'other' ? turned(progress, step, step.songs[block.nth], passed) : progress;
+ }
+ 
+ /** On to the next part. The session is written down before the last word. `passed`: the player passed this part over. */
+ export function onward(day: Day, course: Course, progress: Progress, now: number, passed = false): Next {
+-  const seen = leaves(day, course, progress, now);
++  const went = day.went?.[day.index] ?? { done: !passed };
++  const seen = leaves(day, course, progress, now, !went.done);
+   const index = Math.min(day.index + 1, day.blocks.length - 1);
+-  const next = { ...day, index, at: now, ...(day.went ? { went: { ...day.went, [day.index]: day.went[day.index] ?? { done: !passed } } } : {}) };
++  const next = { ...day, index, at: now, ...(day.went ? { went: { ...day.went, [day.index]: went } } : {}) };
+   if (day.blocks[index].kind !== 'end' || day.index === index) return { day: next, progress: seen };
+   return { day: next, progress: closed(seen, day.blocks, currentStep(course.steps, seen, now), now, Math.max(1, Math.round(day.seconds / 60)), day.length) };
+ }
+@@ -136,11 +138,11 @@ const TOO_SHORT = 4 * 60;
+ export const counts = (day: Day): boolean =>
+   !isOver(day) && day.seconds >= TOO_SHORT && day.blocks.slice(0, day.index + 1).some((block) => ['drill', 'song', 'other', 'old'].includes(block.kind));
+ 
+-/** The player ends the session early. What was done counts, and a song in which they stopped had its turn. */
++/** The player ends the session early. What was done counts, and a song in which they stopped had its turn, also when it never began. */
+ function left(day: Day, course: Course, progress: Progress, now: number): Progress {
+   if (!counts(day)) return progress;
+   const block = blockOf(day);
+-  const seen = block.kind === 'song' || block.kind === 'other' ? leaves(day, course, progress, now) : progress;
++  const seen = block.kind === 'song' || block.kind === 'other' ? leaves(day, course, progress, now, !!day.went && !day.went[day.index]?.done) : progress;
+   return closed(seen, day.blocks.slice(0, day.index + 1), currentStep(course.steps, seen, now), now, Math.round(day.seconds / 60), day.length);
+ }
+ 
+diff --git a/app/src/lessons/plan.ts b/app/src/lessons/plan.ts
+index ae3b10c..3d439c4 100644
+--- a/app/src/lessons/plan.ts
++++ b/app/src/lessons/plan.ts
+@@ -216,10 +216,15 @@ export type SongFacts = Song;
+ const turnKey = (step: Step, entry: StepSong) => `${step.id} ${songKey(entry)}`;
+ const turnsOf = (progress: Progress, step: Step, entry: StepSong) => progress.turns[turnKey(step, entry)] ?? 0;
+ 
+-/** After a song was the song of the day. Its name moves to the end: the order of the names says which song was played last. */
+-export function turned(progress: Progress, step: Step, entry: StepSong): Progress {
+-  const { [turnKey(step, entry)]: times = 0, ...others } = progress.turns;
+-  return { ...progress, turns: { ...others, [turnKey(step, entry)]: times + 1 } };
++/**
++ * After a song was the song of the day. Its name moves to the end: the order of the names says which song was played last. A song
++ * that the player passed over has had its turn as well, but it was not played. So its name stays where it is, or stands first.
++ */
++export function turned(progress: Progress, step: Step, entry: StepSong, passed = false): Progress {
++  const name = turnKey(step, entry);
++  const { [name]: times = 0, ...others } = progress.turns;
++  const turn = { [name]: times + 1 };
++  return { ...progress, turns: !passed ? { ...others, ...turn } : times ? { ...progress.turns, ...turn } : { ...turn, ...others } };
+ }
+ /** The songs of these steps that had a turn, the one of last time at the end. A speed would not tell: a song that broke off has none. */
+ const hadTurn = (steps: Step[], progress: Progress): { step: Step; entry: StepSong }[] =>
+diff --git a/app/src/lib/progress.ts b/app/src/lib/progress.ts
+index 55eb9fc..bd74415 100644
+--- a/app/src/lib/progress.ts
++++ b/app/src/lib/progress.ts
+@@ -258,6 +258,10 @@ export function mergeProgress(one: Progress, two: Progress): Progress {
+   // A gap belongs to the last word about its step: where the step was looked at later, the gap may be closed already.
+   const knows = (id: string) => (done[id] && done[id] !== a.done[id] ? b : a);
+   const gaps = Object.fromEntries(Object.keys({ ...b.gaps, ...a.gaps }).flatMap((id) => { const gap = knows(id).gaps[id]; return gap ? [[id, gap]] : []; }));
++  // The names of the turns stand in the order in which the songs were played, so the side that was used last has the last word.
++  const lastDay = (side: Progress) => side.sessions.at(-1)?.at ?? 0;
++  const [first, later] = lastDay(b) > lastDay(a) ? [a, b] : [b, a];
++  const order = [...Object.keys(first.turns).filter((name) => !(name in later.turns)), ...Object.keys(later.turns)];
+   const songs = newer(a.songs, b.songs);
+   const changes = lists(a.changes, b.changes);
+   const tempos = lists(a.tempos, b.tempos);
+@@ -278,7 +282,7 @@ export function mergeProgress(one: Progress, two: Progress): Progress {
+     tempos,
+     sessions: [...a.sessions, ...b.sessions.filter((s) => !a.sessions.some((t) => t.at === s.at))].sort((x, y) => x.at - y.at),
+     songs: Object.fromEntries(Object.entries(songs).map(([id, song]) => [id, { ...song, times: Math.max(a.songs[id]?.times ?? 0, b.songs[id]?.times ?? 0) }])),
+-    turns: higher(a.turns, b.turns),
++    turns: Object.fromEntries(order.map((name) => [name, Math.max(a.turns[name] ?? 0, b.turns[name] ?? 0)])),
+     // A place that was found stays found.
+     ...(a.start || b.start ? { start: [a.start, b.start].includes('found') ? 'found' as const : a.start ?? b.start } : {}),
+     ...(a.chosen ?? b.chosen ? { chosen: a.chosen ?? b.chosen } : {}),
+diff --git a/tools/tests/lessons.mjs b/tools/tests/lessons.mjs
+index cafde50..5492289 100644
+--- a/tools/tests/lessons.mjs
++++ b/tools/tests/lessons.mjs
+@@ -889,9 +889,9 @@ if (piano.steps.length) {
+   );
+   /**
+    * Goes through a session to its end and says no to every question about going on. Every song sounds, without its goal. Or
+-   * else it breaks off (`through` is false): then no speed of it is kept, only that it had its turn.
++   * else it breaks off (`through` is false): then no speed of it is kept, only that it had its turn. Or it is `passed` over.
+    */
+-  const evening = (progress, now, length, through = true) => {
++  const evening = (progress, now, length, through = true, passed = false) => {
+     let next = { day: days.begin(piano, progress, now, length), progress };
+     const played = [];
+     while (!days.isOver(next.day)) {
+@@ -902,7 +902,7 @@ if (piano.steps.length) {
+         played.push(entry);
+         if (through) next.progress = { ...next.progress, tempos: { ...next.progress.tempos, [pieces.songKey(entry)]: store.addScore(next.progress.tempos[pieces.songKey(entry)], 40, now) } };
+       }
+-      next = days.onward({ ...next.day, seconds: length === 'short' ? 300 : 900 }, piano, next.progress, now);
++      next = days.onward({ ...next.day, seconds: length === 'short' ? 300 : 900 }, piano, next.progress, now, passed && block.kind === 'song');
+     }
+     return { progress: next.progress, played };
+   };
+@@ -918,15 +918,30 @@ if (piano.steps.length) {
+     const repeated = days.begin(piano, middle, SPRING, 'short').blocks.find(({ kind }) => kind === 'drill')?.form;
+     const practised = plan.formToday(step, { ...middle, sessions: middle.sessions.slice(0, -1) });
+     need(repeated === practised, `five minutes bring "${step.drills[repeated]?.name}", and the exercise of last time was "${step.drills[practised].name}"`);
++    // A song that is passed over has its turn, but it was not played. So five minutes still repeat the one before it, also when the
++    // player ends the session on its page and it never began. Once it has begun it is the song of last time.
++    const over = evening(middle, SPRING, 'long', false, true);
++    const turnsOf = ({ turns }, entry) => turns[`${step.id} ${pieces.songKey(entry)}`] ?? 0;
++    const [skipped] = over.played;
++    const nextFive = (progress) => evening(progress, SPRING + DAY / 2, 'short').played[0];
++    need(turnsOf(over.progress, skipped) === turnsOf(middle, skipped) + 1, `${named(skipped)} was passed over and had no turn`);
++    need(nextFive(over.progress) === other, `${named(skipped)} was passed over, and five minutes bring ${named(nextFive(over.progress))}, not ${named(other)}`);
++    const fresh = days.begin(piano, middle, SPRING, 'long');
++    const onItsPage = { ...fresh, index: fresh.blocks.findIndex(({ kind }) => kind === 'song'), seconds: 600 };
++    for (const [day, last] of [[onItsPage, other], [days.sounded(onItsPage, skipped.id), skipped]]) {
++      days.keepDay(day, 'piano');
++      const closed = days.settle(piano, middle, SPRING, true);
++      need(turnsOf(closed, skipped) === turnsOf(middle, skipped) + 1 && nextFive(closed) === last, `the session ends on the page of ${named(skipped)}, which ${last === other ? 'never began' : 'has begun'}, and five minutes bring ${named(nextFive(closed))}`);
++    }
+     // When every song has reached its last speed they go on taking turns, also after a "Not yet". One in which the app plays a hand
+     // asks for less than the others, and it has fewer speeds and so fewer evenings: without a rule for it a step for both hands
+     // would end with one hand.
+     for (const asked of [{}, { [step.id]: 0 }]) {
+-      let over = { ...inStep(step, []), asked, tempos: Object.fromEntries(step.songs.map((entry) => [pieces.songKey(entry), [{ at: SPRING - DAY, n: entry.tempos.at(-1) }]])) };
++      let done = { ...inStep(step, []), asked, tempos: Object.fromEntries(step.songs.map((entry) => [pieces.songKey(entry), [{ at: SPRING - DAY, n: entry.tempos.at(-1) }]])) };
+       for (let i = 0; i < 2 * step.songs.length; i++) {
+-        const entry = plan.songToday(step, step.songs, piano.songs, over, SPRING);
++        const entry = plan.songToday(step, step.songs, piano.songs, done, SPRING);
+         need(!entry.hand, `when all songs went through${asked[step.id] === 0 ? ', after a "Not yet"' : ''}, ${named(entry)} comes before the ones with nothing left out`);
+-        over = plan.turned(over, step, entry);
++        done = plan.turned(done, step, entry);
+       }
+     }
+     // After a "Not yet" the song comes that the questions are about, also when it was the song of last time and has had more
+@@ -1758,6 +1773,9 @@ where = 'a backup';
+   const now2 = { ...store.noProgress(), done: { [step]: { at: 200, how: 'check' } }, songs: { hn: { at: 200, times: 1 } } };
+   const before = { ...store.noProgress(), done: { [step]: { at: 100, how: 'nearly' } }, gaps: { [step]: { items: [0], left: 2 } }, songs: { hn: { at: 100, times: 9 } } };
+   for (const both of [store.mergeProgress(now2, before), store.mergeProgress(before, now2)]) need(!both.gaps[step] && both.songs.hn.times === 9 && both.songs.hn.at === 200, 'a backup brings back a closed gap, or a song loses its rounds');
++  // The turns of the songs stand in the order in which these were played. The side that was used later knows it.
++  const [old, late] = [[100, { 'a x': 3, 'a z': 1, 'a y': 1 }], [200, { 'a y': 2, 'a x': 1 }]].map(([at, turns]) => ({ ...store.noProgress(), sessions: [{ at, step: 'a', minutes: 15, long: true }], turns }));
++  for (const both of [store.mergeProgress(old, late), store.mergeProgress(late, old)]) need(JSON.stringify(both.turns) === '{"a z":1,"a y":2,"a x":3}', `a backup changes which song was played last: ${JSON.stringify(both.turns)}`);
+   // Two pairs in one question: both count. In a review the lower number is enough.
+   const { items: [{ ask }], tools } = steps[4].check;
+   const counted = (ad, de, review) => plan.counted(ask, tools, { changes: { [store.pairName('A', 'D')]: [{ n: ad, at: 5 }], ...(de ? { [store.pairName('D', 'E')]: [{ n: de, at: 5 }] } : {}) } }, 1, review);
+-- 
+2.43.0
+
