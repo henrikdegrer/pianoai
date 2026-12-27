@@ -198,6 +198,7 @@ function convert(s) {
   const hard = (whites(low, high) - 5) + (kinds - 2) * 0.7 + quick;
   song.stage ||= hard <= 3.2 ? 2 : hard <= 6.2 ? 3 : 4;
   if (own.quiet) song.quiet = own.quiet;
+  if (own.under) song.under = own.under;
   if (own.early) song.early = own.early;
   if (words) console.log(`\n${s.title}, in ${song.key}, stage ${song.stage}\n  ${all.map((n) => n.word).join(' ').replace(/- /g, '-').replace(/ _/g, '_')}`);
   return { ...song, pickup: s.pickup.map((n) => note(n, move)), tune: s.bars.map((bar) => bar.map((n) => note(n, move))) };

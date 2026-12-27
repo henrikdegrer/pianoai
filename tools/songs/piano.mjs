@@ -10,6 +10,7 @@
 //            the finger of every note, and a number is printed where the hand moves.
 //   left     which notes of the tune the left hand takes, counted from 1
 //   quiet    bars where the left hand rests on every level
+//   under    bars where the left hand has its low note or its chord until its thumb takes over a note of the tune
 //   early    in three-time the second chord of a bar comes on the third beat, and in these bars on the second
 //   tempo    the tempo it is sung at, if not the guitar's. learn: the tempo it opens with.
 //   stage    how far along the lessons it belongs, from 1 to 5
@@ -121,9 +122,77 @@ export const PIANO = {
   sf: { early: [7] },
   ww: { early: [7] },
   bl: { title: '12-bar blues', by: 'Traditional' },
+  // Eleven easy tunes for the first steps. Their words and chords come from the same checked files as their notes.
+  gn: {
+    by: 'Carl Michael Bellman, 1791', tempo: 160, stage: 1,
+    chords: 'C | G7 | C G7 | C | C | G7 | G7 | G7 C | C | G7 | C G7 | C',
+    words: 'Gub- ben No- ak, | gub- ben No- ak | var en he- ders- | man. | När han gick ur | ar- ken, plan- | te- ra han på | mar- ken | myc- ket vin, ja | myc- ket vin, ja, | det- ta gjor- de | han.',
+    fingers: '1 . . . | . . . . | . . . . | . | 3 . . . | . . . | . . . . | . . | 1 . . . | . . . . | . . . . | .',
+  },
+  nw: {
+    by: 'Antonín Dvořák, 1893', swedish: 'Largo ur Nya världen', stage: 1, learn: 60,
+    chords: 'C | C | G7 | G7 | C | C | G7 | C',
+    fingers: '3 . . | . . . | . . . . | . | 3 . . | . . . | . . . . | .',
+  },
+  ml: {
+    by: 'Words by Sarah Josepha Hale, 1830', stage: 1,
+    chords: 'C | C | G7 | C | C | C | G7 | C',
+    words: 'Ma- ry had a | lit- tle lamb, | lit- tle lamb, | lit- tle lamb. | Ma- ry had a | lit- tle lamb, its | fleece was white as | snow.',
+    fingers: '3 . . . | . . . | . . . | . . . | 3 . . . | . . . . | . . . . | .',
+  },
+  iv: {
+    by: 'Traditional American', stage: 1, learn: 100,
+    chords: 'C | C | G7 | C | C | C | G7 | C | C | C | G7 | C | C | C | G7 | C',
+    fingers: '1 . . . | . . | . . . . | . | 3 . . | . . | . . . . | . | 1 . . | . . | . . . . | . | 1 . . . | . . | . . . . | .',
+  },
+  // The left thumb takes every G below middle C.
+  bb: {
+    by: 'Westminster chimes, 1793', stage: 1, move: 5, left: [4, 12, 13],
+    chords: 'C | G7 | C | C | C | G7 | G7 | C',
+    fingers: '1 . . | 1 | 1 . . | . | 3 . . | 1 | 1 2 . | .',
+  },
+  // The left thumb takes the G before bar 1 and the one at the end of bar 4. Until then bar 4 has its C, as bar 8 does.
+  vm: {
+    by: 'Traditional', stage: 2, move: 5, left: [1, 14], under: [4],
+    chords: 'C | C | G7 | C | C | C | G7 | C | C | C | G7 | C | C | C | G7 | C',
+    words: 'Vi | ä- ro mu- si- | kan- ter allt | i- från Ska- ra- | borg. Vi | ä- ro mu- si- | kan- ter allt | i- från Ska- ra- | borg. | Vi kan | spe- la | fi- o- li- o- | li- o- lej, | vi kan | spe- la | bas- fi- ol och | flöjt.',
+    fingers: '1 | 1 . . . | . . . | . . . . | . 1 | 1 . . . | . . . | . . . . | . | 3 . | . . | . . . . | . . . | 3 . | . . | . . . . | .',
+  },
+  // The hand lies on D to A. Only the thumb goes down to C, for the last note of every part, and back.
+  sg: {
+    by: 'Traditional', tempo: 200, stage: 2,
+    chords: 'C | C | C | G7 | G7 | G7 | G7 | C | C | C | C | G7 | G7 | G7 | G7 | C | C | C | C | G7 | G7 | G7 | G7 | C',
+    words: 'Små | gro- dor- na, små | gro- dor- na är | lus- ti- ga att | se. Små | gro- dor- na, små | gro- dor- na är | lus- ti- ga att | se. Ej | ö- ron, ej | ö- ron, ej | svan- sar ha- va | de. Ej | ö- ron, ej | ö- ron, ej | svan- sar ha- va | de. Kou | ack ack ack, kou | ack ack ack, kou | ack ack ack ack | aa. Kou | ack ack ack, kou | ack ack ack, kou | ack ack ack ack | aa.',
+    fingers: '4 | 2 . . . | . . . . | . . . . | . . | 1 . . . | . . . . | . . . . | 1 4 | 2 . . | . . . | . . . . | . . | 1 . . | . . . | . . . . | 1 4 | 2 . . . | . . . . | . . . . | . . | 1 . . . | . . . . | . . . . | 1',
+  },
+  // The hand moves twice, both times while a long note comes again: the second one gets the new finger, as in a print of it.
+  cc: {
+    by: 'Jacques Offenbach, 1858', swedish: 'Cancan', stage: 2,
+    chords: 'C | G7 | C | C | G7 | G7 | C G7 | C',
+    fingers: '1 | . . . . | 5 4 | . . . . | 1 2 | . . . . | . . . . | .',
+  },
+  // One finger for each of the five keys. F is left out, so a number tells where finger 4 lies.
+  mm: {
+    by: 'Edvard Grieg, 1875', swedish: 'Morgonstämning', stage: 2, learn: 100,
+    chords: 'C | C | C F | C',
+    fingers: '4 3 . . . . | 4 3 . . . . | 4 3 4 . 3 5 | . 3 . .',
+  },
+  // One finger for each of the five keys, B is left out. It lies an octave higher than in its source, so that the left hand has its place below.
+  po: {
+    by: 'Traditional American', swedish: 'Per Olsson hade en bonnagård', stage: 2,
+    chords: 'C | F C | C G7 | C | C | F C | C G7 | C | C | C | C | C | C | F C | C G7 | C',
+    words: 'Old Mac- Don- ald | had a farm, | E- I- E- I- | O, And | on that farm he | had a cow, | E- I- E- I- | O, With a | moo moo here and a | moo moo there | Here a moo, there a moo, | eve- ry- where a moo moo, | Old Mac- Don- ald | had a farm, | E- I- E- I- | O!',
+    fingers: '3 . . 1 | . . . | 5 . . . | . 1 | 3 . . 1 | . . . | 5 . . . | . 1 . | 3 . . 1 . | 3 . . | . . . . . . | . . . . . . | 3 . . 1 | . . . | 5 . . . | .',
+  },
+  // From bar 7 on the little finger has the A, and the thumb only the C. In bar 11 finger 4 moves from G to F, as in Twinkle.
+  vs: {
+    by: 'Antonio Vivaldi, 1725', swedish: 'Våren', stage: 2,
+    chords: 'C | C | C | C | C G7 | G7 | C G7 | C | C G7 | C | C | C G7 | C',
+    fingers: '1 | 3 . . . . | . . . | . . . . . | . . . | 3 . . . . | . . | 4 . . . . | . . 1 | 4 . . . . | . . 1 | 5 . 4 | . . . . | 1',
+  },
 };
 
 /** Songs with notes in the guitar file that are a guitar part and not a tune: the piano takes only their chords. */
 export const CHORDS_ONLY = new Set(['bl', 'hr']);
 /** Guitar parts that make no sense on a piano. */
-export const LEFT_OUT = new Set(['rf']);
+export const LEFT_OUT = new Set(['rf', 'bw']);

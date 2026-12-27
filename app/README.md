@@ -1,6 +1,6 @@
 # The piano parts
 
-The piano for the shared app: `shared-app.patch` has all of it, `two-songs.patch` adds two Swedish Christmas songs for both instruments, and `staffan.patch` a third one. `src/piano/` and `src/demo/` are the older copy of the parts with a small page to try them. Since the lessons are done, the newer copy is the one in the patch.
+The piano for the shared app: `shared-app.patch` has all of it, `two-songs.patch` adds two Swedish Christmas songs for both instruments, and `staffan.patch` a third one. `easy-tunes.patch` is the newest: eleven easy tunes for the first steps, on top of MusicAI 0.9.0. `src/piano/` and `src/demo/` are the older copy of the parts with a small page to try them. Since the lessons are done, the newer copy is the one in the patch.
 
 ## Take it into the shared app
 
@@ -34,6 +34,31 @@ git am --exclude=app/src/data/library.json --exclude='docs/mockup/*.html' …/pi
 python3 tools/melodies/build.py            # makes library.json and the song blocks in docs/mockup
 git commit -a --amend --no-edit
 ```
+
+## Eleven easy tunes, on top of 0.9.0
+
+The player wanted other songs, and more that they can play: "easy known tunes, for the very first steps, with one hand that stays in one place, for example Gubben Noak". `easy-tunes.patch` was made on `e585323` (0.9.0) and has four commits:
+
+```
+git am …/pianoai/app/easy-tunes.patch
+```
+
+| Commit | What it does |
+| --- | --- |
+| Eleven easy known tunes, for guitar and piano | Gubben Noak, Largo from the New World, Mary Had a Little Lamb, Imse vimse spindel, Big Ben, Vi äro musikanter, Små grodorna, Can-can, Morning Mood, Old MacDonald Had a Farm, Spring. Notes by script from compared sources, named at the top of `tools/melodies/songs.txt` |
+| The easy known tunes in the piano lessons, and two cards | Seven of them have evenings in steps 1 to 7. New cards: "Signs for silence" and "Sharp, flat and natural" |
+| Repairs to the easy tunes and their lessons, after two reviews | Among them: five minutes repeat the song of last time, and after a "Not yet" the song of the questions comes again (piano only) |
+| Chord songs write their black keys as the chord has them | A♭ in Fm and E♭ in F7, not G♯ and D♯, in four chord songs of the piano |
+
+**What the player gets.** 6 tunes can be played after step 1 (before: 2), 19 after step 5 (before: 8). The first evening is Gubben Noak and Ode to Joy. Jingle Bells is played on 14 of the first 30 evenings and no longer on 21.
+
+**The guitar** has the eleven tunes in its song list. Its lessons are the same: 60 made-up players walked 9,600 evenings in 0.9.0 and in this version without one difference.
+
+**Good to know when you change something.** Cards, common mistakes and exercises are stored by their place in the step. `tools/tests/places.json` holds the places, and `lessons.mjs` fails when an old one moves: new ones go to the end of a list. A song that needs a card waits for it with `after`. In `tools/songs/piano.mjs`, `under` names the bars in which the left hand has its low note until its thumb takes over the tune.
+
+**For a player who comes from 0.9.0** nothing is lost or comes twice (480 updates tried). Whoever is past step 3 or step 11 finds the new card there behind "Read" on the Road.
+
+**Not tested:** nobody has heard the tunes or played them. Bars 9 to 16 of Vi äro musikanter and the rhythm of Små grodorna rest on few sources, so somebody who knows them should listen once. Whether one evening is enough for a tune with both hands is a guess.
 
 ### What must not change
 
