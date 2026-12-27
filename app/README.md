@@ -90,7 +90,9 @@ git am …/pianoai/app/easy-tunes.patch
 
 **For a player who comes from 0.9.0** nothing is lost or comes twice (480 updates tried). Whoever is past step 3 or step 11 finds the new card there behind "Read" on the Road.
 
-**Not tested:** nobody has heard the tunes or played them. Bars 9 to 16 of Vi äro musikanter and the rhythm of Små grodorna rest on few sources, so somebody who knows them should listen once. Whether one evening is enough for a tune with both hands is a guess.
+**MusicAI 0.10.0 (`bc383a3`) has all of this**, with repairs of its own: after a "Not yet" the songs take turns, five minutes repeat the song that really came last, Morning Mood has Grieg's minor chord in bar 3, and Vi äro musikanter and Små grodorna have a second source each. `tools/songs/piano.mjs` here writes the same song file as that version.
+
+**Not tested:** nobody has heard the tunes or played them. Whether one evening is enough for a tune with both hands is a guess.
 
 ## The lessons
 

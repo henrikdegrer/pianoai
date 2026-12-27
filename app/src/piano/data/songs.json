@@ -1356,7 +1356,7 @@
   "tempo": 144,
   "learn": 100,
   "key": "C",
-  "chords": ["C","C","C F","C"],
+  "chords": ["C","C","C Am","C"],
   "pickup": [],
   "tune": [
     [{"keys":[67],"beats":1,"fingers":[4]},{"keys":[64],"beats":1,"fingers":[3]},{"keys":[62],"beats":1},{"keys":[60],"beats":1},{"keys":[62],"beats":1},{"keys":[64],"beats":1}],

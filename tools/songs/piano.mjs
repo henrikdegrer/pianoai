@@ -174,7 +174,7 @@ export const PIANO = {
   // One finger for each of the five keys. F is left out, so a number tells where finger 4 lies.
   mm: {
     by: 'Edvard Grieg, 1875', swedish: 'Morgonstämning', stage: 2, learn: 100,
-    chords: 'C | C | C F | C',
+    chords: 'C | C | C Am | C',
     fingers: '4 3 . . . . | 4 3 . . . . | 4 3 4 . 3 5 | . 3 . .',
   },
   // One finger for each of the five keys, B is left out. It lies an octave higher than in its source, so that the left hand has its place below.
