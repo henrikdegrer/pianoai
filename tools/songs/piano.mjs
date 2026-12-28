@@ -203,7 +203,7 @@ export const PIANO = {
     by: 'Traditional, printed in 1881', stage: 3, learn: 66, move: 10,
     chords: 'C | F | C | C | C | C | G7 | G7 | C | F | C | C | F | G7 | C | C | C | C | F | G7 | G7 | G7 | C | C | C | C | F | G7 | G7 | G7 | C | C',
     words: 'My | Bon- nie lies | o- ver the | o- cean. | My | Bon- nie lies | o- ver the | sea. | My | Bon- nie lies | o- ver the | o- cean. | Oh, | bring back my | Bon- nie to | me. | Bring | back, | bring | back, oh, | bring back my | Bon- nie to | me, to | me. | Bring | back, | bring | back, oh, | bring back my | Bon- nie to | me.',
-    fingers: '1 | 5 . . | . . 2 | . 1 | 1 | 5 . . | . . . | . | 1 | 5 . . | . . 2 | . 1 | 1 | 2 . . | . . . | . | 1 | 3 | . | . . | 2 . . | . . . | . . | . | 1 | 3 | 1 | . . | 2 . . | . . . | .',
+    fingers: '1 | 5 . . | . . 2 | . 1 | 1 | 5 . . | . . . | . | 1 | 5 . . | . . 2 | . 1 | 1 | 2 . . | . . . | . | 1 | 3 | 1 | . . | 2 . . | . . . | . . | . | 1 | 3 | 1 | . . | 2 . . | . . . | .',
   },
   // In bars 10 and 14 finger 2 holds the G for two beats, and meanwhile the thumb goes down to C.
   bra: {
@@ -237,7 +237,7 @@ export const PIANO = {
     fingers: '4 | 4 . . . | . . 3 | . . . . | 3 4 | 4 . . . | . . 3 | . . . . | . 4 | 5 . . . | . . . | . . . . | 1 4 | 5 . . . | 1 2 . | . . . . | .',
   },
   vin: {
-    by: 'Otto Lindblad, 1839', swedish: 'Längtan till landet', stage: 4, learn: 60, move: 17,
+    by: 'Otto Lindblad, 1839, words by Herman Sätherberg', swedish: 'Längtan till landet', stage: 4, learn: 60, move: 17,
     chords: 'C | G7 | C F | G7 | C | G7 | G7 C | G7 | C | C G7 | G7 | G7 C | C | G7 C | G7 | C',
     words: 'Vin- tern ra- sat | ut bland vå- ra fjäl- lar, | dri- vans blom- mor | smäl- ta ned och dö. | Him- len ler i | vå- rens lju- sa kväl- lar, | so- len kys- ser liv i | skog och sjö. | Snart är som- marn här, i | pur- pur- _ vå- gor, | guld- be- lag- da, a- zur- | skif- tan- _ de | lig- ga äng- ar- ne i | da- gens _ lå- gor, | och i lun- den | dan- sa käl- lor- ne.',
     fingers: '2 . . . | . . . . . . | . . . . | . . . . . | 2 . . . | . . . . . . | . . . . 1 . | . . . | 1 . . . . 5 | . 4 . . . | 1 2 . . . 5 | . 4 . . | 1 2 . . . 3 | . . . . . | . . . . | . . . . .',
@@ -251,7 +251,7 @@ export const PIANO = {
   },
   osg: {
     by: 'Swedish folk tune, words by Carl Boberg, 1885', stage: 4, learn: 60, move: 17,
-    chords: 'C | F | G7 | C | C | F | G7 | C | C | C | G7 | C | C Am | C | G7 | C',
+    chords: 'C | F | G7 | C | C | F | G7 | C | C F | C | G7 | C | C F | C | G7 | C',
     words: 'O sto- re | Gud, när jag den värld be- | skå- dar, som du har | ska- pat med ditt all- makts- | ord, hur där din | vis- dom le- der li- vets | trå- dar, och al- la | vä- sen mät- tas vid ditt | bord; då bris- ter | sjä- len ut i lov- sångs- | ljud: O sto- re | Gud! O sto- re | Gud! Då bris- ter | sjä- len ut i lov- sångs- | ljud: O sto- re | Gud! O sto- re | Gud!',
     fingers: '3 . . | 1 . . . . . | . . . . . | . . . . . . | . . . . | 1 . . . . . | . . . . . | . . . . . . | . 1 . 3 | 5 . . . . 2 | . 5 . . | 1 . . . | . 1 . 3 | 5 . . . . 2 | . 2 . . | . . . . | .',
   },

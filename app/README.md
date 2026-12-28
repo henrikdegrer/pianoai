@@ -1,6 +1,6 @@
 # The piano parts
 
-The piano for the shared app, as patches for the repository of that app. The newest one is `classical-and-folk.patch`. The app has all the others, so its own repository is the newer copy of everything they changed.
+The piano for the shared app, as patches for the repository of that app. The app has all of them, so its own repository is the newer copy of everything they changed.
 
 | Patch | What it brings | In MusicAI since |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ The piano for the shared app, as patches for the repository of that app. The new
 | `easy-tunes.patch` | Eleven easy tunes for the first steps | 0.10.0 |
 | `song-order.patch` | A better order of songs in steps 2, 4 and 5 | 0.11.1, its last commit 0.12.0 |
 | `quick-questions.patch` | Two or three quick questions at the start of a session | 0.12.0 |
-| `classical-and-folk.patch` | Classical tunes, hymns and folk songs in place of the carols from step 8 on | not yet |
+| `classical-and-folk.patch` | Classical tunes, hymns and folk songs in place of the carols from step 8 on | 0.14.0 |
 
 `src/piano/` and `src/demo/` are the older copy of the parts with a small page to try them.
 
@@ -195,7 +195,7 @@ They never finish, skip or open a step, lock a song or change a speed: a tap sho
 
 ## Classical tunes, hymns and folk songs from step 8 on, on top of 0.12.0
 
-The player said yes to swapping the Christmas songs outside of winter, and chose "famous classical tunes and hymns and famous folk songs" for their place, not pop or rock. `classical-and-folk.patch` was made on `bbff0db` (0.12.0) and has five commits:
+The player said yes to swapping the Christmas songs outside of winter, and chose "famous classical tunes and hymns and famous folk songs" for their place, not pop or rock. `classical-and-folk.patch` was made on `bbff0db` (0.12.0) and has five commits. **MusicAI 0.14.0 (`438f018`) has all five**, on top of 0.13.0 and with repairs after a review of its own, so this file is only needed on 0.12.0. The repairs stand at the end of this chapter:
 
 ```
 git am …/pianoai/app/classical-and-folk.patch
@@ -231,7 +231,7 @@ Drunken Sailor, Spring and Für Elise were in the app already and have a place o
 
 **The guitar** gets the same fourteen in its song list, with tab, chords and a strum. Its lessons are the same. One thing in its song list was wrong before and is right now: at the strum "On 1 and 2" a bar in three with two chords showed the second chord and never strummed it, in 25 bars of eight songs, Happy Birthday among them. Such a bar has a strum on 3 as well.
 
-**It should be out before the player reaches step 9**, about the middle of March. From there on most steps have an exercise with another tune in the old place, and a speed that was reached there before would count for the new tune. Nicer is before step 7, about the middle of February: the short Can-can of that step is a part of the longer one now, and an old speed of it would stand under the whole song on "So far". Nothing has to be deleted.
+**It had to be out before the player reaches step 9**, about the middle of March, and it was on 28 December. From there on most steps have an exercise with another tune in the old place, and a speed that was reached there before would count for the new tune.
 
 **Good to know when you change something**
 
@@ -265,6 +265,16 @@ Drunken Sailor, Spring and Für Elise were in the app already and have a place o
 - With whole chords Brahms' Lullaby (steps 13 and 14) has finger numbers of 19 px before the music at 1376 by 844, and O store Gud (step 19) 19.8. While the music plays they have at least 20 px in landscape.
 - A wrong finger number is noticed only where a sentence or the place of a hand speaks of it: of 24 that were planted in the new songs the tests found 13. The numbers stand in `tools/songs/piano.mjs` and nowhere else, so look at the keys when you change one.
 - Upright, In the Hall of the Mountain King, Spring and Für Elise can still have notes that stand close together. A repeated part of four bars can have them in landscape as well, for example bars 1 to 4 of In the Hall of the Mountain King in step 18, at 1376 by 844.
+
+**What MusicAI 0.14.0 does in another way than this patch**
+
+- O store Gud goes to F on beat 3 of bars 9 and 13, as in the English hymnal that is one of its sources. The Swedish songbook the tune comes from stays on C there and has Am the second time. The three notes before bar 1 are joined as one and two, not as two and one.
+- Step 11 plays the whole Can-can. The first half of the Ode to Joy (step 8) and Drunken Sailor (step 12) offer bars 5 to 8 first. The exercise "Chords in three" (step 10) has four bars.
+- A sheet for two hands keeps its last chord when the right hand rests there.
+- A winter step that was begun and then left out is asked for again only in winter. After the last step the short sessions take turns among its exercises.
+- The words beside eight songs are clearer, and the strum "On 1 and 2" says that a second chord gets a strum too.
+
+The song tools and `src/piano/` in this folder have the changes to the songs.
 
 ## The lessons
 
@@ -302,7 +312,7 @@ A session at the piano has no room for a second song, so all songs of a step tak
 
 `node tools/songs/build.mjs` makes `src/piano/data/songs.json` from the guitar app's `tools/melodies/songs.txt` and from `tools/songs/piano.mjs`. Run it after a change to either; here it needs the path to `songs.txt`. A new tune gets a key and fingers by itself. The file belongs into `src/piano/data/` of the shared app.
 
-The song tools here write the same song file as `classical-and-folk.patch`, and `src/piano/data/songs.json` is that file. `npm test` holds every song on every level against a few rules: the bars add up, the right hand stays above the left one, every note of the tune has a finger, and what is written is as long as what sounds.
+The song tools here write the same song file as MusicAI 0.14.0 has, and `src/piano/data/songs.json` is that file. `npm test` holds every song on every level against a few rules: the bars add up, the right hand stays above the left one, every note of the tune has a finger, and what is written is as long as what sounds.
 
 ## The test page in this folder
 

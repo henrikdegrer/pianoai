@@ -81,13 +81,16 @@ function tripletFrom(steps: Step[], first: number): number {
 function hand(steps: Step[], { song }: Arrangement, numbers: (step: Step) => boolean, chords: Bar['chords'], after?: Step): string {
   const beat = song.unit === 8 ? 3 : 1;
   const short = song.unit === 8 ? 2 : 1;
+  // The notes before bar 1 stand at the end of their bar.
+  const from = steps[0]?.bar === -1 ? song.beats - steps.reduce((sum, { beats }) => sum + beats, 0) : 0;
+  const beatOf = ({ at }: Step) => Math.floor((from + at) / beat + 1e-6);
   const seen = new Map<string, number>();
   let text = '';
   /** So many steps of a triplet are still to come. */
   let inTriplet = 0;
   steps.forEach((step, i) => {
     const before = steps[i - 1];
-    const joined = before && before.keys.length && step.keys.length && before.beats < short && step.beats < short && Math.floor(before.at / beat + 1e-6) === Math.floor(step.at / beat + 1e-6);
+    const joined = before && before.keys.length && step.keys.length && before.beats < short && step.beats < short && beatOf(before) === beatOf(step);
     if (i && !joined) text += ' ';
     if (!inTriplet && isThird(step.beats)) {
       inTriplet = tripletFrom(steps, i);

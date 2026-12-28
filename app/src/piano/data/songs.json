@@ -1500,7 +1500,7 @@
     [{"keys":[],"beats":3}],
     [{"keys":[67],"beats":3,"word":"Bring","fingers":[1]}],
     [{"keys":[72],"beats":3,"word":"back,","fingers":[3]}],
-    [{"keys":[69],"beats":3,"word":"bring"}],
+    [{"keys":[69],"beats":3,"word":"bring","fingers":[1]}],
     [{"keys":[74],"beats":2,"word":"back,"},{"keys":[72],"beats":1,"word":"oh,"}],
     [{"keys":[71],"beats":1,"word":"bring","fingers":[2]},{"keys":[71],"beats":1,"word":"back"},{"keys":[71],"beats":1,"word":"my"}],
     [{"keys":[71],"beats":1,"word":"Bon-"},{"keys":[69],"beats":1,"word":"nie"},{"keys":[71],"beats":1,"word":"to"}],
@@ -1661,7 +1661,7 @@
  {
   "id": "vin",
   "title": "Vintern rasat",
-  "by": "Otto Lindblad, 1839",
+  "by": "Otto Lindblad, 1839, words by Herman Sätherberg",
   "swedish": "Längtan till landet",
   "shelf": "famous",
   "stage": 4,
@@ -1734,7 +1734,7 @@
   "tempo": 75,
   "learn": 60,
   "key": "C",
-  "chords": ["C","F","G7","C","C","F","G7","C","C","C","G7","C","C Am","C","G7","C"],
+  "chords": ["C","F","G7","C","C","F","G7","C","C F","C","G7","C","C F","C","G7","C"],
   "pickup": [{"keys":[67],"beats":0.5,"word":"O","fingers":[3]},{"keys":[67],"beats":0.5,"word":"sto-"},{"keys":[67],"beats":0.5,"word":"re"}],
   "tune": [
     [{"keys":[64],"beats":1.5,"word":"Gud,","fingers":[1]},{"keys":[67],"beats":0.5,"word":"när"},{"keys":[67],"beats":0.5,"word":"jag"},{"keys":[67],"beats":0.5,"word":"den"},{"keys":[69],"beats":0.5,"word":"värld"},{"keys":[69],"beats":0.5,"word":"be-"}],
