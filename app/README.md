@@ -96,7 +96,7 @@ git am …/pianoai/app/easy-tunes.patch
 
 ## A better order of songs in steps 2, 4 and 5, on top of 0.10.0
 
-Two things were too much for this player: five new pieces for both hands on five evenings in step 4, and Jingle Bells on 14 of the first 30 evenings, also in the second half of January. `song-order.patch` was made on `bc383a3` (0.10.0) and has two commits:
+Two things were too much for this player: five new pieces for both hands on five evenings in step 4, and Jingle Bells on 14 of the first 30 evenings, also in the second half of January. `song-order.patch` was made on `bc383a3` (0.10.0) and has three commits. The third one came later, after the check of this order together with the quick questions:
 
 ```
 git am …/pianoai/app/song-order.patch
@@ -106,6 +106,7 @@ git am …/pianoai/app/song-order.patch
 | --- | --- |
 | Gubben Noak opens step 2 of the piano, and every new piece for both hands gets two evenings | Other songs, cards and exercises in `part1.ts`; `order` on a step; tests for the evenings; the new test `piano-words.mjs` |
 | A song that was passed over is not the song of last time | The two points you asked for: "Skip" on a song, and the order of the songs in a backup |
+| Every song of the first five piano steps has its turn before the step is over | A correction of the first commit: whoever reached the goal of the exercise early was asked "Good enough to go on?" before the last evening of step 5, and never got Let It Be |
 
 **What the player gets.** Step 2 begins with the whole of Gubben Noak and ends with it, then with a left hand from the app. Step 4: Mary Had a Little Lamb, When the Saints up to bar 12, Gubben Noak, the first line of Ode to Joy. Step 5: the whole of When the Saints, Ode to Joy, Gubben Noak, Vi äro musikanter, and the left hand of Let It Be. In both steps a new piece for both hands has two evenings in a row, so step 5 has nine evenings and not eight. Jingle Bells is left on 5 of the first 30 evenings, none after the seventh.
 
@@ -113,6 +114,7 @@ git am …/pianoai/app/song-order.patch
 
 **Good to know when you change something**
 
+- In steps 1 to 5 of the piano "Good enough to go on?" waits until every song of the step had its turn (`allPlayed` in `plan.ts`), or until the step has taken as long as usual. A new song there needs an evening of its own.
 - `order` on a step gives its exercises another order than the list has. Their results stay with their place.
 - `places.json` now also holds the song, its level and the bars of an exercise. An exercise can keep its name and get another tune, and then the speeds of the old tune would count for the new one.
 - `tools/tests/piano-words.mjs` quotes every sentence about notes, bars and fingers in steps 1 to 5 and holds it against the notes. When you change such a sentence, change the quote as well.
@@ -120,9 +122,60 @@ git am …/pianoai/app/song-order.patch
 
 **It should be out before the player reaches step 4**, about the middle of January. If it comes later, delete once what is stored under `drill both-hands 1`, `drill both-hands 1 bars`, `drill two-whole-songs 0` and `drill two-whole-songs 0 bars`: these numbers are from Jingle Bells and would count for When the Saints.
 
+**A session that is left in the middle while the update comes** goes on with another song in steps 2, 4 and 5, because it keeps the song by its place in the list. It does no harm before the fourth evening of a player.
+
 **Tested** on 0.10.0 with this patch: types, the node tests and all 15 browser parts, among them the update from 0.10.0. Each repair was undone once in a copy, and a test failed every time.
 
 **Not tested:** nobody has played these evenings. That two evenings are right for a new piece with both hands is what a reviewing teacher says, and a guess.
+
+## Quick questions, on top of the new order
+
+The player asked for "simple questions to make sure lessons are at right level" and chose small quizzes: the app shows a note, a rhythm or a chord, and the player taps the answer. They did not want "How was it today?" and not "What stopped you?". `quick-questions.patch` is one commit. It was made on 0.10.0 with `song-order.patch`, so it needs that one first:
+
+```
+git am …/pianoai/app/song-order.patch
+git am …/pianoai/app/quick-questions.patch
+```
+
+**What the player gets.** In about every second session "Get ready" has two or three questions with one tap each, up to five for somebody who is ahead. No session gets longer, and its music stays. The answers do five things and nothing else:
+
+1. A card about reading that the player knows already is left out, and the next one comes in its place.
+2. A card whose questions were missed on two evenings in a row comes once more ("Worth a look").
+3. The new line to read begins on a note that was missed, and gets jumps early after three clean lines.
+4. The echo goes slower when its rhythm was not recognised.
+5. "Place me again" and "I already play a little" ask about the ticks before they believe them.
+
+They never finish, skip or open a step, lock a song or change a speed: a tap shows what somebody knows, not what the hands can do. No points, no count of mistakes.
+
+**The guitar** has 22 questions of its own and gets 2 and 5. Its lessons are the same.
+
+**Where it is**
+
+| File | What |
+| --- | --- |
+| `lessons/things.ts` | The list of what can be asked, each with its card. A card is named by its title |
+| `lessons/thingPages.ts` | What a page shows. The right answer comes from the app's own notes, songs and shapes |
+| `lessons/quiz.ts` | When something is asked and what the answers say. It only reads; all numbers stand at its top |
+| `lessons/views/Quiz.tsx`, `quiz.css`, `shell/Ticks.tsx` | The pages |
+| `plan.ts`, `day.ts` | `cardsBehind`, `cardOwed`, `lineNth`, `answeredAll`, `followsFrom`; `asks` on `planSession` |
+
+**What is stored:** one new field `quiz` in the progress, `Record<string, Score[]>`: 1 right, 0 missed, -1 a look ahead that was not known. No other field changes because of an answer, so an older version can read the file. (It writes it back without this field, and then the questions begin anew.)
+
+**Good to know when you change something**
+
+- When a card gets another title, change `card` in `things.ts` as well. A test says so.
+- `tools/tests/questions.json` holds all questions with their right answers and words, compared by hand once. A new or changed question goes there too.
+- `after` works on exercises and on lines to read now, as on songs: they wait until so many cards of their step were shown.
+- In a step with such an `after` on a song or an exercise (piano 2 to 5, 11 and 12) a card that comes once more takes the minute of the mistake, never the place of the new card. There the card, the exercise and the song of an evening are written for each other.
+- `evening` on a card: it speaks of the song of that evening, and does not come before it when a card in front of it is left out. Only "Tap it before you play it" in step 4 has one.
+- No question uses the word "staff": the card that explains it is one of those that can be left out. A test looks for it.
+- `quiz.css` stands in the list `OWN` of `look.mjs`.
+
+**Tested** on 0.10.0 with both patches: types, the node tests with the new `quiz.mjs`, and all 16 browser parts with 1,228 checks, among them the new part `quiz` and the update from 0.10.0. Six reviewers who had not built it (all of them Claude) looked for faults, the last two at the questions and the song order together. The guitar has the same evenings as in 0.10.0 when its questions are passed over (10,325 evenings of 84 made-up players).
+
+**Not tested:** no real iPad, no Safari, no beginner. The numbers of questions, days and right answers are guesses that nobody has tried.
+
+**Known and left:** after "Skip" on an exercise, five minutes on the next day can bring that exercise. It was so before, and it needs a new stored field.
 
 ## The lessons
 

@@ -1,7 +1,7 @@
 From 3b8d4b61f895cd0f9f92ca8be3e1a73fd6860153 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 23:33:45 +0000
-Subject: [PATCH 1/2] Gubben Noak opens step 2 of the piano, and every new
+Subject: [PATCH 1/3] Gubben Noak opens step 2 of the piano, and every new
  piece for both hands gets two evenings
 
 The player asked for easy known tunes. Step 2 now begins with the whole of
@@ -1164,7 +1164,7 @@ index 1026439..5f3be69 100644
 From 890062470d2e6acc7966fd29c7fe98c5e142d8c1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 27 Dec 2026 23:34:16 +0000
-Subject: [PATCH 2/2] A song that was passed over is not the song of last time
+Subject: [PATCH 2/3] A song that was passed over is not the song of last time
 
 With "Skip" a song has its turn, but it was not played. Five minutes on the
 next day now repeat the song that was really played last, and so does the
@@ -1351,6 +1351,222 @@ index cafde50..5492289 100644
    // Two pairs in one question: both count. In a review the lower number is enough.
    const { items: [{ ask }], tools } = steps[4].check;
    const counted = (ad, de, review) => plan.counted(ask, tools, { changes: { [store.pairName('A', 'D')]: [{ n: ad, at: 5 }], ...(de ? { [store.pairName('D', 'E')]: [{ n: de, at: 5 }] } : {}) } }, 1, review);
+-- 
+2.43.0
+
+
+From f48804c7b4f1a129b4f49f2a01fd2fc9fb19277c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 01:33:26 +0000
+Subject: [PATCH 3/3] Every song of the first five piano steps has its turn
+ before the step is over
+
+This belongs to the new order of songs and needs nothing of the quick
+questions.
+
+In that order the last song of step 5 comes on the ninth evening. Whoever
+reached the goal of the first exercise earlier was asked "Good enough to go
+on?" after eight and never got it. The questions also wait now until every
+song of these steps had its turn. This keeps When the Saints in step 3 as
+well for whoever knows the cards about reading: its tune has to be known
+before step 4 brings it for both hands.
+
+- The words beside Gubben Noak in step 2 no longer say "from the exercise".
+  After a "Not yet" the exercise of that evening is about another song.
+- An evening has one rhythm to echo, not two. The comments and the test say
+  so now, and the rhythms of step 5 stand in the order in which most of them
+  are from the song of their evening.
+- The comment about five minutes at the piano is true again: a new song can
+  have two evenings, and a song can have been passed over.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015aF3b7ASnrc2xkCDR8Z4xm
+---
+ app/src/lessons/piano/part1.ts | 11 ++++++-----
+ app/src/lessons/plan.ts        | 20 ++++++++++++++++----
+ docs/TEACHING.md               |  2 +-
+ tools/tests/lessons.mjs        | 30 +++++++++++++++++++++---------
+ tools/tests/piano-words.mjs    |  2 +-
+ 5 files changed, 45 insertions(+), 20 deletions(-)
+
+diff --git a/app/src/lessons/piano/part1.ts b/app/src/lessons/piano/part1.ts
+index a2c7911..46a5384 100644
+--- a/app/src/lessons/piano/part1.ts
++++ b/app/src/lessons/piano/part1.ts
+@@ -111,7 +111,7 @@ export const part1: Step[] = [
+     // After a "Not yet" the songs come again in the order of this list: first Gubben Noak, because the questions at the end are
+     // about it, and then the whole of Jingle Bells and not its first half. On its first evening it waits for its card.
+     songs: [
+-      { id: 'gn', view: 'tune', level: 1, loop: [5, 8], tempos: [66, 80, 96], how: 'The beginning you know. The middle is from the exercise: 3 3 3 3, 5 4 4, 2 2 2 2, 4 3. Then the beginning comes back. When you play the same key again, let it come up first.' },
++      { id: 'gn', view: 'tune', level: 1, loop: [5, 8], tempos: [66, 80, 96], how: 'The beginning you know. The middle you know by ear: 3 3 3 3, 5 4 4, 2 2 2 2, 4 3. Then the beginning comes back. When you play the same key again, let it come up first.' },
+       { id: 'jb', view: 'tune', level: 1, after: 4, loop: [13, 16], tempos: [72, 80], how: 'Bars 9 to 14 are the same as 1 to 6. Only the end is different: bar 15 goes 5 5 4 2, and bar 16 is the thumb on C. Start with bars 13 to 16, then play everything.' },
+       { id: 'jb', view: 'tune', level: 1, bars: [1, 8], tempos: [60, 72], how: 'You know the first four bars. From bar 5 finger 4 plays the same key five times, until “is” in bar 6: “Oh, what fun it is”. Bar 7 goes 3 2 2 3. Listen to all eight bars once before you play.' },
+       { id: 'nw', view: 'tune', level: 1, tempos: [52, 60], how: 'Listen to it once before you play. Fingers: 3 5 5, 3 2 1, 2 3 5 3, and a long 2. Bars 5 and 6 are like bars 1 and 2. The end is 2 3 2 1, and a long 1.' },
+@@ -242,8 +242,8 @@ export const part1: Step[] = [
+     enough: ['Did you play Mary Had a Little Lamb, or the first part of When the Saints, with both hands without stopping?', 'Does the left key stay down until the next 1?'],
+     note: 'Slow is fine here. The next step uses the same low notes.',
+     fun: 'Hold the low C with the left hand. Make up a tune with the right hand on its five keys. When the C has faded, play it again.',
+-    // One from each song of the step: Gubben Noak, Mary Had a Little Lamb, Ode to Joy and When the Saints. An evening has two of
+-    // them. In the usual order one of the two is from the song of that evening, but not on the last one.
++    // One from each song of the step: Gubben Noak, Mary Had a Little Lamb, Ode to Joy and When the Saints. An evening has one of
++    // them. In the usual order it is from the song of that evening on about half of the evenings.
+     rhythms: ['2 1 1 | 1 1 1 1', '1 1 1 1 | 1 1 2', '1 1 1 1 | 1.5 0.5 2', '2 2 | 1 3'],
+     reads: [
+       { kind: 'read', starts: [62, 65], rhythm: '1 1 2 | 1 1 2' },
+@@ -308,8 +308,9 @@ export const part1: Step[] = [
+     enough: ['Did you play When the Saints or Ode to Joy with both hands from start to end?', 'Was the tune louder than the low notes?'],
+     note: 'It may be slow, and it may have wrong notes.',
+     fun: 'Play the tune of Gubben Noak one octave higher: begin with the thumb on the next C to the right. There it sounds like a music box.',
+-    // From Vi äro musikanter, Gubben Noak, When the Saints and Ode to Joy, so that most evenings have one from their own song.
+-    rhythms: ['1.5 0.5 1 1 | 2 1 1', '1 1 1 1 | 2 2', '2 2 | 1 3', '1 1 1 1 | 1 0.5 0.5 1 1'],
++    // From Gubben Noak, When the Saints, Vi äro musikanter and Ode to Joy. In this order about half of the evenings have the one
++    // from their own song.
++    rhythms: ['1 1 1 1 | 2 2', '2 2 | 1 3', '1.5 0.5 1 1 | 2 1 1', '1 1 1 1 | 1 0.5 0.5 1 1'],
+     reads: [
+       { kind: 'read', starts: [60, 64, 67], rhythm: '1 1 1 1 | 1 1 2' },
+       { kind: 'read', hand: 'l', starts: [48, 52, 55], rhythm: '1 1 2 | 2 2' },
+diff --git a/app/src/lessons/plan.ts b/app/src/lessons/plan.ts
+index 3d439c4..48dc698 100644
+--- a/app/src/lessons/plan.ts
++++ b/app/src/lessons/plan.ts
+@@ -717,13 +717,24 @@ export function afterAnswers(steps: Step[], songs: SongFacts[], progress: Progre
+   return (progress.sessions.length ? restOf : foundPlace)(steps, songs, step, progress, now, left, instrument);
+ }
+ 
+-/** Is it time to ask whether the step is good enough? When the player says so, when the exercise is there, or when it has taken as long as usual. */
++/**
++ * Did every song of this step have its turn? In the first steps of the piano that has to be so before the step is over: the
++ * evenings there are written song by song, and the next step goes on with these tunes. Everywhere else the exercise decides
++ * alone. Only the steps of the piano have rhythms to echo.
++ */
++const allPlayed = (step: Step, progress: Progress): boolean =>
++  !step.rhythms || step.stage !== 'Foundations' || step.songs.every((entry) => turnsOf(progress, step, entry) > 0);
++
++/**
++ * Is it time to ask whether the step is good enough? When the player says so, when its cards and songs came and the exercise is
++ * there, or when it has taken as long as usual.
++ */
+ export function enoughDue(step: Step, progress: Progress): boolean {
+   const n = sessionsOn(progress, step.id);
+   if (n === 0) return false;
+   if (progress.ready[step.id] !== undefined) return true;
+   const allShown = (progress.cards[step.id] ?? 0) >= step.points.length;
+-  return n >= (progress.asked[step.id] ?? 0) + AGAIN && ((allShown && reached(step, progress)) || n >= step.sessions);
++  return n >= (progress.asked[step.id] ?? 0) + AGAIN && ((allShown && allPlayed(step, progress) && reached(step, progress)) || n >= step.sessions);
+ }
+ 
+ /** 20 minutes, at the piano 15, or 5 on a day in between. */
+@@ -735,8 +746,9 @@ export function planSession(steps: Step[], songs: SongFacts[], progress: Progres
+     // Five minutes only repeat: until the first card of a step was shown, they belong to the one before it. A step that was
+     // left out has nothing to repeat, so it is the last one the player really had, or else the step of today.
+     const one = step && progress.cards[step.id] ? step : lastFinished(steps, progress) ?? step ?? steps[0];
+-    // At the piano a song has one evening, with a card and an exercise about it. So five minutes repeat the one of last time.
+-    // When short sessions follow each other, each goes back by one more: another song, and all of it was played before.
++    // At the piano a new song comes with a card and an exercise about it, on an evening of its own. So five minutes repeat the one
++    // of last time. When short sessions follow each other, each goes back by one more, to another song. The songs that were played
++    // come before the ones that the player only passed over.
+     const back = progress.sessions.length - 1 - progress.sessions.map(({ long }) => long).lastIndexOf(true);
+     const evenings = Math.max(1, sessionsOn(progress, one.id));
+     const had = instrument === 'piano'
+diff --git a/docs/TEACHING.md b/docs/TEACHING.md
+index cba8ad6..06c1122 100644
+--- a/docs/TEACHING.md
++++ b/docs/TEACHING.md
+@@ -114,7 +114,7 @@ The cards and the common mistakes of any step can be read on the Road, behind "R
+ - Songs in which you play only one chord and the app plays the others, and songs of which you play only the first bars. They make a real song possible before all its chords are there.
+ - The first speed of a song, worked out from your own count of changes.
+ - That counting works better than a feeling. Studies only show that people judge themselves better once they have learned a clear scale (Kruse 2006), and that they expect too much right after a drill (Simon and Bjork 2001; Abushanab and Bishara 2013).
+-- At the piano, steps 2 to 7: four to six songs, or parts of songs, in a step, and one evening for each. In steps 4 and 5, the first ones with both hands, a song for both hands has two evenings, one after the other. The card, the exercise and the song of an evening are about the same bars where that was possible, and what the questions at the end of the step ask about comes more than once. After a "Not yet" the song of these questions comes again on the same evening, unless it has reached its last speed already; then the others go on taking turns. The evening after that brings another song, so nobody plays the same one every evening, also when none of them goes through, or when only that one is left. Five minutes repeat the exercise and the song of last time, and several short sessions in a row go back from there, song by song. Nobody has tried whether one or two evenings are enough for a tune with both hands.
++- At the piano, steps 2 to 7: four to six songs, or parts of songs, in a step, and one evening for each. In steps 4 and 5, the first ones with both hands, a song for both hands has two evenings, one after the other. The card, the exercise and the song of an evening are about the same bars where that was possible, and what the questions at the end of the step ask about comes more than once. In the first five steps every song has its turn before the app asks whether the step is good enough, also when the exercise reaches its goal early. After a "Not yet" the song of these questions comes again on the same evening, unless it has reached its last speed already; then the others go on taking turns. The evening after that brings another song, so nobody plays the same one every evening, also when none of them goes through, or when only that one is left. Five minutes repeat the exercise and the song of last time, and several short sessions in a row go back from there, song by song. Nobody has tried whether one or two evenings are enough for a tune with both hands.
+ - Leaving steps out, in both ways. Nobody has tried them with a player: whether ten sentences place someone well, whether people tick too much, whether a week is the right wait before a step comes back, whether one short check is enough to find what was missed, and whether the checks should begin with the last step that was left out and not with the first.
+ - The whole road takes about 155 sessions from nothing, or 52 weeks. For comparison: Trinity counts 40 hours for its first level and 60 for Grade 1, lessons included. You will skip a good part of it.
+ 
+diff --git a/tools/tests/lessons.mjs b/tools/tests/lessons.mjs
+index 5492289..11497ba 100644
+--- a/tools/tests/lessons.mjs
++++ b/tools/tests/lessons.mjs
+@@ -1023,9 +1023,10 @@ if (piano.steps.length) {
+   const speaksOf = (text, { songs: own }) => new Set(own.map(({ id }) => id).filter((id) => text.includes(CALLED[id] ?? piano.songs.find((song) => song.id === id).title)));
+   /**
+    * The evenings of every step up to the fifth, by the step of their song. So many speeds of the song go through in each, and
+-   * so many days lie between two of them. `own` says which of the two echoes at the start are from the song of the evening.
++   * so many days lie between two of them. With `goals` the exercises about some bars reach their goal on their first evening.
++   * `own` says whether the echo at the start is from the song of the evening.
+    */
+-  const walked = (speeds, every = 1.6) => {
++  const walked = (speeds, every = 1.6, goals = false) => {
+     const evenings = {};
+     let progress = { ...store.noProgress(), start: 'nothing' };
+     for (let now = SPRING; !progress.done['two-whole-songs'] && now < SPRING + 90 * DAY; now += every * DAY) {
+@@ -1039,8 +1040,9 @@ if (piano.steps.length) {
+         if (block.kind === 'check') next = days.checked(next.day, piano, next.progress, block.items.map(() => true), now);
+         if (block.kind === 'card') cards.push(...block.points.map((n) => step.points[n].title));
+         if (block.kind === 'drill') {
+-          const { name, bits } = step.drills[block.form];
++          const { name, bits, target } = step.drills[block.form];
+           exercises.push(name);
++          if (goals && target) next.progress = plan.drilled(next.progress, step, block.form, target, now);
+           // By ear two bits work on the first evening of an exercise and all of them on its second. So step 3 is over after five sessions.
+           if (bits) next.progress = plan.drilled(next.progress, step, block.form, next.progress.tempos[plan.drillKey(step, block.form)] ? bits.length : 2, now);
+         }
+@@ -1054,10 +1056,11 @@ if (piano.steps.length) {
+         }
+         next = days.onward({ ...next.day, seconds: 900 }, piano, next.progress, now);
+       }
+-      // The warm-up comes before "Good enough to go on?", so on the first evening of a step its echoes are from the step before.
++      // The warm-up comes before "Good enough to go on?", so on the first evening of a step its echo is from the step before.
+       const before = plan.currentStep(piano.steps, progress, now);
+       const bars = piano.songs.find(({ id }) => id === sung[0].id).piano.tune.map((notes) => notes.map(({ beats }) => beats).join(' '));
+-      const own = of === before && bars.length > 0 && [0, 1].map((i) => before.rhythms[(progress.sessions.length + i) % before.rhythms.length]).map((echo) => bars.some((bar, i) => `${bar} | ${bars[i + 1]}` === echo));
++      const echo = before.rhythms[progress.sessions.length % before.rhythms.length];
++      const own = of === before ? bars.some((bar, i) => `${bar} | ${bars[i + 1]}` === echo) : undefined;
+       (evenings[of.id] ??= []).push({ is: [cards, exercises, sung.map(named)].map((list) => list.join(', ')).join(' | ').trim(), sung, own });
+       // A mistake that sends the player to some bars of a song waits for that song: before it came in this step, its low notes are unknown.
+       for (const { step, mistake, notice, fix } of mistakes) for (const id of speaksOf(`${notice} ${fix}`, step)) need(evenings[step.id]?.some(({ sung: list }) => list.some((entry) => entry.id === id)), `"${mistake}" speaks of ${id}, which has not come in ${step.id} yet`);
+@@ -1073,10 +1076,9 @@ if (piano.steps.length) {
+       const list = speeds === 9 && AT_ONCE[id] ? planned.map((evening, i) => evening.replace(/[^|]+$/, ` ${AT_ONCE[id][i]}`)) : planned;
+       need(came[id]?.length === list.length, `there are ${came[id]?.length}, not ${list.length}`);
+       list.forEach((evening, i) => need(came[id]?.[i]?.is === evening, `evening ${i + 1} is "${came[id]?.[i]?.is}", not "${evening}"`));
+-      // The echo prepares the song: in step 2 the first of the two does, in steps 4 and 5 one of them, and there one evening may be without.
+-      const echoes = (came[id] ?? []).flatMap(({ is, own }) => (own ? [{ is, own }] : []));
+-      const without = echoes.filter(({ own }) => !(id === 'tune-by-ear' ? own[0] : own.includes(true)));
+-      need(speeds === 9 || without.length <= (id === 'tune-by-ear' ? 0 : 1), `the echo is not from the song on these evenings: ${without.map(({ is }) => is).join(' / ')}`);
++      // The echo prepares the song: in step 2 on every evening, and in steps 4 and 5, where a song stays for two evenings, on about half of them.
++      const without = (came[id] ?? []).filter(({ own }) => own === false);
++      need(speeds === 9 || without.length <= (id === 'tune-by-ear' ? 0 : list.length / 2), `the echo is not from the song on these evenings: ${without.map(({ is }) => is).join(' / ')}`);
+       // In the first weeks with both hands a new piece has two evenings, one after the other. After a week without it, it is new again.
+       if (speeds < 9 && id !== 'tune-by-ear') for (const entry of piano.steps.find((step) => step.id === id).songs.filter(({ hand }) => !hand)) {
+         const first = (came[id] ?? []).findIndex(({ sung }) => sung.includes(entry));
+@@ -1084,6 +1086,16 @@ if (piano.steps.length) {
+       }
+     }
+   }
++  // Whoever reaches the goals early goes on early, but not past a song: the last one of step 5 comes only on its ninth evening.
++  {
++    where = 'piano, the evenings of someone who reaches every goal at once';
++    const came = walked(1, 1.6, true);
++    for (const { id, songs: own } of piano.steps.slice(0, 5)) {
++      for (const entry of own) need(came[id].some(({ sung }) => sung.includes(entry)), `${named(entry)} never comes in ${id}, which is over after ${came[id].length} evenings`);
++      came[id].forEach(({ is }, i) => need(!EVENINGS[id] || is === EVENINGS[id][i], `${id}, evening ${i + 1} is "${is}", not "${EVENINGS[id]?.[i]}"`));
++    }
++    need(came['both-hands'].length < EVENINGS['both-hands'].length, `the goal of its exercise does not end step 4 early: it has ${came['both-hands'].length} evenings`);
++  }
+   // A question of an earlier step pushes a mistake back by an evening. Here none comes in between, so every mistake comes as early as it can.
+   where = 'piano, the evenings of someone who plays very often';
+   walked(1, 0.2);
+diff --git a/tools/tests/piano-words.mjs b/tools/tests/piano-words.mjs
+index fc22629..fcd46a2 100644
+--- a/tools/tests/piano-words.mjs
++++ b/tools/tests/piano-words.mjs
+@@ -118,7 +118,7 @@ says(song(1, 'jb').how, 'Bar 4 is one long 3', [fingers(tune('jb', 4)), beats(tu
+   // Its songs.
+   const whole = song(2, 'gn', ({ hand }) => !hand).how;
+   says(whole, 'The beginning you know', step(1).songs.find(({ id }) => id === 'gn').bars, [1, 4]);
+-  says(whole, 'The middle is from the exercise: 3 3 3 3, 5 4 4, 2 2 2 2, 4 3', range(5, 8).map((bar) => fingers(tune('gn', bar))), ['3 3 3 3', '5 4 4', '2 2 2 2', '4 3']);
++  says(whole, 'The middle you know by ear: 3 3 3 3, 5 4 4, 2 2 2 2, 4 3', [...range(5, 8).map((bar) => fingers(tune('gn', bar))), drills[step(2).order[0]].name, noak.bits.at(-1)], ['3 3 3 3', '5 4 4', '2 2 2 2', '4 3', 'Gubben Noak by ear', [5, 8]]);
+   says(whole, 'Then the beginning comes back', [same('gn', range(9, 12), range(1, 4)), all('gn').length], [true, 12]);
+   // The card about this comes two evenings later, with the Largo. This tune needs it more.
+   says(whole, 'When you play the same key again, let it come up first', again > line.length / 3);
 -- 
 2.43.0
 
