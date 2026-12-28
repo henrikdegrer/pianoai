@@ -1,8 +1,199 @@
-From 9cc8cc9e87283b637569c0e244b1aad7b3344a53 Mon Sep 17 00:00:00 2001
+From bde34a359f7f437ff110f20585572d3b917e6a3f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 01:33:26 +0000
+Subject: [PATCH 1/2] Every song of the first five piano steps has its turn
+ before the step is over
+
+This belongs to the new order of songs and needs nothing of the quick
+questions.
+
+In that order the last song of step 5 comes on the ninth evening. Whoever
+reached the goal of the first exercise earlier was asked "Good enough to go
+on?" after eight and never got it. The questions also wait now until every
+song of these steps had its turn. This keeps When the Saints in step 3 as
+well for whoever knows the cards about reading: its tune has to be known
+before step 4 brings it for both hands.
+
+- An evening has one rhythm to echo, not two. The comments and the test say
+  so now, and the rhythms of step 5 stand in the order in which most of them
+  are from the song of their evening.
+- The comment about five minutes at the piano is true again: a new song can
+  have two evenings, and a song can have been passed over.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015aF3b7ASnrc2xkCDR8Z4xm
+---
+ app/src/lessons/piano/part1.ts |  9 +++++----
+ app/src/lessons/plan.ts        | 20 ++++++++++++++++----
+ docs/TEACHING.md               |  2 +-
+ tools/tests/lessons.mjs        | 30 +++++++++++++++++++++---------
+ 4 files changed, 43 insertions(+), 18 deletions(-)
+
+diff --git a/app/src/lessons/piano/part1.ts b/app/src/lessons/piano/part1.ts
+index 769698b..de557c0 100644
+--- a/app/src/lessons/piano/part1.ts
++++ b/app/src/lessons/piano/part1.ts
+@@ -242,8 +242,8 @@ export const part1: Step[] = [
+     enough: ['Did you play Mary Had a Little Lamb, or the first part of When the Saints, with both hands without stopping?', 'Does the left key stay down until the next 1?'],
+     note: 'Slow is fine here. The next step uses the same low notes.',
+     fun: 'Hold the low C with the left hand. Make up a tune with the right hand on its five keys. When the C has faded, play it again.',
+-    // One from each song of the step: Gubben Noak, Mary Had a Little Lamb, Ode to Joy and When the Saints. An evening has two of
+-    // them. In the usual order one of the two is from the song of that evening, but not on the last one.
++    // One from each song of the step: Gubben Noak, Mary Had a Little Lamb, Ode to Joy and When the Saints. An evening has one of
++    // them. In the usual order it is from the song of that evening on about half of the evenings.
+     rhythms: ['2 1 1 | 1 1 1 1', '1 1 1 1 | 1 1 2', '1 1 1 1 | 1.5 0.5 2', '2 2 | 1 3'],
+     reads: [
+       { kind: 'read', starts: [62, 65], rhythm: '1 1 2 | 1 1 2' },
+@@ -308,8 +308,9 @@ export const part1: Step[] = [
+     enough: ['Did you play When the Saints or Ode to Joy with both hands from start to end?', 'Was the tune louder than the low notes?'],
+     note: 'It may be slow, and it may have wrong notes.',
+     fun: 'Play the tune of Gubben Noak one octave higher: begin with the thumb on the next C to the right. There it sounds like a music box.',
+-    // From Vi äro musikanter, Gubben Noak, When the Saints and Ode to Joy, so that most evenings have one from their own song.
+-    rhythms: ['1.5 0.5 1 1 | 2 1 1', '1 1 1 1 | 2 2', '2 2 | 1 3', '1 1 1 1 | 1 0.5 0.5 1 1'],
++    // From Gubben Noak, When the Saints, Vi äro musikanter and Ode to Joy. In this order about half of the evenings have the one
++    // from their own song.
++    rhythms: ['1 1 1 1 | 2 2', '2 2 | 1 3', '1.5 0.5 1 1 | 2 1 1', '1 1 1 1 | 1 0.5 0.5 1 1'],
+     reads: [
+       { kind: 'read', starts: [60, 64, 67], rhythm: '1 1 1 1 | 1 1 2' },
+       { kind: 'read', hand: 'l', starts: [48, 52, 55], rhythm: '1 1 2 | 2 2' },
+diff --git a/app/src/lessons/plan.ts b/app/src/lessons/plan.ts
+index 040c93c..0e484bf 100644
+--- a/app/src/lessons/plan.ts
++++ b/app/src/lessons/plan.ts
+@@ -719,13 +719,24 @@ export function afterAnswers(steps: Step[], songs: SongFacts[], progress: Progre
+   return (progress.sessions.length ? restOf : foundPlace)(steps, songs, step, progress, now, left, instrument);
+ }
+ 
+-/** Is it time to ask whether the step is good enough? When the player says so, when the exercise is there, or when it has taken as long as usual. */
++/**
++ * Did every song of this step have its turn? In the first steps of the piano that has to be so before the step is over: the
++ * evenings there are written song by song, and the next step goes on with these tunes. Everywhere else the exercise decides
++ * alone. Only the steps of the piano have rhythms to echo.
++ */
++const allPlayed = (step: Step, progress: Progress): boolean =>
++  !step.rhythms || step.stage !== 'Foundations' || step.songs.every((entry) => turnsOf(progress, step, entry) > 0);
++
++/**
++ * Is it time to ask whether the step is good enough? When the player says so, when its cards and songs came and the exercise is
++ * there, or when it has taken as long as usual.
++ */
+ export function enoughDue(step: Step, progress: Progress): boolean {
+   const n = sessionsOn(progress, step.id);
+   if (n === 0) return false;
+   if (progress.ready[step.id] !== undefined) return true;
+   const allShown = (progress.cards[step.id] ?? 0) >= step.points.length;
+-  return n >= (progress.asked[step.id] ?? 0) + AGAIN && ((allShown && reached(step, progress)) || n >= step.sessions);
++  return n >= (progress.asked[step.id] ?? 0) + AGAIN && ((allShown && allPlayed(step, progress) && reached(step, progress)) || n >= step.sessions);
+ }
+ 
+ /** 20 minutes, at the piano 15, or 5 on a day in between. */
+@@ -737,8 +748,9 @@ export function planSession(steps: Step[], songs: SongFacts[], progress: Progres
+     // Five minutes only repeat: until the first card of a step was shown, they belong to the one before it. A step that was
+     // left out has nothing to repeat, so it is the last one the player really had, or else the step of today.
+     const one = step && progress.cards[step.id] ? step : lastFinished(steps, progress) ?? step ?? steps[0];
+-    // At the piano a song has one evening, with a card and an exercise about it. So five minutes repeat the one of last time.
+-    // When short sessions follow each other, each goes back by one more: another song, and all of it was played before.
++    // At the piano a new song comes with a card and an exercise about it, on an evening of its own. So five minutes repeat the one
++    // of last time. When short sessions follow each other, each goes back by one more, to another song. The songs that were played
++    // come before the ones that the player only passed over.
+     const back = progress.sessions.length - 1 - progress.sessions.map(({ long }) => long).lastIndexOf(true);
+     const evenings = Math.max(1, sessionsOn(progress, one.id));
+     const had = instrument === 'piano'
+diff --git a/docs/TEACHING.md b/docs/TEACHING.md
+index cba8ad6..06c1122 100644
+--- a/docs/TEACHING.md
++++ b/docs/TEACHING.md
+@@ -114,7 +114,7 @@ The cards and the common mistakes of any step can be read on the Road, behind "R
+ - Songs in which you play only one chord and the app plays the others, and songs of which you play only the first bars. They make a real song possible before all its chords are there.
+ - The first speed of a song, worked out from your own count of changes.
+ - That counting works better than a feeling. Studies only show that people judge themselves better once they have learned a clear scale (Kruse 2006), and that they expect too much right after a drill (Simon and Bjork 2001; Abushanab and Bishara 2013).
+-- At the piano, steps 2 to 7: four to six songs, or parts of songs, in a step, and one evening for each. In steps 4 and 5, the first ones with both hands, a song for both hands has two evenings, one after the other. The card, the exercise and the song of an evening are about the same bars where that was possible, and what the questions at the end of the step ask about comes more than once. After a "Not yet" the song of these questions comes again on the same evening, unless it has reached its last speed already; then the others go on taking turns. The evening after that brings another song, so nobody plays the same one every evening, also when none of them goes through, or when only that one is left. Five minutes repeat the exercise and the song of last time, and several short sessions in a row go back from there, song by song. Nobody has tried whether one or two evenings are enough for a tune with both hands.
++- At the piano, steps 2 to 7: four to six songs, or parts of songs, in a step, and one evening for each. In steps 4 and 5, the first ones with both hands, a song for both hands has two evenings, one after the other. The card, the exercise and the song of an evening are about the same bars where that was possible, and what the questions at the end of the step ask about comes more than once. In the first five steps every song has its turn before the app asks whether the step is good enough, also when the exercise reaches its goal early. After a "Not yet" the song of these questions comes again on the same evening, unless it has reached its last speed already; then the others go on taking turns. The evening after that brings another song, so nobody plays the same one every evening, also when none of them goes through, or when only that one is left. Five minutes repeat the exercise and the song of last time, and several short sessions in a row go back from there, song by song. Nobody has tried whether one or two evenings are enough for a tune with both hands.
+ - Leaving steps out, in both ways. Nobody has tried them with a player: whether ten sentences place someone well, whether people tick too much, whether a week is the right wait before a step comes back, whether one short check is enough to find what was missed, and whether the checks should begin with the last step that was left out and not with the first.
+ - The whole road takes about 155 sessions from nothing, or 52 weeks. For comparison: Trinity counts 40 hours for its first level and 60 for Grade 1, lessons included. You will skip a good part of it.
+ 
+diff --git a/tools/tests/lessons.mjs b/tools/tests/lessons.mjs
+index 3823b92..5c419dd 100644
+--- a/tools/tests/lessons.mjs
++++ b/tools/tests/lessons.mjs
+@@ -1036,9 +1036,10 @@ if (piano.steps.length) {
+   const speaksOf = (text, { songs: own }) => new Set(own.map(({ id }) => id).filter((id) => text.includes(CALLED[id] ?? piano.songs.find((song) => song.id === id).title)));
+   /**
+    * The evenings of every step up to the fifth, by the step of their song. So many speeds of the song go through in each, and
+-   * so many days lie between two of them. `own` says which of the two echoes at the start are from the song of the evening.
++   * so many days lie between two of them. With `goals` the exercises about some bars reach their goal on their first evening.
++   * `own` says whether the echo at the start is from the song of the evening.
+    */
+-  const walked = (speeds, every = 1.6) => {
++  const walked = (speeds, every = 1.6, goals = false) => {
+     const evenings = {};
+     let progress = { ...store.noProgress(), start: 'nothing' };
+     for (let now = SPRING; !progress.done['two-whole-songs'] && now < SPRING + 90 * DAY; now += every * DAY) {
+@@ -1052,8 +1053,9 @@ if (piano.steps.length) {
+         if (block.kind === 'check') next = days.checked(next.day, piano, next.progress, block.items.map(() => true), now);
+         if (block.kind === 'card') cards.push(...block.points.map((n) => step.points[n].title));
+         if (block.kind === 'drill') {
+-          const { name, bits } = step.drills[block.form];
++          const { name, bits, target } = step.drills[block.form];
+           exercises.push(name);
++          if (goals && target) next.progress = plan.drilled(next.progress, step, block.form, target, now);
+           // By ear two bits work on the first evening of an exercise and all of them on its second. So step 3 is over after five sessions.
+           if (bits) next.progress = plan.drilled(next.progress, step, block.form, next.progress.tempos[plan.drillKey(step, block.form)] ? bits.length : 2, now);
+         }
+@@ -1067,10 +1069,11 @@ if (piano.steps.length) {
+         }
+         next = days.onward({ ...next.day, seconds: 900 }, piano, next.progress, now);
+       }
+-      // The warm-up comes before "Good enough to go on?", so on the first evening of a step its echoes are from the step before.
++      // The warm-up comes before "Good enough to go on?", so on the first evening of a step its echo is from the step before.
+       const before = plan.currentStep(piano.steps, progress, now);
+       const bars = piano.songs.find(({ id }) => id === sung[0].id).piano.tune.map((notes) => notes.map(({ beats }) => beats).join(' '));
+-      const own = of === before && bars.length > 0 && [0, 1].map((i) => before.rhythms[(progress.sessions.length + i) % before.rhythms.length]).map((echo) => bars.some((bar, i) => `${bar} | ${bars[i + 1]}` === echo));
++      const echo = before.rhythms[progress.sessions.length % before.rhythms.length];
++      const own = of === before ? bars.some((bar, i) => `${bar} | ${bars[i + 1]}` === echo) : undefined;
+       (evenings[of.id] ??= []).push({ is: [cards, exercises, sung.map(named)].map((list) => list.join(', ')).join(' | ').trim(), sung, own });
+       // A mistake that sends the player to some bars of a song waits for that song: before it came in this step, its low notes are unknown.
+       for (const { step, mistake, notice, fix } of mistakes) for (const id of speaksOf(`${notice} ${fix}`, step)) need(evenings[step.id]?.some(({ sung: list }) => list.some((entry) => entry.id === id)), `"${mistake}" speaks of ${id}, which has not come in ${step.id} yet`);
+@@ -1086,10 +1089,9 @@ if (piano.steps.length) {
+       const list = speeds === 9 && AT_ONCE[id] ? planned.map((evening, i) => evening.replace(/[^|]+$/, ` ${AT_ONCE[id][i]}`)) : planned;
+       need(came[id]?.length === list.length, `there are ${came[id]?.length}, not ${list.length}`);
+       list.forEach((evening, i) => need(came[id]?.[i]?.is === evening, `evening ${i + 1} is "${came[id]?.[i]?.is}", not "${evening}"`));
+-      // The echo prepares the song: in step 2 the first of the two does, in steps 4 and 5 one of them, and there one evening may be without.
+-      const echoes = (came[id] ?? []).flatMap(({ is, own }) => (own ? [{ is, own }] : []));
+-      const without = echoes.filter(({ own }) => !(id === 'tune-by-ear' ? own[0] : own.includes(true)));
+-      need(speeds === 9 || without.length <= (id === 'tune-by-ear' ? 0 : 1), `the echo is not from the song on these evenings: ${without.map(({ is }) => is).join(' / ')}`);
++      // The echo prepares the song: in step 2 on every evening, and in steps 4 and 5, where a song stays for two evenings, on about half of them.
++      const without = (came[id] ?? []).filter(({ own }) => own === false);
++      need(speeds === 9 || without.length <= (id === 'tune-by-ear' ? 0 : list.length / 2), `the echo is not from the song on these evenings: ${without.map(({ is }) => is).join(' / ')}`);
+       // In the first weeks with both hands a new piece has two evenings, one after the other. After a week without it, it is new again.
+       if (speeds < 9 && id !== 'tune-by-ear') for (const entry of piano.steps.find((step) => step.id === id).songs.filter(({ hand }) => !hand)) {
+         const first = (came[id] ?? []).findIndex(({ sung }) => sung.includes(entry));
+@@ -1097,6 +1099,16 @@ if (piano.steps.length) {
+       }
+     }
+   }
++  // Whoever reaches the goals early goes on early, but not past a song: the last one of step 5 comes only on its ninth evening.
++  {
++    where = 'piano, the evenings of someone who reaches every goal at once';
++    const came = walked(1, 1.6, true);
++    for (const { id, songs: own } of piano.steps.slice(0, 5)) {
++      for (const entry of own) need(came[id].some(({ sung }) => sung.includes(entry)), `${named(entry)} never comes in ${id}, which is over after ${came[id].length} evenings`);
++      came[id].forEach(({ is }, i) => need(!EVENINGS[id] || is === EVENINGS[id][i], `${id}, evening ${i + 1} is "${is}", not "${EVENINGS[id]?.[i]}"`));
++    }
++    need(came['both-hands'].length < EVENINGS['both-hands'].length, `the goal of its exercise does not end step 4 early: it has ${came['both-hands'].length} evenings`);
++  }
+   // A question of an earlier step pushes a mistake back by an evening. Here none comes in between, so every mistake comes as early as it can.
+   where = 'piano, the evenings of someone who plays very often';
+   walked(1, 0.2);
+-- 
+2.43.0
+
+
+From a532eb880c66c5ccbb21d1671c2fadb116b672fe Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 28 Dec 2026 01:53:41 +0000
-Subject: [PATCH] Two or three quick questions at the start of a session, and
- what their answers change
+Subject: [PATCH 2/2] Two or three quick questions at the start of a session,
+ and what their answers change
 
 In about every second session "Get ready" asks two or three things about
 reading, keys, fingers and chords, with one tap each. No session gets longer
@@ -91,7 +282,7 @@ Claude-Session: https://claude.ai/code/session_015aF3b7ASnrc2xkCDR8Z4xm
  create mode 100644 tools/tests/quiz.mjs
 
 diff --git a/app/README.md b/app/README.md
-index 4ad3c18..b0e9ef6 100644
+index f8c61c7..2ab9c34 100644
 --- a/app/README.md
 +++ b/app/README.md
 @@ -56,7 +56,7 @@ npm run build                    # checks the types, then writes ../docs/app, wh
@@ -103,10 +294,10 @@ index 4ad3c18..b0e9ef6 100644
  | `src/piano` | the piano: its songs and their levels, the written notes, the keyboard, its sound |
  | `src/stand` | the page of music, the tools on pause, the full screen |
  | `src/music` | a song as something to show and play, the sound, the drawings, and `theme.css` with the colours |
-@@ -74,10 +74,11 @@ The names in the storage (`guitair.…`) and of the caches (`guitair-…`) are f
- node tools/tests/lessons.mjs                    # plays both roads many times, without a browser
- node tools/tests/piano-road.mjs                 # checks the words, songs and exercises of the piano's steps
+@@ -76,10 +76,11 @@ node tools/tests/piano-road.mjs                 # checks the words, songs and ex
  node tools/tests/piano-words.mjs                # holds what the first five steps of the piano say about the notes against the notes
+ node tools/tests/hands.mjs                      # checks the fingers below the music at every moment of every song
+ node tools/tests/band.mjs                       # plays every tune with a clock of its own, and looks when the page is told what
 +node tools/tests/quiz.mjs                       # checks the quick questions, and what a session makes of the answers
  node tools/tests/app.js                         # drives the built app in Chromium, all parts side by side
  APP=/tmp/musicai node tools/tests/app.js songs  # one part, on a build in another folder
@@ -543,7 +734,7 @@ index 827a308..61b1c78 100644
  const COUNT = ['', 'one step', 'two steps', 'three steps', 'four steps', 'five steps', 'six steps'];
  
 diff --git a/app/src/lessons/piano/part1.ts b/app/src/lessons/piano/part1.ts
-index 46a5384..5a40d58 100644
+index de557c0..0719d7a 100644
 --- a/app/src/lessons/piano/part1.ts
 +++ b/app/src/lessons/piano/part1.ts
 @@ -164,7 +164,7 @@ export const part1: Step[] = [
@@ -619,7 +810,7 @@ index f242a74..1914312 100644
  /* ---- an exercise: something above, something below ---- */
  .pl-page { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
 diff --git a/app/src/lessons/plan.ts b/app/src/lessons/plan.ts
-index 48dc698..b766cb3 100644
+index 0e484bf..df4c3cc 100644
 --- a/app/src/lessons/plan.ts
 +++ b/app/src/lessons/plan.ts
 @@ -4,6 +4,7 @@ import type { Instrument } from '../music/piece';
@@ -661,7 +852,7 @@ index 48dc698..b766cb3 100644
    /** A common mistake. With `old` it is an old habit: a mistake of a step that lies behind the player. */
    | { kind: 'watch'; step: string; mistake: number; old?: true }
    | { kind: 'drill'; step: string; form: number }
-@@ -301,11 +306,17 @@ function cardsBefore(step: Step, entry: StepSong, songs: SongFacts[]): number {
+@@ -303,11 +308,17 @@ function cardsBefore(step: Step, entry: StepSong, songs: SongFacts[]): number {
   * needs: `cards` are the ones that come today.
   */
  function nthToday(step: Step, list: StepSong[], songs: SongFacts[], progress: Progress, now: number, cards = cardsToday(step, progress)): number {
@@ -680,7 +871,7 @@ index 48dc698..b766cb3 100644
  /** Days after which something finished comes back: the first time, the second time, and every time after that. */
  const RETURNS = [7, 21, 56];
  const isDue = (at: number, times: number, now: number) => now - at >= RETURNS[Math.min(times, RETURNS.length - 1)] * DAY;
-@@ -355,12 +366,13 @@ export const formToday = (step: Step, progress: Progress): number => formAt(step
+@@ -357,12 +368,13 @@ export const formToday = (step: Step, progress: Progress): number => formAt(step
  const chordsIn = (drill: Exercise): string[] => (drill.kind === 'changes' ? drill.pairs.flat() : drill.kind === 'strum' || drill.kind === 'strings' ? drill.chords ?? [] : []).map((name) => name.split(' ')[0]);
  /**
   * The same, but never ahead of the cards; `cards` are the ones that come today. The exercise goes by the sessions, and a
@@ -699,7 +890,7 @@ index 48dc698..b766cb3 100644
    while (form > 0 && !progress.done[step.id] && late(form)) form -= 1;
    return form;
  }
-@@ -392,8 +404,8 @@ const wasTried = (step: Step, form: number, progress: Progress): boolean => {
+@@ -394,8 +406,8 @@ const wasTried = (step: Step, form: number, progress: Progress): boolean => {
    return !!progress.tempos[drillKey(step, form)] || !!progress.tempos[grownKey(step, form)] || (drill.kind === 'changes' && drill.pairs.some((pair) => progress.changes[pairName(...pair, drill)]));
  };
  
@@ -710,7 +901,7 @@ index 48dc698..b766cb3 100644
    const one = { part: 'new', kind: 'cold', minutes: 1 } as const;
    const gap = steps.find((s) => progress.gaps[s.id]?.left === 0);
    if (gap) return { part: 'new', kind: 'check', step: gap.id, items: progress.gaps[gap.id].items, minutes: 2 };
-@@ -404,7 +416,7 @@ function coldBlock(steps: Step[], step: Step | undefined, progress: Progress, no
+@@ -406,7 +418,7 @@ function coldBlock(steps: Step[], step: Step | undefined, progress: Progress, no
    const onRoad = road(steps, now, progress);
    // A step that was left out comes back with its whole check the first time, whatever the step is. A carol waits for winter.
    const unseen = (s: Step) => isLeftOut(progress, s.id) && progress.done[s.id].seen === undefined;
@@ -719,7 +910,7 @@ index 48dc698..b766cb3 100644
      const done = progress.done[s.id];
      if (!done || progress.gaps[s.id] || !isDue(done.at, done.seen ?? 0, now) || (done.how === 'skipped' && !onRoad.includes(s))) return false;
      // At the piano every session begins with the first step: how to sit, and five notes.
-@@ -419,10 +431,11 @@ function coldBlock(steps: Step[], step: Step | undefined, progress: Progress, no
+@@ -421,10 +433,11 @@ function coldBlock(steps: Step[], step: Step | undefined, progress: Progress, no
    if (step && sessionsOn(progress, step.id) > 0) {
      const own = slowestPair([step], progress, 60);
      if (own) return { ...one, step: step.id, form: changesOf(step), pair: own.pair };
@@ -734,7 +925,7 @@ index 48dc698..b766cb3 100644
      if (counts(step.drills[form]) && wasTried(step, form, progress)) return { ...one, step: step.id, form };
    }
    const weak = slowestPair(steps, progress, WEAK[instrument]);
-@@ -483,11 +496,41 @@ export function mistakeToWatch(steps: Step[], step: Step, progress: Progress, no
+@@ -485,11 +498,41 @@ export function mistakeToWatch(steps: Step[], step: Step, progress: Progress, no
    return (all && !hadHabit(step, progress, now) ? oldHabit(steps, step, progress, now) : undefined) ?? { step: step.id, mistake: own };
  }
  
@@ -780,7 +971,7 @@ index 48dc698..b766cb3 100644
  }
  
  /** The gap that is worked on now. The others wait for their turn. */
-@@ -526,12 +569,12 @@ export function gapForm(gap: Step, item: number): number {
+@@ -528,12 +571,12 @@ export function gapForm(gap: Step, item: number): number {
    return own ?? Math.max(0, gap.drills.findIndex((drill) => pairsNamed(ask, [drill]).length > 0));
  }
  
@@ -796,7 +987,7 @@ index 48dc698..b766cb3 100644
  }
  
  /** The step whose songs are played today. While a gap is explained and nothing of the next step was shown yet, its chords are still unknown. */
-@@ -584,8 +627,11 @@ function restOf(steps: Step[], songs: SongFacts[], step: Step, progress: Progres
+@@ -586,8 +629,11 @@ function restOf(steps: Step[], songs: SongFacts[], step: Step, progress: Progres
    const piano = instrument === 'piano';
    // Whoever has only a question of an earlier step left does not go back to the first bars of its song.
    const whole = piano && from !== step ? from.songs.filter(({ bars }) => !bars) : [];
@@ -810,7 +1001,7 @@ index 48dc698..b766cb3 100644
    const nth = nthToday(from, whole.length ? whole : songsFor(from, instrument), songs, progress, now, shown);
    // At the piano a session is short. When a check has taken minutes, the exercise gives one of them.
    const tight = piano && left < 12;
-@@ -599,11 +645,12 @@ function restOf(steps: Step[], songs: SongFacts[], step: Step, progress: Progres
+@@ -601,11 +647,12 @@ function restOf(steps: Step[], songs: SongFacts[], step: Step, progress: Progres
    const other = left - line >= (cards > 1 ? 18 : 16) && otherSongs(from).length > 0;
    const second = nthToday(from, otherSongs(from), songs, progress, now, shown);
    const long = tight || (piano && watch) ? 2 : 3;
@@ -825,7 +1016,7 @@ index 48dc698..b766cb3 100644
    const fresh = (block: Block) => !(block.kind === 'card' && first.kind === 'card' && first.step === block.step && first.points.includes(block.points[0]));
    const early = drill.step !== step.id && tool.kind === 'changes' ? rareCard(steps, tool.pairs.flat(), progress).filter(fresh) : [];
    const rare = early.length ? [] : rareChord(steps, [from.songs[nth], ...(other ? [from.songs[second]] : [])], songs, progress).filter(fresh);
-@@ -612,11 +659,11 @@ function restOf(steps: Step[], songs: SongFacts[], step: Step, progress: Progres
+@@ -614,11 +661,11 @@ function restOf(steps: Step[], songs: SongFacts[], step: Step, progress: Progres
    // With the guitar at least seven minutes are music. At the piano every card gets its minute, and the song three.
    const card = piano ? Math.max(1, Math.min(cards, left - fixed - 3)) : Math.max(1, Math.min(cards > 1 ? 2 * cards : 2, left - fixed - (spot || other ? 4 : 5)));
    return [
@@ -840,7 +1031,7 @@ index 48dc698..b766cb3 100644
      ...rare,
      ...(spot ? [{ part: 'hard', kind: 'spot', step: from.id, nth, minutes: 2 } as const] : []),
      { part: 'song', kind: 'song', step: from.id, nth, minutes: Math.max(2, left - fixed - card) },
-@@ -686,7 +733,8 @@ function habitDue({ watched: pages, sessions }: Progress, now: number): boolean
+@@ -688,7 +735,8 @@ function habitDue({ watched: pages, sessions }: Progress, now: number): boolean
  
  /**
   * A session when no step is left: songs the player can play. The open question of a check still gets its week of work first,
@@ -850,7 +1041,7 @@ index 48dc698..b766cb3 100644
   */
  function noStep(steps: Step[], progress: Progress, now: number, left: number): Block[] {
    const gap = left >= 11 ? gapToday(steps, progress) : undefined;
-@@ -694,8 +742,10 @@ function noStep(steps: Step[], progress: Progress, now: number, left: number): B
+@@ -696,8 +744,10 @@ function noStep(steps: Step[], progress: Progress, now: number, left: number): B
      ...(gapFound(steps, progress) ? [newThing(steps, gap, progress, now, 2)] : []),
      { part: 'drill', kind: 'drill', step: gap.id, form: gapForm(gap, progress.gaps[gap.id].items[0]), minutes: 3 },
    ] : [];
@@ -863,7 +1054,7 @@ index 48dc698..b766cb3 100644
    return [...work, ...page, { part: 'song', kind: 'old', minutes: left - 3 - work.reduce((sum, block) => sum + block.minutes, 0) }, liked(3 - page.length), END];
  }
  
-@@ -733,12 +783,16 @@ export function enoughDue(step: Step, progress: Progress): boolean {
+@@ -735,12 +785,16 @@ export function enoughDue(step: Step, progress: Progress): boolean {
    const n = sessionsOn(progress, step.id);
    if (n === 0) return false;
    if (progress.ready[step.id] !== undefined) return true;
@@ -883,7 +1074,7 @@ index 48dc698..b766cb3 100644
    const step = currentStep(steps, progress, now);
    const last = progress.sessions[progress.sessions.length - 1];
    if (length === 'short') {
-@@ -763,14 +817,14 @@ export function planSession(steps: Step[], songs: SongFacts[], progress: Progres
+@@ -765,14 +819,14 @@ export function planSession(steps: Step[], songs: SongFacts[], progress: Progres
        { part: 'ready', kind: 'ready', minutes: 1 },
        weak
          ? { part: 'drill', kind: 'cold', step: weak.step.id, form: changesOf(weak.step), pair: weak.pair, minutes: 1 }
@@ -901,7 +1092,7 @@ index 48dc698..b766cb3 100644
      const seen = step && progress.cards[step.id];
      const card = instrument === 'piano' ? 3 : 5;
      const old: Block = { part: 'song', kind: 'old', minutes: MINUTES[instrument] - 5 - card, away: true };
-@@ -786,8 +840,8 @@ export function planSession(steps: Step[], songs: SongFacts[], progress: Progres
+@@ -788,8 +842,8 @@ export function planSession(steps: Step[], songs: SongFacts[], progress: Progres
    }
    if (step && checkFirst(step, progress)) return [READY, ...afterAnswers(steps, songs, progress, now, 2, 0, instrument)];
    // The rest is what follows a "Not yet". After a yes it is planned anew.
@@ -2171,7 +2362,7 @@ index 0000000..622cbd3
 +  return <Question key={at} id={ask.id} say={`${yes}${isFirst && at === 0 ? FIRST : why()}`} side={[skip]} onAnswer={answered} onDone={onward} />;
 +}
 diff --git a/app/src/lessons/views/Session.tsx b/app/src/lessons/views/Session.tsx
-index 4ae15cb..4db97ca 100644
+index 960c1a0..318dfbb 100644
 --- a/app/src/lessons/views/Session.tsx
 +++ b/app/src/lessons/views/Session.tsx
 @@ -1,12 +1,13 @@
@@ -2200,9 +2391,9 @@ index 4ae15cb..4db97ca 100644
  
  /** The page to play for oneself was only looked at when it is left sooner than this, in seconds. */
  const A_LOOK = 15;
-@@ -116,12 +117,21 @@ export function Session({ instrument, steps, songs, progress, onProgress, length
+@@ -117,12 +118,21 @@ export function Session({ instrument, steps, songs, progress, onProgress, length
    }, [Frame]);
-   const stage: Stage = { instrument, steps, songs, progress, change, now, left, next, played, Screen, Sheet };
+   const stage: Stage = { instrument, steps, songs, progress, change, now, left, next, played, Screen, Sheet, Fingers };
  
 +  // The quick questions are chosen once, when the session opens. Their answers can change what comes after them.
 +  const [asks] = useState(() => questionsOf(day, course, progress, now()));
@@ -2224,7 +2415,7 @@ index 4ae15cb..4db97ca 100644
        case 'watch': return <WatchPart step={block.step} mistake={block.mistake} old={block.old} then={then} />;
        case 'check': return <CheckPart step={block.step} items={block.items} review={block.review} leftOut={block.leftOut} then="Go on" onAnswers={(yes, back) => answer((d, c, p, at) => checked(d, c, p, yes, at, back))} onLesson={() => answer(lessonInstead)} onPutOff={() => answer(notToday)} />;
        case 'enough': return <EnoughPart step={block.step} onDecide={(goOn, all) => answer((d, c, p, at) => decided(d, c, p, goOn, at, all))} />;
-@@ -188,11 +198,13 @@ export function nameOf(block: Block, steps: Step[], songs: Song[]): string {
+@@ -189,11 +199,13 @@ export function nameOf(block: Block, steps: Step[], songs: Song[]): string {
  /** The step this session is about, for the words of its last minutes. */
  const lastStep = (blocks: Block[]): string | undefined => blocks.flatMap((block) => (block.kind === 'song' ? [block.step] : [])).pop();
  
@@ -2287,7 +2478,7 @@ index 0000000..20d72f2
 +  .bp-look:has(.qz-part.buttons) .bp-foot { min-height: 256px; align-content: flex-end; }
 +}
 diff --git a/app/src/lessons/views/tools.tsx b/app/src/lessons/views/tools.tsx
-index c0db5dc..f45de03 100644
+index 05ad333..dd6a0c6 100644
 --- a/app/src/lessons/views/tools.tsx
 +++ b/app/src/lessons/views/tools.tsx
 @@ -17,6 +17,7 @@ import { clickPiece, entryPiece, strumPiece } from '../made';
@@ -2308,10 +2499,10 @@ index c0db5dc..f45de03 100644
    /** What stands on the button when the exercise is over. */
    then: string;
 diff --git a/app/src/lib/progress.ts b/app/src/lib/progress.ts
-index bd74415..b97da8f 100644
+index 64c1ac3..ab024f5 100644
 --- a/app/src/lib/progress.ts
 +++ b/app/src/lib/progress.ts
-@@ -68,13 +68,20 @@ export interface Progress {
+@@ -73,13 +73,20 @@ export interface Progress {
    back?: number;
    /** When the page of a common mistake was last shown in a session, by the step and the place of the mistake in its list. */
    watched: Record<string, number>;
@@ -2333,7 +2524,7 @@ index bd74415..b97da8f 100644
  
  /** Was this step left out? Then the road walks past it, but the player never had it. */
  export const isLeftOut = (p: Progress, id: string): boolean => p.done[id]?.how === 'skipped';
-@@ -139,6 +146,7 @@ export function toProgress(value: unknown): Progress {
+@@ -145,6 +152,7 @@ export function toProgress(value: unknown): Progress {
      ...(typeof value.chosen === 'string' ? { chosen: value.chosen } : {}),
      ...(isNumber(value.back) ? { back: value.back } : {}),
      watched: entries(value.watched, number),
@@ -2341,7 +2532,7 @@ index bd74415..b97da8f 100644
      firsts: { changes: entries(firsts.changes, score), tempos: entries(firsts.tempos, score), songs: entries(firsts.songs, number), steps: entries(firsts.steps, number), many: entries(firsts.many, number) },
    };
  }
-@@ -288,6 +296,7 @@ export function mergeProgress(one: Progress, two: Progress): Progress {
+@@ -297,6 +305,7 @@ export function mergeProgress(one: Progress, two: Progress): Progress {
      ...(a.chosen ?? b.chosen ? { chosen: a.chosen ?? b.chosen } : {}),
      ...(a.back || b.back ? { back: Math.max(a.back ?? 0, b.back ?? 0) } : {}),
      watched: higher(a.watched, b.watched),
@@ -2349,7 +2540,7 @@ index bd74415..b97da8f 100644
      firsts: {
        changes: only(older(a.firsts.changes, b.firsts.changes, (s) => s.at), (s) => s.at, (name) => [changes[name]?.[0]?.at]),
        tempos: only(older(a.firsts.tempos, b.firsts.tempos, (s) => s.at), (s) => s.at, (name) => [tempos[name]?.[0]?.at]),
-@@ -306,6 +315,8 @@ export function mergeProgress(one: Progress, two: Progress): Progress {
+@@ -315,6 +324,8 @@ export function mergeProgress(one: Progress, two: Progress): Progress {
  export const pairName = (a: string, b: string, { hand, notes }: { hand?: 'l' | 'r'; notes?: number } = {}) => [a, b].sort((x, y) => x.localeCompare(y, 'en')).join('–') + (hand && notes ? ` ${hand}${notes}` : '');
  
  export const addScore = (list: Score[] | undefined, n: number, at: number): Score[] => [...(list ?? []), { at, n }].slice(-KEEP);
@@ -2471,10 +2662,10 @@ index dc8946e..17093dd 100644
        </section>
        {own > 0 && <Three offers={offers} onSong={onSong} />}
 diff --git a/app/src/shell/Frame.tsx b/app/src/shell/Frame.tsx
-index 3960b65..86c8e4c 100644
+index 031350f..c313dba 100644
 --- a/app/src/shell/Frame.tsx
 +++ b/app/src/shell/Frame.tsx
-@@ -50,7 +50,8 @@ export function Frame({ title, say, children, main, side = [], tools, running =
+@@ -55,7 +55,8 @@ export function Frame({ title, say, children, main, side = [], tools, running =
      const until = performance.now() + (seen.current.running ? GUARD_AFTER_MUSIC : GUARD);
      seen.current = { page, running, until: Math.max(until, seen.current.until) };
    }
@@ -2577,7 +2768,7 @@ index 3c39390..0b9a91a 100644
      </main>
 diff --git a/app/src/shell/Ticks.tsx b/app/src/shell/Ticks.tsx
 new file mode 100644
-index 0000000..4b0e740
+index 0000000..9418566
 --- /dev/null
 +++ b/app/src/shell/Ticks.tsx
 @@ -0,0 +1,79 @@
@@ -2650,7 +2841,7 @@ index 0000000..4b0e740
 +    setAt(next());
 +  };
 +  // A question asks the stage for these. Here nothing is kept and no time runs.
-+  const stage: Stage = { instrument, steps, songs, progress, change: nothing, now: Date.now, left: 0, next: nothing, played: nothing, Screen, Sheet: nothing };
++  const stage: Stage = { instrument, steps, songs, progress, change: nothing, now: Date.now, left: 0, next: nothing, played: nothing, Screen, Sheet: nothing, Fingers: nothing };
 +  return (
 +    <main className="bp-look bp-ticks">
 +      <div className="bp-way"><button type="button" className="bp-close" data-do="back" aria-label="Back to what you can play" onClick={() => { ignoreNextTap(); onBack(); }}><CloseIcon size={30} /></button></div>
@@ -2674,10 +2865,10 @@ index 7f1b83f..38b5e21 100644
  .bp-tiles .lead { padding-top: 12px; }
  .bp-tiles h1 { font-size: 56px; letter-spacing: -0.02em; line-height: 1.08; text-wrap: balance; }
 diff --git a/app/src/shell/session.css b/app/src/shell/session.css
-index e57ef41..43b07ab 100644
+index e29db9e..35438c9 100644
 --- a/app/src/shell/session.css
 +++ b/app/src/shell/session.css
-@@ -58,7 +58,7 @@
+@@ -68,7 +68,7 @@
    .bp-foot { flex-wrap: wrap; }
    .bp-foot .bp-tools, .bp-foot .bp-hint { flex: 1 0 100%; }
    .bp-foot .bp-tools { justify-content: space-between; min-height: 96px; }
@@ -2837,7 +3028,7 @@ index fc536a9..33e27a7 100644
        await s.context.close();
      }
 diff --git a/tools/tests/app/piano-shell.js b/tools/tests/app/piano-shell.js
-index ae672ea..f018b7b 100644
+index 926c828..4677fb7 100644
 --- a/tools/tests/app/piano-shell.js
 +++ b/tools/tests/app/piano-shell.js
 @@ -5,7 +5,7 @@
@@ -3656,7 +3847,7 @@ index e439a54..c1fbcff 100644
        const placed = await read('guitair.lessons');
        ok((await text('.bp-card h1')) === 'Find your place' && at(11).test(await text('.bp-card')) && await noSession(page), '"Use this place" leads to Today at the new place, and a double tap starts nothing', await text('.bp-card'));
 diff --git a/tools/tests/lessons.mjs b/tools/tests/lessons.mjs
-index 11497ba..5f5334a 100644
+index 5c419dd..910acbd 100644
 --- a/tools/tests/lessons.mjs
 +++ b/tools/tests/lessons.mjs
 @@ -23,7 +23,7 @@ const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../ap
@@ -3668,7 +3859,7 @@ index 11497ba..5f5334a 100644
  const library = JSON.parse(fs.readFileSync(path.join(app, 'src/data/library.json'), 'utf8'));
  const songs = new Map(library.songs.map((song) => [song.id, song]));
  const art = new Set(fs.readdirSync(path.join(app, 'src/art')).filter((f) => f.endsWith('.svg')).map((f) => f.slice(0, -4)));
-@@ -1024,11 +1024,11 @@ if (piano.steps.length) {
+@@ -1037,11 +1037,11 @@ if (piano.steps.length) {
    /**
     * The evenings of every step up to the fifth, by the step of their song. So many speeds of the song go through in each, and
     * so many days lie between two of them. With `goals` the exercises about some bars reach their goal on their first evening.
@@ -3683,7 +3874,7 @@ index 11497ba..5f5334a 100644
      for (let now = SPRING; !progress.done['two-whole-songs'] && now < SPRING + 90 * DAY; now += every * DAY) {
        let next = { day: days.begin(piano, progress, now, 'long'), progress };
        const [cards, exercises, mistakes, sung] = [[], [], [], []];
-@@ -1086,13 +1086,17 @@ if (piano.steps.length) {
+@@ -1099,13 +1099,17 @@ if (piano.steps.length) {
        }
      }
    }
@@ -3706,7 +3897,7 @@ index 11497ba..5f5334a 100644
      }
      need(came['both-hands'].length < EVENINGS['both-hands'].length, `the goal of its exercise does not end step 4 early: it has ${came['both-hands'].length} evenings`);
    }
-@@ -1146,8 +1150,8 @@ for (const { instrument, steps: all } of [guitar, piano]) for (const step of all
+@@ -1159,8 +1163,8 @@ for (const { instrument, steps: all } of [guitar, piano]) for (const step of all
    const after = (sessions) => ({ ...store.noProgress(), sessions: Array.from({ length: sessions }, () => ({ at: SPRING, step: step.id, minutes: 15, long: true })) });
    const came = step.order.map((_, turn) => plan.formToday(step, after(turn * (step.turn ?? 3))));
    need(came.join() === step.order.join(), `it is ${step.order}, and they come as ${came}`);
@@ -3718,10 +3909,10 @@ index 11497ba..5f5334a 100644
  
  // ---------- leaving steps out: skip ahead, place me again, and the way back ----------
 diff --git a/tools/tests/look.mjs b/tools/tests/look.mjs
-index 529282d..66e73d9 100644
+index 315cae9..bf19151 100644
 --- a/tools/tests/look.mjs
 +++ b/tools/tests/look.mjs
-@@ -180,6 +180,8 @@ const PAIRS = [
+@@ -182,6 +182,8 @@ const PAIRS = [
    ['right', 'here over bg', 4.5], ['left', 'here over bg', 4.5], ['ink', 'here over bg', 4.5], ['ink', 'accent-soft over bg', 4.5],
    // and that bar against the page: "now" is seen on the staff as well, not only by the brass line on top of it
    ['here over bg', 'bg', 1.2],
@@ -3730,7 +3921,7 @@ index 529282d..66e73d9 100644
    // the same on the bars that "Repeat" goes round, and those bars against the page
    ['right', 'loop over bg', 4.5], ['left', 'loop over bg', 4.5], ['ink', 'loop over bg', 4.5], ['loop over bg', 'bg', 1.12], ['loop over panel', 'panel', 1.1],
    // a drawing: its green and red words on the felt, and the edge of felt under a green or red mark on everything pale
-@@ -241,6 +243,8 @@ const APART = [
+@@ -254,6 +256,8 @@ const APART = [
    ['good', 'bad', 20], ['art-good', 'art-bad', 20],
    // a key that is lit in the colour of a hand, beside a plain key
    ['right', 'key', 20], ['left', 'key', 20], ['right', 'board-key', 20], ['left', 'board-key', 20],
@@ -3739,7 +3930,7 @@ index 529282d..66e73d9 100644
  ];
  /** Known to be weak, with the least it may be. In the dark look the rose of the left hand on the cream key of the large
   * keyboard is 16 apart for green-weak eyes. The key is also darker than its neighbours and carries the number of the
-@@ -378,7 +382,7 @@ const classesIn = (file) => {
+@@ -391,7 +395,7 @@ const classesIn = (file) => {
    }
    return words;
  };

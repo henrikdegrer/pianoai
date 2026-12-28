@@ -96,7 +96,7 @@ git am …/pianoai/app/easy-tunes.patch
 
 ## A better order of songs in steps 2, 4 and 5, on top of 0.10.0
 
-Two things were too much for this player: five new pieces for both hands on five evenings in step 4, and Jingle Bells on 14 of the first 30 evenings, also in the second half of January. `song-order.patch` was made on `bc383a3` (0.10.0) and has three commits. The third one came later, after the check of this order together with the quick questions:
+Two things were too much for this player: five new pieces for both hands on five evenings in step 4, and Jingle Bells on 14 of the first 30 evenings, also in the second half of January. `song-order.patch` was made on `bc383a3` (0.10.0) and has three commits. **MusicAI 0.11.1 (`cda1df0`) has the first two**, with changes of its own: a song that was passed over is remembered in a new field `passed`, so it does not come again the next evening after a "Not yet". The third one came later, after the check of this order together with the quick questions. It is now the first commit of `quick-questions.patch`, so this file is only needed on 0.10.0:
 
 ```
 git am …/pianoai/app/song-order.patch
@@ -130,12 +130,16 @@ git am …/pianoai/app/song-order.patch
 
 ## Quick questions, on top of the new order
 
-The player asked for "simple questions to make sure lessons are at right level" and chose small quizzes: the app shows a note, a rhythm or a chord, and the player taps the answer. They did not want "How was it today?" and not "What stopped you?". `quick-questions.patch` is one commit. It was made on 0.10.0 with `song-order.patch`, so it needs that one first:
+The player asked for "simple questions to make sure lessons are at right level" and chose small quizzes: the app shows a note, a rhythm or a chord, and the player taps the answer. They did not want "How was it today?" and not "What stopped you?". `quick-questions.patch` was made on `cda1df0` (0.11.1) and has two commits:
 
 ```
-git am …/pianoai/app/song-order.patch
 git am …/pianoai/app/quick-questions.patch
 ```
+
+| Commit | What it does |
+| --- | --- |
+| Every song of the first five piano steps has its turn before the step is over | The correction of the song order, described in the chapter above. 0.11.1 does not have it |
+| Two or three quick questions at the start of a session, and what their answers change | This chapter |
 
 **What the player gets.** In about every second session "Get ready" has two or three questions with one tap each, up to five for somebody who is ahead. No session gets longer, and its music stays. The answers do five things and nothing else:
 
@@ -171,7 +175,7 @@ They never finish, skip or open a step, lock a song or change a speed: a tap sho
 - No question uses the word "staff": the card that explains it is one of those that can be left out. A test looks for it.
 - `quiz.css` stands in the list `OWN` of `look.mjs`.
 
-**Tested** on 0.10.0 with both patches: types, the node tests with the new `quiz.mjs`, and all 16 browser parts with 1,228 checks, among them the new part `quiz` and the update from 0.10.0. Six reviewers who had not built it (all of them Claude) looked for faults, the last two at the questions and the song order together. The guitar has the same evenings as in 0.10.0 when its questions are passed over (10,325 evenings of 84 made-up players).
+**Tested** on 0.11.1 with this patch: types, all node tests with the new `quiz.mjs`, and all 17 browser parts, among them the new part `quiz` and the update from 0.11.1. Six reviewers who had not built it (all of them Claude) looked for faults, the last two at the questions and the song order together. The guitar has the same evenings as in 0.10.0 when its questions are passed over (10,325 evenings of 84 made-up players).
 
 **Not tested:** no real iPad, no Safari, no beginner. The numbers of questions, days and right answers are guesses that nobody has tried.
 
