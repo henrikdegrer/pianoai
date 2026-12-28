@@ -35,6 +35,9 @@ const tuneOf = (s) => [...s.pickup, ...s.bars.flat()];
 
 // ---- Read the guitar file ----
 
+/** ".5" or "1/3" beats. */
+const long = (text) => { const [a, b = 1] = text.split('/').map(Number); return a / b; };
+
 function read(text) {
   const songs = [];
   let song;
@@ -54,10 +57,10 @@ function read(text) {
     else if (word === 'bar' || word === 'pick') {
       const notes = rest.split(/\s+/).map((token) => {
         const [place, a, b] = token.split(':');
-        if (place === 'r') return { rest: true, beats: Number(a) };
+        if (place === 'r') return { rest: true, beats: long(a) };
         const m = place.match(/^([A-G][#b]?)(-?\d)$/);
         const key = m ? 12 * (Number(m[2]) + 1) + PC[m[1][0]] + (m[1][1] === '#' ? 1 : m[1][1] === 'b' ? -1 : 0) : OPEN[place.split('/')[0]] + Number(place.split('/')[1]);
-        return { key, word: a === '-' ? '_' : a, beats: Number(b) };
+        return { key, word: a === '-' ? '_' : a.replaceAll('~', ' '), beats: long(b) };
       });
       if (word === 'bar') song.bars.push(notes); else song.pickup.push(...notes);
     }
@@ -159,7 +162,7 @@ const whites = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i).filt
 /** A note as the app reads it. Only what is known is written down. */
 const note = (n, move) => (n.rest
   ? { keys: [], beats: n.beats }
-  : { keys: [n.key + move], beats: n.beats, ...(n.word && { word: n.word }), ...(n.finger && { fingers: [n.finger] }), ...(n.left && { left: true }) });
+  : { keys: [n.key + move], beats: n.beats, ...(n.word && { word: n.word }), ...(n.finger && { fingers: [n.finger] }), ...(n.left && { left: true }), ...(n.flat && { signs: [-1] }) });
 
 function convert(s) {
   const own = PIANO[s.id] ?? {};
@@ -192,6 +195,7 @@ function convert(s) {
   takeFingers(s, move, unit, major, own.fingers);
   const all = sounding(tuneOf(s));
   own.left?.forEach((i) => { all[i - 1].left = true; });
+  own.flat?.forEach((i) => { all[i - 1].flat = true; });
   const low = Math.min(...all.map((n) => n.key)) + move;
   const high = Math.max(...all.map((n) => n.key)) + move;
   const quick = all.some((n) => n.beats < (unit === 8 ? 1 : 0.5)) ? 1 : 0;

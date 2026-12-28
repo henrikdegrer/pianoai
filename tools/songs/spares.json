@@ -1,0 +1,389 @@
+[
+ {
+  "id": "bri",
+  "title": "Bridal Chorus",
+  "swedish": "Brudkören ur Lohengrin",
+  "by": "Richard Wagner, 1850",
+  "part": "the first 16 bars of the tune, for the case that La donna è mobile falls away",
+  "key": "C",
+  "beats": 2,
+  "tempo": 76,
+  "learn": 54,
+  "pickup": 0,
+  "bars": 16,
+  "count": 36,
+  "notes": "|| G4:1 C5:.75 C5:.25 | C5:1.5 -:.5 | G4:1 D5:.75 B4:.25 | C5:1.5 -:.5 | G4:1 C5:.75 F5:.25 | F5:1 E5:.75 D5:.25 | C5:1 B4:.75 C5:.25 | D5:1.5 -:.5 | G4:1 C5:.75 C5:.25 | C5:1.5 -:.5 | G4:1 D5:.75 B4:.25 | C5:1.5 -:.5 | G4:1 C5:.75 E5:.25 | G5:1 E5:.75 C5:.25 | A4:1 D5:.75 E5:.25 | C5:1.5 -:.5",
+  "chords": "C | C | C G7 | C | C | F C | C G7 | G7 | C | C | C G7 | C | C | C | Dm G7 | C",
+  "fingers": "|| 1 4 4 | 4 | 1 5 3 | 4 | 1 2 5 | 5 4 3 | 2 1 2 | 3 | 1 4 4 | 4 | 1 5 3 | 4 | 1 2 4 | 5 4 2 | 1 4 5 | 3",
+  "range": "G4-G5, 8 white keys",
+  "otherChords": [
+   {
+    "bar": 15,
+    "chords": "F G7",
+    "why": "the row of the plan, if only C, F and G7 may be used"
+   }
+  ],
+  "known": "It is played when the bride comes in, says the English page, and everybody has heard that in films (\"Här kommer bruden\"). The Swedish page about wedding marches lists it as Brudkören ur Lohengrin.",
+  "doubt": "The chords are reduced to what the player knows: the prints have D7 and G in bars 7 and 8 and Em (one of them also Am) in bar 14. Two small notes in bar 7 are left out, as in two prints. Nobody has played these fingers yet.",
+  "free": "Sweden: Wagner died on 13 February 1883. USA: first given on 28 August 1850; a title page of the vocal score by Theodor Uhlig (Breitkopf & Härtel) of about 1890 is shown on the page about Uhlig, and lilla-piano names the print it read, G. Schirmer, 1914. Source: English Wikipedia, Richard Wagner (version 1392880394); English Wikipedia, Lohengrin (opera) (version 1391111013); English Wikipedia, Theodor Uhlig (version 1393239499). No words.",
+  "sources": [
+   {
+    "name": "MIDI file of mfiles.co.uk, Bridal Chorus (B flat), in midiArchive",
+    "url": "https://github.com/dirkncl/midiArchive/blob/8f4b676e5a584ac60f3d9d02ea2a69976e1aea05/Classical_mfiles.co.uk_MIDIRip/wagner-bridal-chorus.mid"
+   },
+   {
+    "name": "print MN0145501, all 16 bars, by eye (C)",
+    "url": "https://www.musicnotes.com/images/productimages/large/mtd/mn0145501.gif"
+   },
+   {
+    "name": "print MN0057222, by eye (B flat)",
+    "url": "https://www.musicnotes.com/images/productimages/large/mtd/mn0057222.gif"
+   },
+   {
+    "name": "Schott print MN0183794, by eye (B flat), with fingers",
+    "url": "https://www.musicnotes.com/images/productimages/large/mtd/mn0183794.gif"
+   },
+   {
+    "name": "MIDI file for organ, bridalch.mid in midiArchive",
+    "url": "https://github.com/dirkncl/midiArchive/blob/8f4b676e5a584ac60f3d9d02ea2a69976e1aea05/B/B/bridalch.mid"
+   },
+   {
+    "name": "MIDI file herecomesthebride.mid (lengths as 5 to 3)",
+    "url": "https://github.com/dirkncl/midiArchive/blob/8f4b676e5a584ac60f3d9d02ea2a69976e1aea05/H/H/herecomesthebride.mid"
+   },
+   {
+    "name": "ring tone Wedding March (B flat)",
+    "url": "https://github.com/UberGuidoZ/Flipper/blob/3415947d340d4fe518642079e132894940d0fcaf/Music_Player/RTTTL_DUMP/R/Richard%20Wagner%20-%20Wedding%20March%20(Here%20Comes%20The%20Bride).txt"
+   },
+   {
+    "name": "ring tone Here Comes the Bride (G), the second half",
+    "url": "https://github.com/UberGuidoZ/Flipper/blob/3415947d340d4fe518642079e132894940d0fcaf/Music_Player/Original_Files/H/Here_Comes_the_Bride.txt"
+   },
+   {
+    "name": "lilla-piano on github.com, after the vocal score of G. Schirmer, 1914",
+    "url": "https://github.com/peter-datatalks/lilla-piano/blob/bd4655b8824fcf8a253484119385db39eff01370/js/songs-classical-f.js"
+   }
+  ]
+ },
+ {
+  "id": "swa",
+  "title": "Swan Lake",
+  "swedish": "Svansjön",
+  "by": "Pyotr Ilyich Tchaikovsky, 1877",
+  "part": "the first 8 bars of the swan theme, Act II no. 10",
+  "key": "Am",
+  "beats": 4,
+  "tempo": 80,
+  "learn": 60,
+  "pickup": 0,
+  "bars": 8,
+  "count": 35,
+  "notes": "|| E5:2 A4:.5 B4:.5 C5:.5 D5:.5 | E5:1.5 C5:.5 E5:1.5 C5:.5 | E5:1.5 A4:.5 C5:.5 A4:.5 F4:.5 C5:.5 | A4:2 -:.5 D5:.5 C5:.5 B4:.5 | E5:2 A4:.5 B4:.5 C5:.5 D5:.5 | E5:1.5 C5:.5 E5:1.5 C5:.5 | E5:1.5 A4:.5 C5:.5 A4:.5 F4:.5 C5:.5 | A4:4",
+  "chords": "Am Dm | Am | Am F | Am | Am Dm | Am | Am F | Am",
+  "fingers": "|| 5 1 2 3 4 | 5 3 5 3 | 5 2 4 2 1 4 | 2 4 3 2 | 5 1 2 3 4 | 5 3 5 3 | 5 2 4 2 1 4 | 2",
+  "range": "F4-E5, 7 white keys",
+  "otherFingers": [
+   {
+    "why": "as in the print by Galya: 5 1 5 3 1 5 in bars 3 and 7, with a hop from A (1) to C (5) in half a beat",
+    "fingers": "|| 5 1 2 3 4 | 5 3 5 3 | 5 1 5 3 1 5 | 3 4 3 2 | 5 1 2 3 4 | 5 3 5 3 | 5 1 5 3 1 5 | 3"
+   }
+  ],
+  "known": "There have been about a hundred productions of the ballet in Sweden, says the Swedish page. The theme stands in films since Dracula (1931).",
+  "doubt": "Bars 3 and 7: the full score, three prints and four files have F as the lowest note, two easy settings (Galya, MuseTrainer) have E. F is taken. In bars 1 and 5 the second chord is Dm, as in the score and in a print; the plan had Am through the whole bar, which also works. In bars 3 and 7 a print has F and then E on the last beat, and the score has richer chords; F alone fits the tune. Nobody has played these fingers yet.",
+  "free": "Sweden: Tchaikovsky died on 6 November 1893. USA: first given on 4 March 1877; lilla-piano notes \"published 1877\". Source: English Wikipedia, Pyotr Ilyich Tchaikovsky (version 1393567918); English Wikipedia, Swan Lake (version 1392738440); lilla-piano, songs-classical-g.js. No page of a library or publisher with the year of the first print could be opened. No words.",
+  "sources": [
+   {
+    "name": "MIDI file of the full score, Act II no. 10, oboe (B minor), J. F. Lucarelli, 1999, in midiArchive",
+    "url": "https://github.com/dirkncl/midiArchive/blob/8f4b676e5a584ac60f3d9d02ea2a69976e1aea05/Classical%20Archives%20-%20The%20Greats%20(MIDI)/Tchaikovsky%20Lake%20Of%20The%20Swans%20Act%202%2010mov.mid"
+   },
+   {
+    "name": "MuseTrainer library, Swan Lake (B minor)",
+    "url": "https://github.com/musetrainer/library/blob/9128876f6164d96997c877a2be843349a32bdabb/scores/Swan_Lake.mxl"
+   },
+   {
+    "name": "MIDI file of the print by Galya (A minor), upper part",
+    "url": "https://www.freesheetpianomusic.com/content/3_medium_level/Midi/TCHAIKOVSKY-SwanLake.MID"
+   },
+   {
+    "name": "MIDI file swanlake.mid by J. M. Henning",
+    "url": "https://github.com/dirkncl/midiArchive/blob/8f4b676e5a584ac60f3d9d02ea2a69976e1aea05/S/S/swanlake.mid"
+   },
+   {
+    "name": "MIDI file SwanLake2.mid",
+    "url": "https://github.com/dirkncl/midiArchive/blob/8f4b676e5a584ac60f3d9d02ea2a69976e1aea05/S/S/SwanLake2.mid"
+   },
+   {
+    "name": "MIDI file SWANLA.MID",
+    "url": "https://github.com/dirkncl/midiArchive/blob/8f4b676e5a584ac60f3d9d02ea2a69976e1aea05/S/S/SWANLA.MID"
+   },
+   {
+    "name": "MIDI file Theme-From-The-Swan-Lake.mid",
+    "url": "https://github.com/dirkncl/midiArchive/blob/8f4b676e5a584ac60f3d9d02ea2a69976e1aea05/T/T/Theme-From-'The-Swan-Lake'.mid"
+   },
+   {
+    "name": "ring tone Swan Lake (F minor)",
+    "url": "https://github.com/UberGuidoZ/Flipper/blob/3415947d340d4fe518642079e132894940d0fcaf/Music_Player/RTTTL_DUMP/P/Peter%20Ilych%20Tchaikovsky%20-%20Swan%20Lake.txt"
+   },
+   {
+    "name": "print MN0193026, by eye (B minor), with fingers",
+    "url": "https://www.musicnotes.com/images/productimages/large/mtd/mn0193026.gif"
+   },
+   {
+    "name": "print MN0090215, by eye (B minor)",
+    "url": "https://www.musicnotes.com/images/productimages/large/mtd/mn0090215.gif"
+   },
+   {
+    "name": "print MN0249435, by eye (B minor)",
+    "url": "https://www.musicnotes.com/images/productimages/large/mtd/mn0249435.gif"
+   },
+   {
+    "name": "lilla-piano on github.com, after a picture of the oboe part on Wikimedia Commons",
+    "url": "https://github.com/peter-datatalks/lilla-piano/blob/bd4655b8824fcf8a253484119385db39eff01370/js/songs-classical-g.js"
+   }
+  ]
+ },
+ {
+  "id": "abi",
+  "title": "Abide with Me",
+  "swedish": "Bliv kvar hos mig",
+  "by": "William Henry Monk, 1861; Swedish words by Oscar Mannström, 1920",
+  "part": "the whole tune, one verse",
+  "key": "C",
+  "beats": 4,
+  "tempo": 88,
+  "learn": 60,
+  "pickup": 0,
+  "bars": 16,
+  "count": 40,
+  "notes": "|| E4:2 E4:1 D4:1 | C4:2 G4:2 | A4:1 G4:1 G4:1 F4:1 | E4:4 | E4:2 F4:1 G4:1 | A4:2 G4:2 | F4:1 D4:1 E4:1 F#4:1 | G4:4 | E4:2 E4:1 D4:1 | C4:2 G4:2 | G4:1 F4:1 F4:1 E4:1 | D4:4 | D4:2 E4:1 F4:1 | E4:1 D4:1 C4:1 F4:1 | E4:2 D4:2 | C4:4",
+  "words": "|| Bliv kvar hos | mig, se, | da- gens slut är | när. | Bliv kvar, o | Her- re, | snart är nat- ten | här. | Då all- ting | an- nat | svi- ker och be- | drar, | du en- de | trog- ne trös- ta- | re, bliv | kvar!",
+  "chords": "C | C | F G7 | C | C | F C | G7 C | G7 | C | C | F | G7 | G7 | C F | C G7 | C",
+  "fingers": "|| 3 3 2 | 1 4 | 5 4 4 3 | 2 | 2 3 4 | 5 4 | 3 1 2 3 | 4 | 3 3 2 | 1 5 | 5 4 4 3 | 2 | 2 3 4 | 3 2 1 4 | 3 2 | 1",
+  "range": "C4-A4, 6 white keys",
+  "black": [
+   "F#4"
+  ],
+  "otherChords": [
+   {
+    "bar": 2,
+    "chords": "Am C",
+    "why": "as in the four voices, from step 15 on; the same in bar 10"
+   },
+   {
+    "bar": 12,
+    "chords": "Dm",
+    "why": "as in the four voices, from step 15 on"
+   }
+  ],
+  "known": "In Swedish it is Bliv kvar hos mig, an evening hymn, no. 189 in the psalm book. It has been sung before the English cup final since 1927, and it was sung at the opening of the Olympic Games in London 2012 and at the funeral of Princess Lilian. Probably fewer Swedes know it than the other hymns here.",
+  "doubt": "Notes and lengths are certain: nine sources have the same 40 keys. The Swedish songbook holds the last note of each line for three beats and then has a rest; all others hold it for four. Here it is four, which is easier to read. The Swedish words are by Oscar Mannström, who died in 1938, and are free; the plan had only the English ones. Nobody has played these fingers yet.",
+  "free": "Sweden: W. H. Monk died on 1 March 1889, Oscar Mannström on 23 December 1938, H. F. Lyte on 20 November 1847. USA: tune 1861; the Swedish words of 1920 were printed in Nya psalmer, 1921. Source: English Wikipedia, William Henry Monk and Henry Francis Lyte; Swedish Wikipedia, Oscar Mannström and Bliv kvar hos mig.",
+  "sources": [
+   {
+    "name": "Mutopia Project, four voices, CC0",
+    "url": "https://github.com/MutopiaProject/MutopiaProject/blob/0aa3694357e5ff0b18b5de7ba5e8d1506d1f6731/ftp/MonkWH/eventide/eventide.ly"
+   },
+   {
+    "name": "Open Hymnal Project, from Hymns Ancient and Modern, 1869",
+    "url": "https://github.com/mzealey/openhymnal/blob/d35811b2d5c9b0bbc5887d60a2936454815416e8/Complete/Abide_With_Me/Abide_With_Me-Eventide.abc"
+   },
+   {
+    "name": "English Hymns (Musicam Ecclesiae), LilyPond",
+    "url": "https://github.com/musicamecclesiae/English-Hymns/blob/a0d3277be2467e186fdc7c86d4b8d5cc6bfddbec/A-C/Abide%20with%20me%20%28EVENTIDE%29.ly"
+   },
+   {
+    "name": "Andliga Sånger, Stockholm 2026, no. 234, engraved in four parts",
+    "url": "https://github.com/kristen-sthlm/website-AS2026/blob/4eb631a501995e7f422df1a3769aaa42607476a7/_site/hymns/scores/234-1.svg"
+   },
+   {
+    "name": "Hymns of the Church of Jesus Christ, MusicXML",
+    "url": "https://github.com/hifihedgehog/open-sacred-music/blob/ef3f64b0ca0d3fe9ecdd5f850dc4b75bff7c838f/src/Hymns.App/Seed/hymns/abide-with-me.mxl"
+   },
+   {
+    "name": "bumbyextras, LilyPond",
+    "url": "https://github.com/Jim-Duke/bumbyextras/blob/6c02ab75913f76c93f96d4d5bbf7634bf01272ce/Source/bumby/abide_with_me_bumby/Words-and-music.ly"
+   },
+   {
+    "name": "Mom's songbook, ABC with chord names",
+    "url": "https://github.com/manickbhan/moms-songbook/blob/7e1aa7454336551eaa6da49a8b7bcc8a1e7eeb62/songs/15-abide-with-me.abc"
+   },
+   {
+    "name": "MIDI file of the Seventh-day Adventist Hymnal, no. 50",
+    "url": "https://github.com/markbaldera11/HymnalMidi/blob/bf4c99d92cf85b6269e70d3721eaa5ae46050810/midi/MIDI%20SDAH%20Hymnal%202/Abide%20With%20Me%2050.mid"
+   },
+   {
+    "name": "ring tone",
+    "url": "https://github.com/UberGuidoZ/Flipper/blob/3415947d340d4fe518642079e132894940d0fcaf/Music_Player/RTTTL_DUMP/W/William%20Henry%20Monk%20And%20Henry%20Francis%20Lyle%20-%20Abide%20With%20Me.txt"
+   }
+  ]
+ },
+ {
+  "id": "uta",
+  "title": "Visa från Utanmyra",
+  "swedish": "Visa från Utanmyra (O tysta ensamhet)",
+  "by": "Swedish folk tune from Dalarna, written down in 1906 (words Olof von Dalin)",
+  "part": "the whole tune, one verse",
+  "key": "Am",
+  "beats": 4,
+  "tempo": 80,
+  "learn": 60,
+  "pickup": 1,
+  "bars": 16,
+  "count": 63,
+  "notes": "E5:.75 D5:.25 || C5:1 A4:1 G#4:1 G#4:.5 E4:.5 | A4:2 -:1 B4:.5 D#5:.5 | E5:1 E5:1 E5:1 D5:.5 B4:.5 | C5:2 B4:1 E5:.75 D5:.25 | C5:1 A4:1 G#4:1 G#4:.5 E4:.5 | A4:2 -:1 B4:.5 D#5:.5 | E5:1 E5:1 E5:1 D5:.5 B4:.5 | C5:2 B4:1.5 B4:.5 | C5:1 A4:1 B4:1 C5:.5 D5:.5 | E5:2 -:1.5 E5:.5 | G5:1 E5:1 E5:1 C5:1 | D5:3 E5:.75 D5:.25 | C5:1 B4:.5 A4:.5 G#4:1 G#4:1 | A4:2 G5:1.5 E5:.5 | C5:1 E5:.5 D5:.5 B4:1 G4:1 | A4:2 -:1",
+  "words": "O _ || tys- ta en- sam- _ | het, var _ | skall jag nö- jen _ | fin- na? Bland _ | sorg som ing- en _ | vet, skall _ | mi- na dar för- _ | svin- na. En | bör- da tung som _ | sten mig | mö- ter vart jag | går. Bland _ | tu- sen _ finns knappt | en, som _ | kär- lek _ rätt för- | står.",
+  "chords": "Am E7 | Am | E7 | Am E7 | Am E7 | Am | E7 | Am E7 | Am E7 | Am | C | Dm E7 | Am E7 | Am C | Am G | Am",
+  "fingers": "5 4 || 3 1 2 2 1 | 4 2 4 | 5 5 5 4 2 | 3 2 5 4 | 3 1 2 2 1 | 4 2 4 | 5 5 5 4 2 | 3 2 2 | 3 1 2 3 4 | 5 3 | 5 3 3 1 | 2 5 4 | 3 2 1 2 2 | 1 5 3 | 1 5 4 2 1 | 2",
+  "range": "E4-G5, 10 white keys",
+  "black": [
+   "D#5",
+   "G#4"
+  ],
+  "otherVersions": [
+   {
+    "id": "uta-b",
+    "who": "Musica Viva (Frank Nordberg), read by script and moved from E minor",
+    "why": "The short pairs are long and short (.75 .25), as in three of four complete versions, and bar 6 has D in place of D sharp, as in two of them; in bar 10 the second E comes on beat 4, not half a beat later. A file that names Jan Johansson has the same pairs and the same D, so this form is nearer to his record.",
+    "notes": "E5:.75 D5:.25 || C5:1 A4:1 G#4:1 G#4:.75 E4:.25 | A4:3 B4:.75 D#5:.25 | E5:1 E5:1 E5:1 D5:.75 B4:.25 | C5:2 B4:1 E5:.75 D5:.25 | C5:1 A4:1 G#4:1 G#4:.75 E4:.25 | A4:3 B4:.75 D5:.25 | E5:1 E5:1 E5:1 D5:.75 B4:.25 | C5:2 B4:1.5 B4:.5 | C5:1 A4:1 B4:1 C5:.75 D5:.25 | E5:3 E5:1 | G5:1 E5:1 E5:1 C5:1 | D5:3 E5:.75 D5:.25 | C5:1 B4:.75 A4:.25 G#4:1 G#4:1 | A4:2 G5:1.5 E5:.5 | C5:1 E5:.75 D5:.25 B4:1 G4:1 | A4:3",
+    "words": "O _ || tys- ta en- sam- _ | het, var _ | skall jag nö- jen _ | fin- na? Bland _ | sorg som ing- en _ | vet, skall _ | mi- na dar för- _ | svin- na. En | bör- da tung som _ | sten mig | mö- ter vart jag | går. Bland _ | tu- sen _ finns knappt | en, som _ | kär- lek _ rätt för- | står.",
+    "chords": "Am E7 | Am | E7 | Am E7 | Am E7 | Am | E7 | Am E7 | Am E7 | Am | C | Dm E7 | Am E7 | Am C | Am G | Am",
+    "fingers": "5 4 || 3 1 2 2 1 | 4 2 4 | 5 5 5 4 2 | 3 2 5 4 | 3 1 2 2 1 | 4 2 4 | 5 5 5 4 2 | 3 2 2 | 3 1 2 3 4 | 5 3 | 5 3 3 1 | 2 5 4 | 3 2 1 2 2 | 1 5 3 | 1 5 4 2 1 | 2",
+    "hands": [
+     {
+      "bar": 0,
+      "note": 1,
+      "keys": "A4=1 C5=3 D5=4 E5=5"
+     },
+     {
+      "bar": 1,
+      "note": 3,
+      "keys": "E4=1 G#4=2 A4=4"
+     },
+     {
+      "bar": 2,
+      "note": 2,
+      "keys": "B4=2 D#5=4 E5=5"
+     },
+     {
+      "bar": 3,
+      "note": 4,
+      "keys": "A4=1 B4=2 C5=3 D5=4 E5=5"
+     },
+     {
+      "bar": 5,
+      "note": 3,
+      "keys": "E4=1 G#4=2 A4=4"
+     },
+     {
+      "bar": 6,
+      "note": 2,
+      "keys": "A4=1 B4=2 C5=3 D5=4 E5=5"
+     },
+     {
+      "bar": 10,
+      "note": 2,
+      "keys": "C5=1 D5=2 E5=3 G5=5"
+     },
+     {
+      "bar": 12,
+      "note": 2,
+      "keys": "A4=1 B4=2 C5=3 D5=4 E5=5"
+     },
+     {
+      "bar": 13,
+      "note": 4,
+      "keys": "G#4=2"
+     },
+     {
+      "bar": 14,
+      "note": 1,
+      "keys": "A4=1 E5=3 G5=5"
+     },
+     {
+      "bar": 15,
+      "note": 1,
+      "keys": "C5=1 D5=4 E5=5"
+     },
+     {
+      "bar": 15,
+      "note": 4,
+      "keys": "G4=1 B4=2"
+     },
+     {
+      "bar": 16,
+      "note": 1,
+      "keys": "A4=2"
+     }
+    ]
+   }
+  ],
+  "known": "Jan Johansson's record Jazz på svenska (1964), now in the Swedish culture canon, spread it; Monica Zetterlund and many others sang or played it (Swedish Wikipedia). That everybody knows it is a judgement.",
+  "doubt": "The short pairs are even here, as in the score on Swedish Wikipedia, which says that it shows the tune as it stands in Svenska låtar. The three other complete versions have them long and short (.75 .25), among them a second one typed from the same number of Svenska låtar; the print itself could not be opened. Bar 6: D sharp in the two that name the print, D in the two others (Musica Viva and one that names Jan Johansson); bar 2 has D sharp in all four. The other form is ready in otherVersions (uta-b). The source has holds in bars 2, 4, 6 and 8; left out. The words by Lindroth are perhaps better known today (Swedish Wikipedia), and they are not free. Nobody has played these fingers yet.",
+  "free": "Tune: traditional, played by Reser Anna Larsson on a cow horn, written down by Nils Andersson (29 July 1864 to 31 March 1921) in Gesunda in 1906, printed in Svenska låtar, Dalarna, part 4, 1926, no. 1471. Words: Olof von Dalin (1708 to 1763). Source: Swedish Wikipedia, Visa från Utanmyra (oldid 59703584), Nils Andersson (59502181), Svenska låtar (58520428), Olof von Dalin (59600627). The co-editor Olof Andersson died in 1964; he did not compose it. Not free: the words Endast en gång by Björn Lindroth.",
+  "sources": [
+   {
+    "name": "score on the Swedish Wikipedia page Visa från Utanmyra, after Svenska låtar no. 1471 (in A minor)",
+    "url": "https://sv.wikipedia.org/w/index.php?title=Visa_fr%C3%A5n_Utanmyra&oldid=59703584"
+   },
+   {
+    "name": "folkwiki, typed by Klas Krantz 2006 from Svenska låtar 1471 (ABC, in A minor), its first line written twice",
+    "url": "https://github.com/ztime/polska/blob/c3d23a2e780842101c1a71440e15e7a66bbdfa41/data/original_data/folkwiki/Visa_fr%25E5n_Utanmyra_f74d2e.abc"
+   },
+   {
+    "name": "Musica Viva, Frank Nordberg (ABC, in E minor)",
+    "url": "https://github.com/syntithenai/abc2book/blob/962838a1ea292019bb8ab220d6da372333a51c77/abcresources/jc/abc_tune_jc_201349462.abc"
+   },
+   {
+    "name": "Wikifonia, after Jan Johansson (ABC, in A minor)",
+    "url": "https://github.com/oriolcolomefont/The-Sound-of-AI-workshop/blob/138a0d35ab47782acc1da8abce4ad83057904961/wikifonia-dataset/original-abc/TradSwedishVisafranUtanmyra.abc"
+   }
+  ]
+ },
+ {
+  "id": "glo",
+  "title": "Glory Hallelujah",
+  "by": "American camp-meeting tune, 1850s (words Julia Ward Howe, 1862)",
+  "part": "the chorus",
+  "key": "C",
+  "beats": 4,
+  "tempo": 100,
+  "learn": 60,
+  "pickup": 0,
+  "bars": 8,
+  "count": 30,
+  "notes": "|| G4:1.5 F4:.5 E4:.75 G4:.25 C5:.75 D5:.25 | E5:2 C5:2 | A4:1.5 B4:.5 C5:.75 B4:.25 C5:.75 A4:.25 | G4:2 E4:2 | G4:1.5 F4:.5 E4:.75 G4:.25 C5:.75 D5:.25 | E5:2 C5:1 C5:1 | D5:1 D5:1 C5:1 B4:1 | C5:3 -:1",
+  "words": "|| Glo- ry, glo- ry, hal- le- | lu- jah! | Glo- ry, glo- ry, hal- le- | lu- jah! | Glo- ry, glo- ry, hal- le- | lu- jah! His | truth is march- ing | on.",
+  "chords": "C | C | F | C | C | C | Dm G7 | C",
+  "fingers": "|| 4 3 2 1 3 4 | 5 3 | 1 3 4 3 4 2 | 1 2 | 4 3 2 1 2 3 | 4 2 2 | 3 3 2 1 | 2",
+  "range": "E4-E5, 8 white keys",
+  "known": "The tune of the drinking songs Halta Lottas krog and Karl den tolfte hade hundratusen man, and of songs for sports teams (Swedish Wikipedia).",
+  "doubt": "A spare: needed only if Vintern rasat is not used. 8 bars in four beats; the plan counted 16 from a version in 6/8. The prints of 1861 and 1862 have other notes in bars 3, 4 and 6; this is the form of today. The print of 1861 has “His soul is marching on”. Nobody has played these fingers yet.",
+  "free": "Tune: from camp meetings, printed in 1858; William Steffe, who is often named, lived from about 1830 to about 1890. The chorus stands in a print of 1861 that was looked at. Words: the chorus is anonymous, \"His truth is marching on\" is by Julia Ward Howe (1819 to 1910), 1862. Source: English Wikipedia, John Brown's Body (oldid 1392351858), William Steffe (1352484942), Battle Hymn of the Republic (1393048900), Julia Ward Howe (1388287152).",
+  "sources": [
+   {
+    "name": "bbloomf, The Battle Hymn of the Republic, the chorus (LilyPond, in B flat)",
+    "url": "https://github.com/bbloomf/lilypond-songs/blob/947527c1fb3c488e0dcf2e59385c13c3a673fe62/ly/The%20Battle%20Hymn%20of%20the%20Republic.ly"
+   },
+   {
+    "name": "Musicam Ecclesiae (LilyPond, in B flat)",
+    "url": "https://github.com/magdalenesacredmusic/English-Hymns/blob/a0d3277be2467e186fdc7c86d4b8d5cc6bfddbec/I-N/Mine%20eyes%20have%20seen%20the%20glory%20of%20the%20coming%20of%20the%20Lord%20%28BATTLE%20HYMN%20OF%20THE%20REPUBLIC%29.ly"
+   },
+   {
+    "name": "print of 1861, Glory! Glory! Hallelujah!, page 4, by eye (in B flat)",
+    "url": "https://en.wikipedia.org/wiki/File:Battle_Hymn_of_the_Republic_3.jpg"
+   },
+   {
+    "name": "print Ditson 1862, Battle Hymn of the Republic, typed from the scans (ABC, in B flat)",
+    "url": "https://github.com/mcp-tool-shop-org/si-jam-sessions/blob/12897d6fbc20aadfe43f2c7b5bbbd2f531c77b52/research/battle-hymn/battle-hymn-ditson-1862.abc"
+   },
+   {
+    "name": "American fife music (ABC, 6/8, in D)",
+    "url": "https://pypi.org/project/music21/"
+   },
+   {
+    "name": "thesession.org 3747 (ABC, 6/8, in G)",
+    "url": "https://thesession.org/tunes/3747#setting3747"
+   }
+  ]
+ }
+]

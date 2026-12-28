@@ -122,6 +122,7 @@ type Played = Pick<Step, 'at' | 'beats' | 'keys' | 'fingers'>;
 /** The lengths that one note can have on paper, in eighth notes: from a dotted whole note to a thirty-second. */
 const LENGTHS = [12, 8, 6, 4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25];
 const near = 1e-6;
+const hasSign = (beats: number, unit: 4 | 8) => LENGTHS.some((length) => Math.abs(length - beats * (unit === 8 ? 1 : 2)) < near);
 /** Parts of a triplet: they are written as longer notes with a 3 over them. */
 const isThird = (beats: number) => Math.abs(beats * 8 - Math.round(beats * 8)) > near && Math.abs(beats * 6 - Math.round(beats * 6)) < near;
 
@@ -256,8 +257,12 @@ function arrangeTune(song: PianoSong, level: Level): Arrangement {
     // A broken chord comes to rest: the last bar is a held chord.
     const now = level === 5 && bar >= end ? 4 : level;
     const played = taken.length ? taken : silent ? [] : shapes[bar].flatMap((shape) => leftOf(shape, now));
-    // The last bar is shorter in a song with a pickup.
-    const inside = played.filter((step) => step.at < beats).map((step) => ({ ...step, beats: Math.min(step.beats, beats - step.at) }));
+    // The last bar is shorter in a song with a pickup. A chord that would need two tied notes there ends with the tune.
+    const sung = bar === end ? beatsOf(notes.slice(0, notes.map((note) => !isRest(note)).lastIndexOf(true) + 1)) : beats;
+    const inside = played.filter((step) => step.at < beats).map((step) => {
+      const long = Math.min(step.beats, beats - step.at);
+      return { ...step, beats: hasSign(long, unit) || sung <= step.at ? long : Math.min(long, sung - step.at) };
+    });
     return {
       beats,
       right: printable(right, unit, beats),

@@ -9,6 +9,7 @@
 //   fingers  one sign for every note. A list with dots prints exactly these numbers. A list without dots gives
 //            the finger of every note, and a number is printed where the hand moves.
 //   left     which notes of the tune the left hand takes, counted from 1
+//   flat     which notes are written with a flat where the key would give a sharp, counted from 1
 //   quiet    bars where the left hand rests on every level
 //   under    bars where the left hand has its low note or its chord until its thumb takes over a note of the tune
 //   early    in three-time the second chord of a bar comes on the third beat, and in these bars on the second
@@ -165,11 +166,11 @@ export const PIANO = {
     words: 'Små | gro- dor- na, små | gro- dor- na är | lus- ti- ga att | se. Små | gro- dor- na, små | gro- dor- na är | lus- ti- ga att | se. Ej | ö- ron, ej | ö- ron, ej | svan- sar ha- va | de. Ej | ö- ron, ej | ö- ron, ej | svan- sar ha- va | de. Kou | ack ack ack, kou | ack ack ack, kou | ack ack ack ack | aa. Kou | ack ack ack, kou | ack ack ack, kou | ack ack ack ack | aa.',
     fingers: '4 | 2 . . . | . . . . | . . . . | . . | 1 . . . | . . . . | . . . . | 1 4 | 2 . . | . . . | . . . . | . . | 1 . . | . . . | . . . . | 1 4 | 2 . . . | . . . . | . . . . | . . | 1 . . . | . . . . | . . . . | 1',
   },
-  // The hand moves twice, both times while a long note comes again: the second one gets the new finger, as in a print of it.
+  // Both halves of the theme. In bar 7 the tune runs down a whole scale, with finger 3 over the thumb. Bars 9 to 16 are what stood here first.
   cc: {
-    by: 'Jacques Offenbach, 1858', swedish: 'Cancan', stage: 2,
-    chords: 'C | G7 | C | C | G7 | G7 | C G7 | C',
-    fingers: '1 | . . . . | 5 4 | . . . . | 1 2 | . . . . | . . . . | .',
+    by: 'Jacques Offenbach, 1858', swedish: 'Cancan', stage: 2, learn: 72, move: 5,
+    chords: 'C | G7 | C | C | G7 | G7 | C | G7 | C | G7 | C | C | G7 | G7 | C G7 | C',
+    fingers: '1 | . . . . | 5 4 | . . . . | 1 2 | . . . . | . 5 . . | . . 3 . | 1 | . . . . | 5 4 | . . . . | 1 2 | . . . . | . . . . | .',
   },
   // One finger for each of the five keys. F is left out, so a number tells where finger 4 lies.
   mm: {
@@ -189,6 +190,89 @@ export const PIANO = {
     by: 'Antonio Vivaldi, 1725', swedish: 'Våren', stage: 2,
     chords: 'C | C | C | C | C G7 | G7 | C G7 | C | C G7 | C | C | C G7 | C',
     fingers: '1 | 3 . . . . | . . . | . . . . . | . . . | 3 . . . . | . . | 4 . . . . | . . 1 | 4 . . . . | . . 1 | 5 . 4 | . . . . | 1',
+  },
+  // Tunes that everybody knows, for the steps from 8 on. They come from checked files as well.
+  bd: {
+    by: 'Oscar Ahnfelt, 1872, words by Lina Sandell', stage: 3, learn: 54, move: 5,
+    chords: 'C | G7 | G7 | C | C | G7 | G7 | C | C | F | G7 | C | C | G7 | G7 | C',
+    words: 'Blott en | dag, ett ö- gon- blick i | sän- der, vil- ken | tröst, vad än som kom- mer | på! Allt ju | vi- lar i min Fa- ders | hän- der, skul- le | jag, som barn, väl ängs- las | då? Han som | bär för mig en fa- ders | hjär- ta, han ju | ger åt var- je ny- född | dag dess be- | skär- da del av fröjd och | smär- ta, mö- da, | vi- la och _ be- _ | hag.',
+    fingers: '4 . | 2 . . . . . | . . . . | . . . . . . | . . . | 2 . . . . . | . . . . | . . . . . . | . 1 . | 3 . . . 5 . | . . 1 . | . . . . . . | 2 4 . | 2 . . . . . | . . . . | . . . . . . | .',
+  },
+  // The thumb plays G and then E, so the hand stays where it is in the verse. Bar 16 is empty in the tune, and the left hand plays on.
+  bon: {
+    by: 'Traditional, printed in 1881', stage: 3, learn: 66, move: 10,
+    chords: 'C | F | C | C | C | C | G7 | G7 | C | F | C | C | F | G7 | C | C | C | C | F | G7 | G7 | G7 | C | C | C | C | F | G7 | G7 | G7 | C | C',
+    words: 'My | Bon- nie lies | o- ver the | o- cean. | My | Bon- nie lies | o- ver the | sea. | My | Bon- nie lies | o- ver the | o- cean. | Oh, | bring back my | Bon- nie to | me. | Bring | back, | bring | back, oh, | bring back my | Bon- nie to | me, to | me. | Bring | back, | bring | back, oh, | bring back my | Bon- nie to | me.',
+    fingers: '1 | 5 . . | . . 2 | . 1 | 1 | 5 . . | . . . | . | 1 | 5 . . | . . 2 | . 1 | 1 | 2 . . | . . . | . | 1 | 3 | . | . . | 2 . . | . . . | . . | . | 1 | 3 | 1 | . . | 2 . . | . . . | .',
+  },
+  // In bars 10 and 14 finger 2 holds the G for two beats, and meanwhile the thumb goes down to C.
+  bra: {
+    by: 'Johannes Brahms, 1868', swedish: 'Brahms vaggvisa', stage: 3, learn: 60, move: 5,
+    chords: 'C | C | C | G7 | G7 | G7 | G7 | C | F | C | G7 | C | F | C | G7 | C',
+    words: 'Gu- ten | A- bend, gut’ | Nacht, mit _ | Ro- sen be- | dacht, _ mit _ | Näg- lein be- _ | steckt, schlupf’ _ | un- _ ter die | Deck’: Mor- gen | früh, wenn Gott | will, wirst du | wie- der ge- | weckt, mor- gen | früh, wenn Gott | will, wirst du | wie- der ge- | weckt.',
+    fingers: '1 . | 2 1 . | 2 1 2 | . . 3 | 5 . . . | 3 . . . | . . 2 | 4 . . . | . 1 . | 5 3 . | . 3 . | 3 . . | . 1 . | 5 3 . | . 3 . | . . . | .',
+  },
+  // In bars 2 and 6 the whole hand slides one key down. The two B flats need their sign, or they would be written as A sharp.
+  mou: {
+    by: 'Edvard Grieg, 1875', part: 'beginning', swedish: 'I bergakungens sal', tempo: 138, stage: 4, learn: 50, move: 17, flat: [12, 38],
+    chords: 'Am | Am | Am | C | Am | Am | Am | C',
+    fingers: '1 . . . . . . | 4 . . 4 2 4 | 1 . . . . 1 2 . | . . 1 2 . | 1 . . . . . . | 4 . . 4 2 4 | 1 . . . . 1 2 . | . . 1 2 .',
+  },
+  // In bar 3 finger 2 goes over the thumb, in bar 7 finger 3.
+  can: {
+    by: 'Johann Pachelbel, before 1706', part: 'beginning', swedish: 'Pachelbels kanon', stage: 4, learn: 60, move: 12,
+    chords: 'C G | Am Em | F C | F G | C G | Am Em | F C | F G | C',
+    fingers: '5 . | . . | . 2 | . . | 5 . | . . | . 3 | . . | 1',
+  },
+  try: {
+    by: 'Folk tune, words by Lina Sandell, 1855', stage: 3, learn: 54, move: 5,
+    chords: 'C | G7 | G7 | C | F | C | G7 | C',
+    words: 'Tryg- ga- | re kan ing- en | va- ra än Guds | lil- la bar- na- | ska- ra, stjär- nan | ej på him- la- | fäs- tet, få- geln | ej i kän- da | näs- tet.',
+    fingers: '1 . | 3 . . . | . 2 1 . | . . . . | . . 1 . | 4 . 5 4 | . . 1 . | . . 1 . | . .',
+  },
+  blo: {
+    by: 'Swedish hymn, 1697', stage: 3, learn: 66, move: 17,
+    chords: 'C | Am | C G7 | C | C | Am | C G7 | C | F G7 | G7 | F C | G7 | C Am | F | F G7 | C',
+    words: 'Den | blom- ster- tid nu | kom- mer med | lust och fäg- ring | stor. Du | nal- kas, lju- va | som- mar, då | gräs och grö- da | gror. Med | blid och liv- lig | vär- ma till | allt som va- rit | dött, sig | so- lens strå- lar | när- ma, och | allt blir å- ter- | fött.',
+    fingers: '4 | 4 . . . | . . 3 | . . . . | 3 4 | 4 . . . | . . 3 | . . . . | . 4 | 5 . . . | . . . | . . . . | 1 4 | 5 . . . | 1 2 . | . . . . | .',
+  },
+  vin: {
+    by: 'Otto Lindblad, 1839', swedish: 'Längtan till landet', stage: 4, learn: 60, move: 17,
+    chords: 'C | G7 | C F | G7 | C | G7 | G7 C | G7 | C | C G7 | G7 | G7 C | C | G7 C | G7 | C',
+    words: 'Vin- tern ra- sat | ut bland vå- ra fjäl- lar, | dri- vans blom- mor | smäl- ta ned och dö. | Him- len ler i | vå- rens lju- sa kväl- lar, | so- len kys- ser liv i | skog och sjö. | Snart är som- marn här, i | pur- pur- _ vå- gor, | guld- be- lag- da, a- zur- | skif- tan- _ de | lig- ga äng- ar- ne i | da- gens _ lå- gor, | och i lun- den | dan- sa käl- lor- ne.',
+    fingers: '2 . . . | . . . . . . | . . . . | . . . . . | 2 . . . | . . . . . . | . . . . 1 . | . . . | 1 . . . . 5 | . 4 . . . | 1 2 . . . 5 | . 4 . . | 1 2 . . . 3 | . . . . . | . . . . | . . . . .',
+  },
+  // Bar 15 begins with three notes in one beat.
+  don: {
+    by: 'Giuseppe Verdi, 1851', tempo: 140, stage: 4, learn: 80, move: 17,
+    chords: 'C | G7 | G7 | C | C | G7 | G7 | C | Dm | G7 | C | Am | G7 | C | G7 | C',
+    words: 'La don- na~è | mo- bi- le | qual piu- ma~al | ven- _ to, | mu- ta d’ac- | cen- _ to | e di pen- | sie- _ ro. | La _ don- na~è | mo- bil’ | qual _ piu- ma~al | ven- to, | mu- _ ta d’ac- | cen- to | e _ _ di pen- | sier!',
+    fingers: '3 . . | . . . | . . . | . . . | 3 . 1 | 4 . . | . . . | . . . | 2 . . . | . . | 2 . . . | . . | 4 . . . | . . | 4 . . . . | .',
+  },
+  osg: {
+    by: 'Swedish folk tune, words by Carl Boberg, 1885', stage: 4, learn: 60, move: 17,
+    chords: 'C | F | G7 | C | C | F | G7 | C | C | C | G7 | C | C Am | C | G7 | C',
+    words: 'O sto- re | Gud, när jag den värld be- | skå- dar, som du har | ska- pat med ditt all- makts- | ord, hur där din | vis- dom le- der li- vets | trå- dar, och al- la | vä- sen mät- tas vid ditt | bord; då bris- ter | sjä- len ut i lov- sångs- | ljud: O sto- re | Gud! O sto- re | Gud! Då bris- ter | sjä- len ut i lov- sångs- | ljud: O sto- re | Gud! O sto- re | Gud!',
+    fingers: '3 . . | 1 . . . . . | . . . . . | . . . . . . | . . . . | 1 . . . . . | . . . . . | . . . . . . | . 1 . 3 | 5 . . . . 2 | . 5 . . | 1 . . . | . 1 . 3 | 5 . . . . 2 | . 2 . . | . . . . | .',
+  },
+  // So that the thumb stays off the black keys: F sharp has finger 2 and G sharp 3 in bars 14 and 30, as in Vem kan segla.
+  gre: {
+    by: 'Traditional English, 1580', stage: 4, learn: 72, move: 17,
+    chords: 'Am | C | G | G | Am | F | E7 | E7 | Am | C | G | G | Am | E7 | Am | Am | C | C | G | G | Am | F | E7 | E7 | C | C | G | G | Am | E7 | Am | Am',
+    words: 'A- | las, my | love, _ you | do me | wrong _ to | cast me | off _ dis- | cour- teous- | ly, and | I have | lov- _ ed | you so | long, _ de- | light- _ ing | in _ your | com- pa- | ny. | Green- | sleeves _ was | all my | joy, _ _ | Green- _ | sleeves _ was | my de- | light, | Green- | sleeves was my | heart of | gold, _ and | who but my | la- _ dy | Green- | sleeves.',
+    fingers: '1 | 2 . | . . . | . 4 | . . . | 5 . | . . . | . . | 1 1 | 2 . | . . . | . 2 | 1 . . | 4 . 1 | 3 . . | 4 1 | . | 5 | . . . | . 4 | . . . | 5 . | . . . | . . | 1 | 5 | . . . | . 3 | . . . | 4 . 1 | 3 . . | . | .',
+  },
+  var: {
+    by: 'Swedish folk tune, words by Julia Nyberg, 1828', stage: 4, learn: 66, move: 12,
+    chords: 'Am | Am | Am E7 | Am E7 | Am | Am | Am E7 | Am | C | G | Am | E7 | Am | Am | Am E7 | Am',
+    words: 'Vår- vin- dar fris- ka | le- ka och vis- ka, | lun- der- na kring, likt | äls- kan- de par. | Ström- mar- na i- la, | fin- na ej vi- la, | förr’n ner i dju- pet | stört- vå- gen far. | Kla- ga, mitt hjär- ta, | kla- ga! O, hör! | Vall- hor- nets klang bland | klip- por- na dör, | ström- kar- len spe- lar, | sor- ger- na de- lar | va- kan kring berg och | dal.',
+    fingers: '1 . . . . | . . . . . | . . . . . | 1 4 . . | 1 . . . . | . . . . . | . . . . . | . . . . | 3 . . . 4 | . . . . | . . 1 . . | 2 5 . . | 1 . . . . | . . . . . | . . . . . | .',
+  },
+  // Only the tune: the words of 1931 are not free. Bar 12 is empty in the tune, and the left hand plays on.
+  bun: {
+    by: 'Scottish Gaelic folk tune, printed in 1888', stage: 3, learn: 84, move: 10,
+    chords: 'C | C | G7 | G7 | F | C | C | C | F | C | G7 | G7 | C | F | F | C | C | G7 | C | C | F | G7 | C | C',
+    fingers: '1 2 3 | 5 | 5 | . . . | 2 . . | . | 1 . . | . | 5 | . . 1 | 2 | 3 2 3 | 5 | 4 | . 2 1 | 1 | 2 | . . . | . | 5 | 2 . . | .',
   },
 };
 

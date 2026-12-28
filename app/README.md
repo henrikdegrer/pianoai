@@ -1,6 +1,17 @@
 # The piano parts
 
-The piano for the shared app: `shared-app.patch` has all of it, `two-songs.patch` adds two Swedish Christmas songs for both instruments, and `staffan.patch` a third one. `easy-tunes.patch` is the newest: eleven easy tunes for the first steps, on top of MusicAI 0.9.0. `src/piano/` and `src/demo/` are the older copy of the parts with a small page to try them. Since the lessons are done, the newer copy is the one in the patch.
+The piano for the shared app, as patches for the repository of that app. The newest one is `classical-and-folk.patch`. The app has all the others, so its own repository is the newer copy of everything they changed.
+
+| Patch | What it brings | In MusicAI since |
+| --- | --- | --- |
+| `shared-app.patch`, `two-songs.patch` | The whole piano, and two Swedish Christmas songs for both instruments | 0.5.0 |
+| `staffan.patch` | Staffan var en stalledräng | 0.5.1 |
+| `easy-tunes.patch` | Eleven easy tunes for the first steps | 0.10.0 |
+| `song-order.patch` | A better order of songs in steps 2, 4 and 5 | 0.11.1, its last commit 0.12.0 |
+| `quick-questions.patch` | Two or three quick questions at the start of a session | 0.12.0 |
+| `classical-and-folk.patch` | Classical tunes, hymns and folk songs in place of the carols from step 8 on | not yet |
+
+`src/piano/` and `src/demo/` are the older copy of the parts with a small page to try them.
 
 ## Take it into the shared app
 
@@ -130,7 +141,7 @@ git am …/pianoai/app/song-order.patch
 
 ## Quick questions, on top of the new order
 
-The player asked for "simple questions to make sure lessons are at right level" and chose small quizzes: the app shows a note, a rhythm or a chord, and the player taps the answer. They did not want "How was it today?" and not "What stopped you?". `quick-questions.patch` was made on `cda1df0` (0.11.1) and has two commits:
+The player asked for "simple questions to make sure lessons are at right level" and chose small quizzes: the app shows a note, a rhythm or a chord, and the player taps the answer. They did not want "How was it today?" and not "What stopped you?". `quick-questions.patch` was made on `cda1df0` (0.11.1) and has two commits. **MusicAI 0.12.0 (`bbff0db`) has both**, with 17 small repairs after a review of its own, so this file is only needed on 0.11.1. The repairs that change a rule or a sentence stand in the list "Good to know" below:
 
 ```
 git am …/pianoai/app/quick-questions.patch
@@ -170,7 +181,8 @@ They never finish, skip or open a step, lock a song or change a speed: a tap sho
 - When a card gets another title, change `card` in `things.ts` as well. A test says so.
 - `tools/tests/questions.json` holds all questions with their right answers and words, compared by hand once. A new or changed question goes there too.
 - `after` works on exercises and on lines to read now, as on songs: they wait until so many cards of their step were shown.
-- In a step with such an `after` on a song or an exercise (piano 2 to 5, 11 and 12) a card that comes once more takes the minute of the mistake, never the place of the new card. There the card, the exercise and the song of an evening are written for each other.
+- At the piano a card that comes once more takes the minute of the mistake, never the place of the new card, because the card, the exercise and the song of an evening are written for each other. In this patch that held only for steps with an `after` (2 to 5, 11 and 12). Since 0.12.0 it holds for every piano step.
+- Since 0.12.0 a card that was left out and is needed after all is announced ("“Signs for silence” is needed after all."), and the ticks that a question has taken away are named.
 - `evening` on a card: it speaks of the song of that evening, and does not come before it when a card in front of it is left out. Only "Tap it before you play it" in step 4 has one.
 - No question uses the word "staff": the card that explains it is one of those that can be left out. A test looks for it.
 - `quiz.css` stands in the list `OWN` of `look.mjs`.
@@ -180,6 +192,79 @@ They never finish, skip or open a step, lock a song or change a speed: a tap sho
 **Not tested:** no real iPad, no Safari, no beginner. The numbers of questions, days and right answers are guesses that nobody has tried.
 
 **Known and left:** after "Skip" on an exercise, five minutes on the next day can bring that exercise. It was so before, and it needs a new stored field.
+
+## Classical tunes, hymns and folk songs from step 8 on, on top of 0.12.0
+
+The player said yes to swapping the Christmas songs outside of winter, and chose "famous classical tunes and hymns and famous folk songs" for their place, not pop or rock. `classical-and-folk.patch` was made on `bbff0db` (0.12.0) and has five commits:
+
+```
+git am …/pianoai/app/classical-and-folk.patch
+```
+
+| Commit | What it does |
+| --- | --- |
+| Classical tunes, hymns and folk songs take the place of the carols in piano steps 8 to 21 | The songs, the steps and everything that spoke of a carol: cards, exercises, checks, questions. Broken chords are one place of the hand on the keys below the notes |
+| The winter step of the piano is ready for somebody who has not played its carols before | Slower first speeds, words that say where the hands go, fourteen evenings instead of ten, and a finished winter step rests until November |
+| A session that was left in the middle keeps its song after an update | Both instruments: the name of the song is stored beside its place |
+| The test of the way back waits until the page is drawn again | Only `tools/tests/app/shell.js`: one check looked 100 ms after the change and failed now and then on a busy computer |
+| Room between the notes of a short song, and three small repairs on the pages of songs | Found when the new songs were opened from the song list. The strum of the guitar (see below) and the line at the end of a row of notes were wrong in older songs as well |
+
+**What the player gets.** From step 8 on a carol came on 52 of 98 evenings, also in spring and summer. Now there is none, except in the winter step, "Four carols in a row". All 33 stay in the song list, and Jingle Bells stays in steps 1 and 2, which this player plays in winter. Fourteen tunes are new or longer:
+
+| Tune | Steps |
+| --- | --- |
+| Blott en dag | 8, 9, 13, 19 (exercise) |
+| My Bonnie | 10, 17 |
+| Brahms' Lullaby | 10, 12, 13, 14, 17, 19 |
+| Can-can, both halves | 7 (bars 9 to 16, as before), 11 |
+| In the Hall of the Mountain King | 11, 18 |
+| Pachelbel's Canon | 11, 14, 21 |
+| Tryggare kan ingen vara, Morning Has Broken | 12 |
+| Den blomstertid nu kommer | 15 |
+| Vintern rasat | 16, 19 |
+| La donna è mobile | 16 |
+| O store Gud | 17, 19 |
+| Greensleeves | 18, 21 |
+| Vårvindar friska | 18 |
+
+Drunken Sailor, Spring and Für Elise were in the app already and have a place on the road now.
+
+**The guitar** gets the same fourteen in its song list, with tab, chords and a strum. Its lessons are the same. One thing in its song list was wrong before and is right now: at the strum "On 1 and 2" a bar in three with two chords showed the second chord and never strummed it, in 25 bars of eight songs, Happy Birthday among them. Such a bar has a strum on 3 as well.
+
+**It should be out before the player reaches step 9**, about the middle of March. From there on most steps have an exercise with another tune in the old place, and a speed that was reached there before would count for the new tune. Nicer is before step 7, about the middle of February: the short Can-can of that step is a part of the longer one now, and an old speed of it would stand under the whole song on "So far". Nothing has to be deleted.
+
+**Good to know when you change something**
+
+- A tune with `view: 'chords'` in a step is a page of chords, also when the app knows the tune.
+- Some bars of a song are a page of their own (`excerpt` in `lessons/piano/songs.ts`). A part that begins later than bar 1 gets its last bar filled with a rest, and the page counts its bars from 1. So the last page of an evening says "8 bars of it" and not "Bars 9 to 16".
+- The words beside a song never say "you know this" when somebody who goes on early has not had it. `lessons.mjs` plays such a player through all steps.
+- When a step from 8 on changes, `node tools/tests/lessons.mjs --evenings` writes `tools/tests/evenings.json` anew: the card, the exercise, the song and the speed of every evening. Read what is different in it before you keep it.
+- `tools/tests/tunes.mjs` holds the tab of the guitar and the notes of the piano against each other. A wrong note is named with its bar.
+- `piano-road.mjs` has a table `WAITS`: which song waits for which card. No carol gets into steps 3 to 21 outside winter.
+- `evening` on a card: "Tap it before you play it" in step 4 has one, and now "Leave a finger out too" in step 12.
+- `tools/tests/piano-words-spring.mjs` quotes every sentence about notes, bars and fingers in steps 7 to 21 and holds it against the notes, as `piano-words.mjs` does for steps 1 to 5.
+- `tools/tests/hands.mjs` holds the sentences about where a hand lies against the keys that the screen shows. A broken chord is one place, from its first key on (`lies` on a sound).
+- `CROSSED` in `shell/pianoSongs.ts` has the tunes that need a finger over the thumb.
+- A song or a part of five to eight bars gets two bars in a row and not four when its notes press each other (`fitNotes` and `fitWhole` in `stand/fit.ts`). Parts of three and four bars keep one row, also when it is tight, because two rows would make them a third smaller.
+- No song of the road shows a tie, because no card explains that sign. In a short last bar a chord ends with the tune instead (`hasSign` in `piano/music/arrange.ts`). `piano-road.mjs` holds it.
+- On the player's own sheets the left hand now plays its chord in a bar in which only the tune rests. Before, the easier levels had an empty bar there.
+- The line under a title in `tools/melodies/songs.txt` can have another name in “ ”. The search finds it at both instruments, so "Day by Day" finds Blott en dag.
+- The builder of `piano/data/songs.json` is in `tools/songs` of this repository. It reads a third of a beat (`1/3`), `~` for a space between two words on one note, and `flat` for a note that is written with a flat.
+
+**Rights.** Every composer and every writer of printed words died before 1956, and every tune was printed before 1931. Morning Has Broken has no words, because those of 1931 are not free. The sources stand in the head of `tools/melodies/songs.txt`.
+
+**Five more tunes are checked and not used:** Visa från Utanmyra, Swan Lake, Bridal Chorus, Abide with Me and Glory Hallelujah, in `tools/songs/spares.json` with their sources. Visa från Utanmyra differs from source to source, so somebody who knows it has to choose between its two forms.
+
+**Tested** on 0.12.0 with this patch: types and the nine tests without a browser on each of the five commits, and all 17 browser parts on the last one, among them the update from the live 0.12.0. The notes of all fourteen tunes were compared by program with two sources or more. Six reviewers who had not built it (all of them Claude) looked for faults, and two more tried to refute what the last two had found. They played 566 made-up roads with about 85,000 sessions, let the new version read about 23,000 sessions that 0.12.0 had stored, and opened the fourteen tunes from the song list at both instruments, in every view and on every level. The guitar has the same evenings as before (21,274 compared). What they found is repaired, except for the points at the end.
+
+**Not tested:** nobody has played or heard these tunes with these fingers, not on a piano and not on a guitar. No real iPad, no Safari, no beginner. That most people in Sweden know all of them is a guess.
+
+**Known and left**
+
+- A winter step that was begun is finished also when its time is over, so its carols can go on into January. Whoever gets there in the last days before 6 January still begins it, and then nearly all of its evenings come after the winter. Both were so before. This player should get there at the beginning of November. If the step is to begin only while two weeks of its time are left, the rule belongs in `road()` in `plan.ts`, so that Today, the Road and the skips agree. It would hold for the guitar as well.
+- With whole chords Brahms' Lullaby (steps 13 and 14) has finger numbers of 19 px before the music at 1376 by 844, and O store Gud (step 19) 19.8. While the music plays they have at least 20 px in landscape.
+- A wrong finger number is noticed only where a sentence or the place of a hand speaks of it: of 24 that were planted in the new songs the tests found 13. The numbers stand in `tools/songs/piano.mjs` and nowhere else, so look at the keys when you change one.
+- Upright, In the Hall of the Mountain King, Spring and Für Elise can still have notes that stand close together. A repeated part of four bars can have them in landscape as well, for example bars 1 to 4 of In the Hall of the Mountain King in step 18, at 1376 by 844.
 
 ## The lessons
 
@@ -216,6 +301,8 @@ A session at the piano has no room for a second song, so all songs of a step tak
 ## Songs
 
 `node tools/songs/build.mjs` makes `src/piano/data/songs.json` from the guitar app's `tools/melodies/songs.txt` and from `tools/songs/piano.mjs`. Run it after a change to either; here it needs the path to `songs.txt`. A new tune gets a key and fingers by itself. The file belongs into `src/piano/data/` of the shared app.
+
+The song tools here write the same song file as `classical-and-folk.patch`, and `src/piano/data/songs.json` is that file. `npm test` holds every song on every level against a few rules: the bars add up, the right hand stays above the left one, every note of the tune has a finger, and what is written is as long as what sounds.
 
 ## The test page in this folder
 

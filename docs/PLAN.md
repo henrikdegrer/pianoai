@@ -21,7 +21,9 @@ It is a rough guide, not a ceiling. If you want to go faster, the simplest way i
 
 ## 2. The path
 
-*In the app it became 21 steps with about 155 sessions of 15 minutes. The order below is the same; `../app/README.md` says where the steps are.*
+*In the app it became 21 steps with about 160 sessions of 15 minutes. The order below is the same; `../app/README.md` says where the steps are.*
+
+*Changed in December 2026: the player wanted no Christmas songs outside of winter. Classical tunes, hymns and folk songs took the place of the carols in stages 3 and 4, and seven carols come together in the step for November and December. So the ten songs of chapter 1 will be about four carols and six others.*
 
 36 steps in five stages. On the screen the year is a keyboard: the 52 white keys are the weeks, the 36 black keys are the steps, and every step you pass puts a black key in its place.
 

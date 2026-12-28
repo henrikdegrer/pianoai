@@ -8,10 +8,16 @@ import { pianoSongs } from '../src/piano/songs';
 import type { Step } from '../src/piano/types';
 
 const beats = (steps: { beats: number }[]) => steps.reduce((sum, step) => sum + step.beats, 0);
-/** The length of a bar of ABC in eighth notes. */
-const eighths = (abc: string) =>
-  [...abc.replace(/"[^"]*"|![^!]*!/g, '').replace(/\[[^\]]*\]/g, 'c').matchAll(/[_^=]*[A-Ga-gz][,']*(\d+)?(?:\/(\d+))?/g)]
-    .reduce((sum, [, over, under]) => sum + Number(over ?? 1) / Number(under ?? 1), 0);
+/** The length of a bar of ABC in eighth notes. The notes after "(3:2:3" are a triplet: three in the time of two. */
+const eighths = (abc: string) => {
+  let [sum, inTriplet] = [0, 0];
+  for (const [, triplet, over, under] of abc.replace(/"[^"]*"|![^!]*!/g, '').replace(/\[[^\]]*\]/g, 'c').matchAll(/\(3:2:(\d+)|[_^=]*[A-Ga-gz][,']*(\d+)?(?:\/(\d+))?/g)) {
+    if (triplet) { inTriplet = Number(triplet); continue; }
+    sum += (Number(over ?? 1) / Number(under ?? 1)) * (inTriplet > 0 ? 2 / 3 : 1);
+    inTriplet -= 1;
+  }
+  return sum;
+};
 
 test('the ids are unique', () => {
   expect(new Set(pianoSongs.map((song) => song.id)).size).toBe(pianoSongs.length);
