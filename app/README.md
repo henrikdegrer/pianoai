@@ -249,11 +249,11 @@ Drunken Sailor, Spring and Für Elise were in the app already and have a place o
 - No song of the road shows a tie, because no card explains that sign. In a short last bar a chord ends with the tune instead (`hasSign` in `piano/music/arrange.ts`). `piano-road.mjs` holds it.
 - On the player's own sheets the left hand now plays its chord in a bar in which only the tune rests. Before, the easier levels had an empty bar there.
 - The line under a title in `tools/melodies/songs.txt` can have another name in “ ”. The search finds it at both instruments, so "Day by Day" finds Blott en dag.
-- The builder of `piano/data/songs.json` is in `tools/songs` of this repository. It reads a third of a beat (`1/3`), `~` for a space between two words on one note, and `flat` for a note that is written with a flat.
+- The builder of `piano/data/songs.json` is in `tools/songs`, since MusicAI 0.15.0 in the shared repository. It reads a third of a beat (`1/3`), `~` for a space between two words on one note, and `flat` for a note that is written with a flat.
 
 **Rights.** Every composer and every writer of printed words died before 1956, and every tune was printed before 1931. Morning Has Broken has no words, because those of 1931 are not free. The sources stand in the head of `tools/melodies/songs.txt`.
 
-**Five more tunes are checked and not used:** Visa från Utanmyra, Swan Lake, Bridal Chorus, Abide with Me and Glory Hallelujah, in `tools/songs/spares.json` with their sources. Visa från Utanmyra differs from source to source, so somebody who knows it has to choose between its two forms.
+**Five more tunes are checked and not used:** Visa från Utanmyra, Swan Lake, Bridal Chorus, Abide with Me and Glory Hallelujah, in `tools/songs/spares.json` with their sources. Swan Lake is in MusicAI since 0.15.0. Visa från Utanmyra differs from source to source, so somebody who knows it has to choose between its two forms.
 
 **Tested** on 0.12.0 with this patch: types and the nine tests without a browser on each of the five commits, and all 17 browser parts on the last one, among them the update from the live 0.12.0. The notes of all fourteen tunes were compared by program with two sources or more. Six reviewers who had not built it (all of them Claude) looked for faults, and two more tried to refute what the last two had found. They played 566 made-up roads with about 85,000 sessions, let the new version read about 23,000 sessions that 0.12.0 had stored, and opened the fourteen tunes from the song list at both instruments, in every view and on every level. The guitar has the same evenings as before (21,274 compared). What they found is repaired, except for the points at the end.
 
@@ -309,6 +309,8 @@ A session at the piano has no room for a second song, so all songs of a step tak
 | `Keyboard` | The drawn keyboard with lit keys and fingers |
 
 ## Songs
+
+**Change the piano's songs in the shared repository.** Since MusicAI 0.15.0 the song tool lives there, in `tools/songs/`. The copy here makes the 94 songs of 0.14.0 for the test page in this folder, and lacks the twelve that came after them.
 
 `node tools/songs/build.mjs` makes `src/piano/data/songs.json` from the guitar app's `tools/melodies/songs.txt` and from `tools/songs/piano.mjs`. Run it after a change to either; here it needs the path to `songs.txt`. A new tune gets a key and fingers by itself. The file belongs into `src/piano/data/` of the shared app.
 

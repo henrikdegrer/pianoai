@@ -1,3 +1,4 @@
+// An old copy: since MusicAI 0.15.0 this tool lives in the repository of the app, in tools/songs/. Change the songs there.
 // Makes the piano's songs from the guitar app's song file and from what piano.mjs adds.
 //
 //   node tools/songs/build.mjs [path to the guitar app's tools/melodies/songs.txt] [--words]

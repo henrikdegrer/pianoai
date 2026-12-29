@@ -31,4 +31,4 @@ A web app that helps one adult beginner learn the acoustic piano. It is made for
 | `node tools/listening/browser.cjs` | The listening test page, with recordings in place of a microphone |
 | `node tools/video/check.cjs` | The video test page, on a clip made for it |
 
-`node tools/songs/build.mjs <guitar app>/tools/melodies/songs.txt` makes the songs of the app: the tunes come from the guitar app's file, and `tools/songs/piano.mjs` adds fingers, easier chords and Swedish names. `tools/publish/` packs the pages for private Claude pages.
+`node tools/songs/build.mjs <guitar app>/tools/melodies/songs.txt` makes the songs of the app: the tunes come from the guitar app's file, and `tools/songs/piano.mjs` adds fingers, easier chords and Swedish names. **Since MusicAI 0.15.0 this tool lives in the repository of the app** (`tools/songs/` there). The copy here stops at 0.14.0 and lacks the twelve songs that came after it. `tools/publish/` packs the pages for private Claude pages.

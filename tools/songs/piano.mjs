@@ -1,3 +1,4 @@
+// An old copy: since MusicAI 0.15.0 this tool lives in the repository of the app, in tools/songs/. Change the songs there.
 // What the piano needs to know about a song besides its tune. The tunes and most words stand in the guitar app's
 // tools/melodies/songs.txt, so that a mistake is corrected in one place. build.mjs puts the two together.
 //
